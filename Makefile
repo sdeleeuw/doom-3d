@@ -48,9 +48,10 @@ $(BUILD)/src/%.o: src/%.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(WARN_NEW) -c -o $@ $<
 
-# Separate object directory so sanitizer and release objects never mix.
+# Separate object directory so sanitizer and release objects never mix. -Og rather than -O0:
+# the Nix compiler wrapper enables _FORTIFY_SOURCE, which warns without optimization.
 debug:
-	$(MAKE) BUILD=build/debug OPTFLAGS="-O0 -g $(SANITIZE)" LDFLAGS="$(SANITIZE)"
+	$(MAKE) BUILD=build/debug OPTFLAGS="-Og -g $(SANITIZE)" LDFLAGS="$(SANITIZE)"
 
 # Filled in by task 01.6 (demo regression tests).
 test:

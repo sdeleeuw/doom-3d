@@ -1,6 +1,6 @@
 # 01.5 — Sound effects via SDL3
 
-**Status:** open · **Size:** M · **Depends on:** 01.4
+**Status:** in progress · **Size:** M · **Depends on:** 01.4
 
 ## Goal
 All sound effects play again, with the original volume and stereo distribution, via SDL3 audio. Music
@@ -42,3 +42,18 @@ follows later in [06.1](../06-finishing/01-music.md).
 ## Risks and notes
 - Later, on the glasses, left and right must follow the **head** rather than just the player.
   That can then be done with the same `sep` (see [06.2](../06-finishing/02-controls-and-comfort.md)).
+
+## Progress
+- `src/platform/i_sound_sdl.c`: 16-channel float mixer in an SDL3 audio stream callback (44.1 kHz
+  stereo), linear resampling (`-sndnearest` for nearest), the original quadratic panning curve,
+  thread safety via `SDL_LockAudioStream`. All sounds are decoded at start-up; the 16 padding bytes
+  at both ends of DMX samples are skipped. Sounds missing from the IWAD (the DOOM II ones in the
+  shareware) fall back to `dspistol`, as in vanilla.
+- Volume: this source passes the menu value (0..15) unscaled to `I_StartSound`; the mixer scales
+  that range, not DMX's 0..127.
+- Pitch variation (`s_sound.c` randomizes pitch) is off by default because the DOS v1.9 executable
+  didn't do it; `-pitchshift` turns it on.
+- `-nosound`/`-nosfx` disable output; `-headless` implies it.
+- Verified by an agent: the three demos under `make debug` without reports; with
+  `SDL_AUDIO_DRIVER=disk` 14.6 s of demo1 gave non-silent stereo output (peak 0.34, no clipping).
+- Still open: listening on real speakers (direction, volume slider, crackling).
