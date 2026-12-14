@@ -70,6 +70,8 @@ rcsid[] = "$Id: g_game.c,v 1.8 1997/02/03 22:45:09 b1 Exp $";
 
 #include "g_game.h"
 
+#include "statdump.h"
+
 
 // 64-bit port: the saved structs grew, and saving no longer borrows screens[1]
 // (vanilla could write past the end of the screen buffers).
@@ -1662,6 +1664,9 @@ boolean G_CheckDemoStatus (void)
 { 
     int             endtime; 
 	 
+    if (demoplayback)
+	D3_StatDump ();	// -statdump, for the demo regression test
+
     if (timingdemo) 
     { 
 	endtime = I_GetTime (); 

@@ -1,6 +1,6 @@
 # 01.6 — Demo regression tests
 
-**Status:** open · **Size:** M · **Depends on:** 01.3, 01.4
+**Status:** done · **Size:** M · **Depends on:** 01.3, 01.4
 
 ## Goal
 An automated test (`make test`) that shows the game logic still works exactly like the original
@@ -38,12 +38,25 @@ after changes. In addition, optional image comparison for the software renderer.
 - new: `tests/run-demos.sh`, `tests/expected/demo{1,2,3}.txt`, `tests/README.md`
 
 ## Acceptance criteria
-- [ ] `make test` runs the three demos in < 30 s, without a window, and reports pass or a per-field
+- [x] `make test` runs the three demos in < 30 s, without a window, and reports pass or a per-field
       difference.
-- [ ] A deliberately introduced change in `P_Random` makes the test fail.
+- [x] A deliberately introduced change in `P_Random` makes the test fail.
 - [ ] The final state of demo1 matches Chocolate Doom.
 
 ## Risks and notes
 - The shareware demos were recorded with version 1.9. If the version byte doesn't match,
   `G_DoPlayDemo` refuses the demo ("Demo is from a different game version"). Check that `VERSION` in `doomdef.h`
   is 109 or that the check is correct.
+
+## Result
+- `-statdump <file>` (`src/statdump.c`, called from `G_CheckDemoStatus`), `tests/run-demos.sh`
+  (`--update` to re-record), `make test`, `tests/expected/demo{1,2,3}.txt`, `tests/README.md`.
+- All three demos run in about 2 s together. Identical over repeated runs and between the `-O2` build
+  and the `-Og` sanitizer build. A one-character change in `P_Random` fails all three.
+- `M_Random`'s index is left out of the dump: menus, sound and the screen wipe use it depending on
+  real time, so it is not game state.
+- Deviation: the Chocolate Doom comparison could not be automated. Its `-statdump` only records
+  finished levels, and these demos end mid-level (all three with the player's death). A manual,
+  visual comparison is described in `tests/README.md`; that criterion stays open until someone
+  has done it.
+- The `-shotat` option from the plan is covered by `DOOM3D_SCREENSHOT_FRAME` (01.4).

@@ -53,9 +53,9 @@ $(BUILD)/src/%.o: src/%.c
 debug:
 	$(MAKE) BUILD=build/debug OPTFLAGS="-Og -g $(SANITIZE)" LDFLAGS="$(SANITIZE)"
 
-# Filled in by task 01.6 (demo regression tests).
-test:
-	@echo "make test: not implemented yet (task 01.6)" >&2; exit 1
+# Demo regression test: the IWAD demos must end in exactly the recorded game state.
+test: $(TARGET)
+	tests/run-demos.sh $(TARGET)
 
 clean:
 	rm -rf build

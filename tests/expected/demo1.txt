@@ -1,0 +1,22 @@
+gametic 5026
+episode 1
+map 5
+skill 2
+leveltime 5026
+prndindex 181
+totalkills 91
+totalitems 29
+totalsecret 9
+player0.pos 87385351 84364146 5767168
+player0.angle 2514731840
+player0.health 0
+player0.armor 36 2
+player0.ammo 103 0 0 0
+player0.weapons 1 1 1 0 1 0 0 0 0
+player0.readyweapon 1
+player0.kills 61
+player0.items 7
+player0.secrets 1
+mobjs 198
+mobjhash 331fc537
+sectorhash 10916025
