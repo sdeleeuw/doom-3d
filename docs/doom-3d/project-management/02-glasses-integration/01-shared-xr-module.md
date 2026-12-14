@@ -1,6 +1,6 @@
 # 02.1 — Shared XR module
 
-**Status:** open · **Size:** M · **Depends on:** 01.4
+**Status:** in progress · **Size:** M · **Depends on:** 01.4
 
 ## Goal
 A standalone module `src/xr/` that contains everything about the glasses: IMU reading and sensor fusion,
@@ -48,12 +48,32 @@ It contains no DOOM knowledge.
 - `src/platform/i_video_sdl.c` (calls into xr)
 
 ## Acceptance criteria
-- [ ] `src/xr/` contains no `#include` of DOOM headers.
-- [ ] With `-noimu` DOOM starts normally without the glasses.
+- [x] `src/xr/` contains no `#include` of DOOM headers.
+- [x] With `-noimu` DOOM starts normally without the glasses.
 - [ ] With the glasses connected the log reports "IMU ready" within 1 s, and the heartbeat thread stops
       cleanly on exit (no hanging process).
 - [ ] A small test program (`tools/xr_test.c`, colored planes only) shows stereo with tracking
-      on the glasses. This makes the module testable without DOOM.
+      on the glasses. This makes the module testable without DOOM. (Program done; stereo layout and
+      disparity checked by screenshot on the laptop screen, still to be tried on the glasses.)
+
+## Progress
+- Implemented as planned, with two deviations from the API sketch above:
+  - No `xr_poll` with a callback: the caller keeps its own SDL event loop and passes every event to
+    `xr_handle_event`, which returns true for xr hotkeys. That keeps DOOM's input code in one place.
+  - The DOOM frame is drawn by `xr_present_indexed` (`src/xr/present.c`): the 8-bit frame as an
+    `R8UI` texture plus a palette texture; letterboxed to 4:3 in FLAT, and in SBS/MONO as a
+    world-fixed quad at the screen distance (zero disparity, 90% of the view height). This is the
+    start of 02.2.
+- Hotkeys: Home recenter, End tracking on/off, PgUp/PgDn IPD ±1 mm, Shift+PgUp/PgDn screen distance
+  ±0.25 m, Insert swap eyes, Shift+Insert mono. Chosen because vanilla DOOM binds none of these keys
+  (F9–F12 are quickload, quit and gamma in DOOM).
+- `-xr` = AUTO (SBS if a 3840x1080 display exists, else a window with a message), `-sbs`, `-mono`,
+  `-noimu`, `-ipd <mm>`, `-dist <m>`, `-fov <deg>`, `-display <n>`. Flat is the default.
+- `XrFrame` has yaw/pitch/roll extracted from the head quaternion as R = Ry(yaw)·Rx(pitch)·Rz(roll).
+- Verified: clean build (also `make debug`), `make test` passes, windowed screenshot unchanged,
+  `-sbs -display 0 -noimu` screenshot shows both eyes, `xr_test` screenshot shows crossed disparity
+  for the 1 m square, none for 3 m and uncrossed for 8 m.
+- Still to do with the glasses: the two open criteria above.
 
 ## Risks and notes
 - The IMU can only be read by one process at a time. A second instance must simply continue without

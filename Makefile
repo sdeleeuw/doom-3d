@@ -53,6 +53,17 @@ $(BUILD)/src/%.o: src/%.c
 debug:
 	$(MAKE) BUILD=build/debug OPTFLAGS="-Og -g $(SANITIZE)" LDFLAGS="$(SANITIZE)"
 
+# Standalone check of src/xr on the glasses, without DOOM.
+XR_OBJS := $(filter $(BUILD)/src/xr/%,$(OBJS)) $(BUILD)/src/third_party_impl.o
+xr-test: $(BUILD)/xr_test
+
+$(BUILD)/xr_test: $(BUILD)/tools/xr_test.o $(XR_OBJS)
+	$(CC) $(LDFLAGS) -o $@ $^ $(LDLIBS)
+
+$(BUILD)/tools/%.o: tools/%.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(WARN_NEW) -c -o $@ $<
+
 # Demo regression test: the IWAD demos must end in exactly the recorded game state.
 test: $(TARGET)
 	tests/run-demos.sh $(TARGET)
@@ -60,6 +71,6 @@ test: $(TARGET)
 clean:
 	rm -rf build
 
-.PHONY: all debug test clean
+.PHONY: all debug test clean xr-test
 
 -include $(OBJS:.o=.d)

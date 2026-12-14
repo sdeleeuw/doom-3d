@@ -1,10 +1,17 @@
-// Video and input (replaces linuxdoom-1.10/i_video.c): SDL3 window with a GLES 3 context. The
-// 8-bit frame is uploaded as an index texture and turned into colour by a palette lookup in the
-// shader, so palette flashes (I_SetPalette) cost nothing.
+// Video and input (replaces linuxdoom-1.10/i_video.c). Window, GL context, display choice and
+// head tracking live in src/xr; the 8-bit frame is handed to xr_present_indexed, which turns it
+// into colour with a palette lookup in the shader, so palette flashes (I_SetPalette) cost nothing.
 //
-// Options: -window (default) or -fullscreen, -1 .. -6 window scale, -headless (no window; for
-// tests). DOOM3D_SCREENSHOT=file.png writes frame DOOM3D_SCREENSHOT_FRAME (default 60) as PNG and
-// quits, so output can be checked without looking at the screen. Alt+Enter toggles fullscreen.
+// Options:
+//   -fullscreen, -1 .. -6 (window scale)   ordinary window (default)
+//   -xr                 on the glasses in SBS if they are in 3D mode, otherwise a window
+//   -sbs, -mono         force stereo / same image for both eyes on the glasses
+//   -noimu              no head tracking
+//   -ipd <mm>, -dist <m>, -fov <deg>, -display <n>
+//   -headless           no window at all (tests)
+// DOOM3D_SCREENSHOT=file.png writes frame DOOM3D_SCREENSHOT_FRAME (default 60) as PNG and quits,
+// so output can be checked without looking at the screen. Alt+Enter toggles fullscreen (window
+// mode). The xr hotkeys (Home, End, PgUp/PgDn, Insert) are described in src/xr/xr.h.
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -20,18 +27,18 @@
 
 // After the DOOM headers: <stdbool.h> (via SDL) then redefines true/false as macros with the
 // same values as DOOM's boolean enum, instead of breaking the enum definition.
-#include <GLES3/gl3.h>
 #include <SDL3/SDL.h>
 
 #include "stb_image_write.h"
+#include "xr/xr.h"
 
 // Vanilla DOOM was shown at 320x200 on a 4:3 screen: pixels 1.2 times taller than wide.
 #define DISPLAY_HEIGHT 240
+#define DISPLAY_ASPECT ((float)SCREENWIDTH / DISPLAY_HEIGHT)
 
 static boolean headless;
 static SDL_Window *window;
-static SDL_GLContext glctx;
-static GLuint program, vao, screen_tex, palette_tex;
+static XrMode xr_mode;
 static byte palette_rgba[256 * 4];
 static boolean palette_dirty = true;
 static boolean mouse_grabbed;
@@ -41,75 +48,11 @@ static float mouse_dx, mouse_dy;
 static const char *shot_path;
 static int shot_frame = 60, frame_count;
 
-static const char *vertex_src =
-    "#version 300 es\n"
-    "out vec2 uv;\n"
-    "void main() {\n"
-    "    vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));\n"
-    "    uv = vec2(p.x, 1.0 - p.y);\n"  // row 0 of the frame at the top
-    "    gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);\n"
-    "}\n";
-
-static const char *fragment_src =
-    "#version 300 es\n"
-    "precision mediump float;\n"
-    "uniform sampler2D screen;\n"
-    "uniform sampler2D palette;\n"
-    "in vec2 uv;\n"
-    "out vec4 color;\n"
-    "void main() {\n"
-    "    int index = int(texture(screen, uv).r * 255.0 + 0.5);\n"
-    "    color = texelFetch(palette, ivec2(index, 0), 0);\n"
-    "}\n";
-
-static GLuint compile(GLenum type, const char *src)
+// Value of "-name <number>", or `def` when absent.
+static float arg_float(const char *name, float def)
 {
-    GLuint s = glCreateShader(type);
-    glShaderSource(s, 1, &src, NULL);
-    glCompileShader(s);
-    GLint ok;
-    glGetShaderiv(s, GL_COMPILE_STATUS, &ok);
-    if (!ok) {
-        char log[1024];
-        glGetShaderInfoLog(s, sizeof log, NULL, log);
-        I_Error("Shader compile error: %s", log);
-    }
-    return s;
-}
-
-static void init_gl(void)
-{
-    program = glCreateProgram();
-    glAttachShader(program, compile(GL_VERTEX_SHADER, vertex_src));
-    glAttachShader(program, compile(GL_FRAGMENT_SHADER, fragment_src));
-    glLinkProgram(program);
-    GLint ok;
-    glGetProgramiv(program, GL_LINK_STATUS, &ok);
-    if (!ok)
-        I_Error("Shader link error");
-    glUseProgram(program);
-    glUniform1i(glGetUniformLocation(program, "screen"), 0);
-    glUniform1i(glGetUniformLocation(program, "palette"), 1);
-
-    glGenVertexArrays(1, &vao);
-    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-    glPixelStorei(GL_PACK_ALIGNMENT, 1);
-
-    GLuint tex[2];
-    glGenTextures(2, tex);
-    screen_tex = tex[0];
-    palette_tex = tex[1];
-    for (int i = 0; i < 2; i++) {
-        glBindTexture(GL_TEXTURE_2D, tex[i]);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    }
-    glBindTexture(GL_TEXTURE_2D, screen_tex);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, SCREENWIDTH, SCREENHEIGHT, 0, GL_RED, GL_UNSIGNED_BYTE, NULL);
-    glBindTexture(GL_TEXTURE_2D, palette_tex);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 256, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+    int p = M_CheckParm((char *)name);
+    return (p && p < myargc - 1) ? (float)atof(myargv[p + 1]) : def;
 }
 
 void I_InitGraphics(void)
@@ -128,9 +71,6 @@ void I_InitGraphics(void)
     if (headless)
         return;
 
-    if (!SDL_Init(SDL_INIT_VIDEO))
-        I_Error("SDL_Init(VIDEO) failed: %s", SDL_GetError());
-
     int scale = 3;
     for (int s = 1; s <= 6; s++) {
         char opt[4] = {'-', (char)('0' + s), 0};
@@ -138,35 +78,28 @@ void I_InitGraphics(void)
             scale = s;
     }
 
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
-    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
-
-    SDL_WindowFlags flags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
-    if (M_CheckParm("-fullscreen"))
-        flags |= SDL_WINDOW_FULLSCREEN;
-    window = SDL_CreateWindow("DOOM 3D", SCREENWIDTH * scale, DISPLAY_HEIGHT * scale, flags);
-    if (!window)
-        I_Error("SDL_CreateWindow failed: %s", SDL_GetError());
-    glctx = SDL_GL_CreateContext(window);
-    if (!glctx)
-        I_Error("SDL_GL_CreateContext failed: %s", SDL_GetError());
-    SDL_GL_MakeCurrent(window, glctx);
-    SDL_GL_SetSwapInterval(1);
-
-    init_gl();
+    XrConfig cfg = xr_default_config();
+    cfg.mode = M_CheckParm("-mono") ? XR_MONO : M_CheckParm("-sbs") ? XR_SBS : M_CheckParm("-xr") ? XR_AUTO : XR_FLAT;
+    cfg.use_imu = !M_CheckParm("-noimu");
+    cfg.ipd_m = arg_float("-ipd", cfg.ipd_m * 1000.0f) / 1000.0f;
+    cfg.screen_dist_m = arg_float("-dist", cfg.screen_dist_m);
+    cfg.fov_deg = arg_float("-fov", cfg.fov_deg);
+    cfg.display = (int)arg_float("-display", -1);
+    cfg.msaa = 0; // a flat textured quad gains nothing from MSAA
+    cfg.fullscreen = M_CheckParm("-fullscreen") != 0;
+    cfg.window_w = SCREENWIDTH * scale;
+    cfg.window_h = DISPLAY_HEIGHT * scale;
+    cfg.title = "DOOM 3D";
+    if (!xr_init(&cfg))
+        I_Error("Video initialisation failed: %s", SDL_GetError());
+    window = xr_window();
 }
 
 void I_ShutdownGraphics(void)
 {
     if (mouse_grabbed && window)
         SDL_SetWindowRelativeMouseMode(window, false);
-    if (glctx)
-        SDL_GL_DestroyContext(glctx);
-    if (window)
-        SDL_DestroyWindow(window);
-    glctx = NULL;
+    xr_shutdown();
     window = NULL;
 }
 
@@ -190,7 +123,7 @@ void I_ReadScreen(byte *scr)
 
 // Writes the frame as PNG: the real window contents when there is a window, otherwise the 8-bit
 // frame through the palette.
-static void write_screenshot(int w, int h)
+static void write_screenshot(void)
 {
     boolean ok;
     if (headless) {
@@ -200,11 +133,7 @@ static void write_screenshot(int w, int h)
         ok = stbi_write_png(shot_path, SCREENWIDTH, SCREENHEIGHT, 3, rgb, SCREENWIDTH * 3);
         free(rgb);
     } else {
-        byte *rgba = malloc((size_t)w * h * 4);
-        glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
-        stbi_flip_vertically_on_write(1);
-        ok = stbi_write_png(shot_path, w, h, 4, rgba, w * 4);
-        free(rgba);
+        ok = xr_write_screenshot(shot_path);
     }
     printf("Screenshot %s: %s\n", shot_path, ok ? "saved" : "FAILED");
     I_Quit();
@@ -226,41 +155,21 @@ void I_FinishUpdate(void)
     frame_count++;
     if (headless) {
         if (shot_path && frame_count == shot_frame)
-            write_screenshot(0, 0);
+            write_screenshot();
         return;
     }
 
     update_mouse_grab();
 
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, screen_tex);
-    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, SCREENWIDTH, SCREENHEIGHT, GL_RED, GL_UNSIGNED_BYTE, screens[0]);
-    glActiveTexture(GL_TEXTURE1);
-    glBindTexture(GL_TEXTURE_2D, palette_tex);
-    if (palette_dirty) {
-        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 256, 1, GL_RGBA, GL_UNSIGNED_BYTE, palette_rgba);
-        palette_dirty = false;
-    }
-
-    // Letterbox to 4:3 so the picture keeps its original proportions.
-    int w, h;
-    SDL_GetWindowSizeInPixels(window, &w, &h);
-    int vw = w, vh = w * DISPLAY_HEIGHT / SCREENWIDTH;
-    if (vh > h) {
-        vh = h;
-        vw = h * SCREENWIDTH / DISPLAY_HEIGHT;
-    }
-    glViewport(0, 0, w, h);
-    glClearColor(0, 0, 0, 1);
-    glClear(GL_COLOR_BUFFER_BIT);
-    glViewport((w - vw) / 2, (h - vh) / 2, vw, vh);
-    glUseProgram(program);
-    glBindVertexArray(vao);
-    glDrawArrays(GL_TRIANGLES, 0, 3);
+    XrFrame f;
+    xr_begin_frame(&f);
+    xr_mode = f.mode;
+    xr_present_indexed(&f, screens[0], SCREENWIDTH, SCREENHEIGHT, palette_rgba, palette_dirty, DISPLAY_ASPECT);
+    palette_dirty = false;
 
     if (shot_path && frame_count == shot_frame)
-        write_screenshot(w, h);
-    SDL_GL_SwapWindow(window);
+        write_screenshot();
+    xr_end_frame();
 }
 
 void I_StartFrame(void) {}
@@ -346,7 +255,10 @@ void I_StartTic(void)
             break;
         case SDL_EVENT_KEY_DOWN:
         case SDL_EVENT_KEY_UP: {
-            if (e.type == SDL_EVENT_KEY_DOWN && e.key.key == SDLK_RETURN && (e.key.mod & SDL_KMOD_ALT)) {
+            if (xr_handle_event(&e))
+                break;
+            if (e.type == SDL_EVENT_KEY_DOWN && e.key.key == SDLK_RETURN && (e.key.mod & SDL_KMOD_ALT) &&
+                xr_mode == XR_FLAT) {
                 boolean fs = (SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN) != 0;
                 SDL_SetWindowFullscreen(window, !fs);
                 break;

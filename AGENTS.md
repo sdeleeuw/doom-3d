@@ -70,7 +70,13 @@ Planned, introduced by the tasks in epic 01 and later:
   DOOM3D_SCREENSHOT_FRAME=400 ./build/doom3d -iwad wads/doom1.wad -headless`, then view the PNG
 - Play a demo as fast as possible: `-timedemo demo1` (ends with "timed N gametics", via I_Error)
 - Use a throwaway config in tests so the user's `~/.doomrc` stays untouched: `-config /tmp/x.cfg`
-- Run on the glasses (planned, epic 02): `./build/doom3d -iwad wads/doom1.wad -xr`
+- Run on the glasses: `./build/doom3d -iwad wads/doom1.wad -xr` (SBS when the glasses are in 3D
+  mode, otherwise a window). Force with `-sbs` / `-mono`; also `-noimu`, `-ipd <mm>`, `-dist <m>`,
+  `-fov <deg>`, `-display <n>`. Hotkeys (Home recenter, End tracking, PgUp/PgDn IPD, Shift+PgUp/PgDn
+  distance, Insert swap eyes) are listed in `src/xr/xr.h`. Without glasses, `-sbs -display 0 -noimu`
+  shows the stereo layout on the laptop screen (fullscreen; combine with `DOOM3D_SCREENSHOT`)
+- Test the glasses module without DOOM: `nix-shell --run 'make xr-test'`, then `./build/xr_test`
+  (coloured squares at 1, 3 and 8 m; same options and screenshot variable)
 - Regression check (deterministic demo playback): `nix-shell --run 'make test'`
 
 Keep these commands accurate when the build changes.

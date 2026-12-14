@@ -1,0 +1,31 @@
+/*
+ * Ported unchanged from .claude/skills/xbx-a01-plus/reference/ (tested on the XBX A01+).
+ *
+ * Head tracking for the XREAL XBX A01+ (3318:0442) via hidraw.
+ *
+ * Does the MCU bootstrap + heartbeat (interface 0), starts the IMU stream
+ * (interface 1) and runs sensor fusion (gyro + accelerometer, Mahony filter)
+ * in a background thread.
+ *
+ * App coordinate system (OpenGL): X right, Y up, Z backwards (you look along -Z).
+ */
+#pragma once
+#include <stdbool.h>
+
+typedef struct Imu Imu;
+
+/* Axis mapping sensor -> app, e.g. "-x,+z,+y": app-X = -sensor-x, app-Y = +sensor-z,
+ * app-Z = +sensor-y. NULL = default. Returns NULL if the glasses are not found
+ * or the handshake fails (the reason is printed to stderr). */
+Imu *imu_open(const char *axes);
+void imu_close(Imu *imu);
+
+/* Head orientation as quaternion {w, x, y, z} (head -> world),
+ * relative to the last recenter. */
+void imu_get_orientation(Imu *imu, float q[4]);
+
+/* The current view direction (left/right and up/down) becomes "straight ahead". */
+void imu_recenter(Imu *imu);
+
+/* true once the orientation is usable (~0.3 s after start). */
+bool imu_ready(Imu *imu);
