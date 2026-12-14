@@ -10,7 +10,7 @@
 //   -headaim, -noheadaim  turning your head turns the player (xr_head_aim; task 02.3, variant A)
 //   -ipd <mm>, -dist <m>, -fov <deg>   xr_ipd_mm, xr_screen_dist_cm, xr_fov_tenths
 //   -scale <units per m>  xr_world_scale
-//   -depth <factor>     xr_depth_tenths: eye separation as a multiple of the IPD (default 1); [ and ] while playing
+//   -depth <factor>     xr_depth_tenths: eye separation as a multiple of the IPD (default 1)
 //   -display <n>        display index for the glasses (default: found automatically)
 //   -headless           no window at all (tests)
 // DOOM3D_SCREENSHOT=file.png writes frame DOOM3D_SCREENSHOT_FRAME (default 60) as PNG and quits,
@@ -99,29 +99,6 @@ static int depth_tenths = 10;
 #define DEPTH_MIN 10
 #define DEPTH_MAX 80
 
-// [ and ]: depth (stereo strength) divided / multiplied by 1.25. The eyes are rendered depth times
-// the real IPD apart; the screen distance stays the plane without disparity. On the glasses the
-// user tried 1x to 8x: 1x (the real IPD) felt best, 8x made them squint. Not Ctrl+PgUp: Ctrl is DOOM's fire key. Vanilla DOOM uses
-// neither bracket outside multiplayer chat. Key-up events are swallowed too, so DOOM never sees
-// the brackets.
-static boolean depth_key(const SDL_Event *e)
-{
-    static char msg[80];
-    if ((e->type != SDL_EVENT_KEY_DOWN && e->type != SDL_EVENT_KEY_UP) ||
-        (e->key.key != SDLK_LEFTBRACKET && e->key.key != SDLK_RIGHTBRACKET) || netgame)
-        return false;
-    if (e->type == SDL_EVENT_KEY_UP)
-        return true;
-    depth_tenths = (int)lround(e->key.key == SDLK_LEFTBRACKET ? depth_tenths / 1.25 : depth_tenths * 1.25);
-    depth_tenths = depth_tenths < DEPTH_MIN ? DEPTH_MIN : depth_tenths > DEPTH_MAX ? DEPTH_MAX : depth_tenths;
-    xr_cfg_depth_tenths = depth_tenths;
-    int eyes_mm = (int)lroundf(xr_current_config().ipd_m * 1000.0f * depth_tenths / 10.0f);
-    snprintf(msg, sizeof msg, "DEPTH %d.%dX, EYES %d MM APART", depth_tenths / 10, depth_tenths % 10, eyes_mm);
-    players[consoleplayer].message = msg;
-    printf("depth %d.%dx: eyes rendered %d mm apart\n", depth_tenths / 10, depth_tenths % 10, eyes_mm);
-    return true;
-}
-
 // After an xr hotkey: store the new values for M_SaveDefaults and show them in the game.
 static void xr_hotkey_used(SDL_Keycode key)
 {
@@ -131,9 +108,10 @@ static void xr_hotkey_used(SDL_Keycode key)
     xr_cfg_screen_dist_cm = (int)lroundf(c.screen_dist_m * 100.0f);
     if (key == SDLK_HOME)
         snprintf(msg, sizeof msg, "VIEW RECENTERED");
+    else if (key == SDLK_PAGEUP || key == SDLK_PAGEDOWN)
+        snprintf(msg, sizeof msg, "IPD %d MM", xr_cfg_ipd_mm);
     else
-        snprintf(msg, sizeof msg, "IPD %d MM, SCREEN AT %d.%02d M", xr_cfg_ipd_mm, xr_cfg_screen_dist_cm / 100,
-                 xr_cfg_screen_dist_cm % 100);
+        return;
     players[consoleplayer].message = msg;
 }
 
@@ -565,7 +543,7 @@ void I_StartTic(void)
 
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
-        if (depth_key(&e) || shot_key(&e))
+        if (shot_key(&e))
             continue;
         if (xr_handle_event(&e)) {
             xr_hotkey_used(e.key.key);

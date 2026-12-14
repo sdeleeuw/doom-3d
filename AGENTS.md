@@ -80,9 +80,8 @@ Planned, introduced by the tasks in epic 01 and later:
   wearing the glasses, and always use `-flat` with a throwaway `-config`. Force with `-sbs` / `-mono`; also `-noimu`, `-ipd <mm>`, `-dist <m>`,
   `-fov <deg>`, `-display <n>`, `-headaim` (turning your head turns the player), `-scale <units per m>`
   (world scale for stereo, default 32), `-depth <factor>` (stereo strength: eyes rendered that many
-  IPDs apart, default 1; [ and ] while playing, steps of ×1.25), `-squarepixels` (no 1.2
-  pixel aspect in the stereo views). Hotkeys (Home recenter, End tracking, PgUp/PgDn IPD, Shift+PgUp/PgDn
-  distance ×1.25, Insert swap eyes) are listed in `src/xr/xr.h`. Without glasses, `-sbs -display 0 -noimu`
+  IPDs apart, default 1), `-squarepixels` (no 1.2
+  pixel aspect in the stereo views). Hotkeys (Home recenter, End tracking, PgUp/PgDn IPD, Insert swap eyes, Shift+Insert mono) are listed in `src/xr/xr.h`. Without glasses, `-sbs -display 0 -noimu`
   shows the stereo layout on the laptop screen (fullscreen; combine with `DOOM3D_SCREENSHOT`)
 - F12 while playing saves what the window shows (both eyes on the glasses) to
   `screenshots/doom3d-NNN.png` and prints the IPD, screen distance, FOV and world scale with it
