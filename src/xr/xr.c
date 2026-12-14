@@ -52,7 +52,7 @@ static void print_state(void)
 }
 
 /* The glasses in 3D mode: a 3840x1080 mode, else a display named like them (2D mode). */
-static SDL_DisplayID find_glasses(int wanted_index, bool *in_3d_mode)
+static SDL_DisplayID find_glasses(int wanted_index, bool *in_3d_mode, bool verbose)
 {
     int count = 0;
     SDL_DisplayID *ids = SDL_GetDisplays(&count);
@@ -60,8 +60,9 @@ static SDL_DisplayID find_glasses(int wanted_index, bool *in_3d_mode)
     for (int i = 0; ids && i < count; i++) {
         const char *name = SDL_GetDisplayName(ids[i]);
         const SDL_DisplayMode *m = SDL_GetCurrentDisplayMode(ids[i]);
-        printf("xr: display [%d] %-24s %dx%d @ %.0f Hz\n", i, name ? name : "?", m ? m->w : 0, m ? m->h : 0,
-               m ? m->refresh_rate : 0.0f);
+        if (verbose)
+            printf("xr: display [%d] %-24s %dx%d @ %.0f Hz\n", i, name ? name : "?", m ? m->w : 0, m ? m->h : 0,
+                   m ? m->refresh_rate : 0.0f);
         if (!by_mode && m && m->w == 3840 && m->h == 1080)
             by_mode = ids[i];
         if (!by_name && name &&
@@ -125,7 +126,7 @@ bool xr_init(const XrConfig *cfg)
     xr.mode = cfg->mode;
     if (xr.mode != XR_FLAT) {
         bool in_3d = false;
-        disp = find_glasses(cfg->display, &in_3d);
+        disp = find_glasses(cfg->display, &in_3d, true);
         if (xr.mode == XR_AUTO) {
             xr.mode = in_3d ? XR_SBS : XR_FLAT;
             if (!in_3d)
@@ -190,8 +191,60 @@ void xr_recenter(void)
         imu_recenter(xr.imu);
 }
 
+static void enter_stereo(SDL_DisplayID disp)
+{
+    /* Moving the window first makes SDL pick that display for fullscreen (also on Wayland). */
+    SDL_SetWindowFullscreen(xr.win, false);
+    SDL_SetWindowPosition(xr.win, SDL_WINDOWPOS_CENTERED_DISPLAY(disp), SDL_WINDOWPOS_CENTERED_DISPLAY(disp));
+    SDL_SetWindowFullscreenMode(xr.win, NULL);
+    SDL_SetWindowFullscreen(xr.win, true);
+    SDL_HideCursor();
+    if (!xr.imu && xr.cfg.use_imu) {
+        xr.imu = imu_open(xr.cfg.imu_axes);
+        xr.tracking = xr.imu != NULL;
+    }
+}
+
+static void leave_stereo(void)
+{
+    SDL_SetWindowFullscreen(xr.win, xr.cfg.fullscreen);
+    if (!xr.cfg.fullscreen)
+        SDL_SetWindowSize(xr.win, xr.cfg.window_w, xr.cfg.window_h);
+    SDL_ShowCursor();
+    /* Closed so that plugging the glasses back in opens the new device. */
+    imu_close(xr.imu);
+    xr.imu = NULL;
+    xr.tracking = false;
+}
+
+/* With XR_AUTO (-xr) the output follows the glasses during play: SBS while a 3840x1080 display
+ * exists, a normal window when they are unplugged or switched to 2D mode. Forced modes stay put. */
+static void follow_glasses(void)
+{
+    if (xr.cfg.mode != XR_AUTO)
+        return;
+    bool in_3d = false;
+    SDL_DisplayID disp = find_glasses(xr.cfg.display, &in_3d, false);
+    XrMode want = in_3d ? XR_SBS : XR_FLAT;
+    if (want == xr.mode)
+        return;
+    xr.mode = want;
+    if (want == XR_SBS) {
+        printf("xr: glasses in 3D mode found: switching to SBS\n");
+        enter_stereo(disp);
+    } else {
+        printf("xr: glasses gone or in 2D mode: switching to a normal window\n");
+        leave_stereo();
+    }
+    print_state();
+}
+
 bool xr_handle_event(const SDL_Event *e)
 {
+    if (e->type >= SDL_EVENT_DISPLAY_FIRST && e->type <= SDL_EVENT_DISPLAY_LAST) {
+        follow_glasses();
+        return false;
+    }
     if (e->type != SDL_EVENT_KEY_DOWN)
         return false;
     bool shift = (e->key.mod & SDL_KMOD_SHIFT) != 0;

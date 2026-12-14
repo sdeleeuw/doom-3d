@@ -249,14 +249,14 @@ void I_StartTic(void)
 
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
+        if (xr_handle_event(&e))
+            continue;
         switch (e.type) {
         case SDL_EVENT_QUIT:
             I_Quit();
             break;
         case SDL_EVENT_KEY_DOWN:
         case SDL_EVENT_KEY_UP: {
-            if (xr_handle_event(&e))
-                break;
             if (e.type == SDL_EVENT_KEY_DOWN && e.key.key == SDLK_RETURN && (e.key.mod & SDL_KMOD_ALT) &&
                 xr_mode == XR_FLAT) {
                 boolean fs = (SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN) != 0;

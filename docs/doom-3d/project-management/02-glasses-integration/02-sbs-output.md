@@ -1,6 +1,6 @@
 # 02.2 — SBS output on the glasses
 
-**Status:** open · **Size:** M · **Depends on:** 02.1
+**Status:** in progress · **Size:** M · **Depends on:** 02.1
 
 ## Goal
 DOOM picks the right output mode by itself: full SBS on the glasses in 3D mode, and a normal window on the
@@ -36,11 +36,27 @@ laptop. Each renderer delivers an image per eye; this layer puts it in the right
 - `src/xr/xr.c`, `src/xr/present.c` (new: shaders and quads)
 
 ## Acceptance criteria
-- [ ] With the glasses in 3D mode and `-xr` the image appears on the glasses, left and right separated.
-- [ ] Without the glasses or in 2D mode DOOM falls back to a window and reports why.
-- [ ] A screenshot of an SBS frame shows two images side by side.
+- [x] With the glasses in 3D mode and `-xr` the image appears on the glasses, left and right separated.
+- [x] Without the glasses or in 2D mode DOOM falls back to a window and reports why.
+- [x] A screenshot of an SBS frame shows two images side by side.
 - [ ] No tearing; a stable 60 Hz in the stats output.
 
 ## Risks and notes
 - If the glasses switch mode or are unplugged during play, the display changes. Handle
   `SDL_EVENT_DISPLAY_*` and fall back to `flat` without crashing.
+
+## Progress
+- Modes, display choice, fallback message, VSync and the SBS screenshot came with 02.1
+  (`src/xr/xr.c`, `src/xr/present.c`). Debug keys are Insert (swap eyes) and Shift+Insert (mono)
+  instead of S and M, which DOOM needs.
+- DOOM's single 320×200 frame is shown as a world-fixed virtual screen at the screen distance, the
+  same image for both eyes. It therefore looks flat (a cinema screen in space); depth inside the
+  picture comes from the stereo renderers in epics 03 and 04.
+- Per-eye delivery (`xr_submit_eye_indexed`, `xr_eye_viewport`) is left to 03.x/04.x, where the exact
+  needs are known; `XrFrame.eye[i].viewport/proj/view` already give the GPU renderer what it needs.
+- Hot-plug: with `-xr` the output follows the glasses on every `SDL_EVENT_DISPLAY_*` event: SBS
+  while a 3840×1080 display exists, a normal window otherwise; the IMU is closed and reopened with
+  it. Forced modes (`-sbs`, `-mono`) stay put. The IMU reader thread now stops on POLLHUP instead
+  of spinning at 100% CPU after an unplug.
+- Still to check on the glasses: unplug / 2D-mode switch during play, and `DOOM3D_STATS=1` showing a
+  steady 60 fps.

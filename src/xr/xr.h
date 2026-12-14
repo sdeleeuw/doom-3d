@@ -62,7 +62,8 @@ bool xr_init(const XrConfig *cfg);  /* false with a message on stderr */
 void xr_shutdown(void);
 SDL_Window *xr_window(void);
 
-/* Call for every SDL event; true = it was an xr hotkey and the caller should ignore it. */
+/* Call for every SDL event; true = it was an xr hotkey and the caller should ignore it. Display
+ * events are used (and passed on) to follow the glasses being unplugged or switching mode. */
 bool xr_handle_event(const SDL_Event *e);
 void xr_recenter(void);
 

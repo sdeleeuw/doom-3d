@@ -1,5 +1,7 @@
 /*
- * Ported unchanged from .claude/skills/xbx-a01-plus/reference/ (tested on the XBX A01+).
+ * Ported from .claude/skills/xbx-a01-plus/reference/ (tested on the XBX A01+). Two changes: the
+ * reader thread stops when the glasses are unplugged instead of spinning on POLLHUP, and a second
+ * process gets no IMU (flock) instead of re-bootstrapping and later switching off the first one's.
  *
  * Head tracking for the XREAL XBX A01+, see imu.h.
  *
@@ -20,6 +22,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/file.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -257,6 +260,13 @@ static void *reader_thread(void *arg) {
 
     while (m->running) {
         if (poll(pfd, 2, 200) <= 0) continue;
+        if ((pfd[0].revents | pfd[1].revents) & (POLLHUP | POLLERR | POLLNVAL)) {
+            fprintf(stderr, "IMU: device gone, head tracking stopped\n");
+            pthread_mutex_lock(&m->lock);
+            m->ready = false;
+            pthread_mutex_unlock(&m->lock);
+            break;
+        }
         if (pfd[1].revents & POLLIN) (void)!read(m->mcu, buf, sizeof buf); /* heartbeat acks */
         if (!(pfd[0].revents & POLLIN)) continue;
         int n = (int)read(m->imu, buf, sizeof buf);
@@ -376,6 +386,10 @@ Imu *imu_open(const char *axes) {
     m->imu = open(imu_path, O_RDWR);
     if (m->mcu < 0 || m->imu < 0) {
         fprintf(stderr, "IMU: failed to open %s/%s: %s (udev rule active?)\n", mcu_path, imu_path, strerror(errno));
+        goto fail;
+    }
+    if (flock(m->mcu, LOCK_EX | LOCK_NB) != 0) {
+        fprintf(stderr, "IMU: in use by another program, no head tracking\n");
         goto fail;
     }
 

@@ -1,6 +1,6 @@
 # 02.1 — Shared XR module
 
-**Status:** in progress · **Size:** M · **Depends on:** 01.4
+**Status:** done · **Size:** M · **Depends on:** 01.4
 
 ## Goal
 A standalone module `src/xr/` that contains everything about the glasses: IMU reading and sensor fusion,
@@ -50,11 +50,10 @@ It contains no DOOM knowledge.
 ## Acceptance criteria
 - [x] `src/xr/` contains no `#include` of DOOM headers.
 - [x] With `-noimu` DOOM starts normally without the glasses.
-- [ ] With the glasses connected the log reports "IMU ready" within 1 s, and the heartbeat thread stops
+- [x] With the glasses connected the log reports "IMU ready" within 1 s, and the heartbeat thread stops
       cleanly on exit (no hanging process).
-- [ ] A small test program (`tools/xr_test.c`, colored planes only) shows stereo with tracking
-      on the glasses. This makes the module testable without DOOM. (Program done; stereo layout and
-      disparity checked by screenshot on the laptop screen, still to be tried on the glasses.)
+- [x] A small test program (`tools/xr_test.c`, colored planes only) shows stereo with tracking
+      on the glasses. This makes the module testable without DOOM.
 
 ## Progress
 - Implemented as planned, with two deviations from the API sketch above:
@@ -73,7 +72,11 @@ It contains no DOOM knowledge.
 - Verified: clean build (also `make debug`), `make test` passes, windowed screenshot unchanged,
   `-sbs -display 0 -noimu` screenshot shows both eyes, `xr_test` screenshot shows crossed disparity
   for the 1 m square, none for 3 m and uncrossed for 8 m.
-- Still to do with the glasses: the two open criteria above.
+- 2026-12-14: the user ran `./build/xr_test` and `./build/doom3d -xr` on the glasses: both work.
+- The "one process at a time" risk was real: a second instance bootstrapped the MCU again and, on
+  exit, switched off the IMU stream of the first. `imu_open` now takes an exclusive `flock` on the
+  MCU device; a second instance continues without tracking. The reference copy in the skill still
+  lacks this (and the unplug fix from 02.2).
 
 ## Risks and notes
 - The IMU can only be read by one process at a time. A second instance must simply continue without
