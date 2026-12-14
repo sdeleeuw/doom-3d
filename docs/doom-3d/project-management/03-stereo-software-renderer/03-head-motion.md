@@ -28,7 +28,7 @@ DOOM on the glasses. This completes milestone **M2**.
 4. **Sky**: the sky texture is 128 pixels high and drawn with a fixed `skytexturemid`
    (r_sky.c:60). When looking up, the sky would end. Stretch the sky texture vertically or fill
    above it with the top row's colour, depending on how it looks.
-5. Put head tracking on a key (`T`, like the 3d project), plus recenter (`R` alternative), so you can
+5. Put head tracking on a key (`T`, as in the reference code), plus recenter (`R` alternative), so you can
    compare quickly.
 
 ## Files

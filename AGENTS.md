@@ -35,9 +35,8 @@ that renders to the glasses or reads head tracking. In short:
 - Only one process may drive the IMU at a time. If the user has a session running, test with head
   tracking disabled, or ask them to close it. Stop only processes you started yourself.
 
-Working reference code for stereo, IMU and HDR rendering lives in the sibling project `~/Projects/3d`.
-It is local and not under version control: `src/common/{stereo,imu,env,gltf_model}.c` and the demos
-`cubes` and `model`. Port from it rather than reinventing.
+Tested reference code for the glasses (IMU fusion, display selection, per-eye off-axis projection)
+and GPU measurements on this laptop are in `.claude/skills/xbx-a01-plus/reference/`. Port from it rather than reinventing.
 
 ## Repository layout
 
@@ -53,7 +52,7 @@ Planned, introduced by the tasks in epic 01 and later:
 
 - `Makefile`, `shell.nix`, `.gitignore`: the top-level build (`nix-shell --run make`), objects in `build/`. In place since task 01.1.
 - `src/platform/`: SDL3 replacements for `i_video.c`, `i_sound.c` and `i_system.c`.
-- `src/xr/`: the glasses: display selection, stereo math and the IMU, ported from `~/Projects/3d`.
+- `src/xr/`: the glasses: display selection, stereo math and the IMU, ported from the skill's `reference/` code.
 - `src/gl/`: the GPU renderer.
 - `tools/`: offline tools (WAD extraction, sprite → voxel → GLB). These are Python with numpy.
 - `third_party/`: vendored single-header libraries, pinned to a release tag, each with its LICENSE.

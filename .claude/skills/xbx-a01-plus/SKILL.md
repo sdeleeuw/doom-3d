@@ -6,9 +6,9 @@ description: How to drive the XREAL XBX A01+ AR glasses (USB 3318:0442) on Linux
 # XREAL XBX A01+ glasses
 
 Everything below was measured on the user's own unit (calibrated 2026-06-09) on
-NixOS/GNOME Wayland with an Intel Iris Xe (Alder Lake). Verified, working reference code lives in the
-sibling project `~/Projects/3d` (`src/common/imu.c`, `src/common/stereo.c`); once ported, the copy in
-this repo is authoritative (see `AGENTS.md`).
+NixOS/GNOME Wayland with an Intel Iris Xe (Alder Lake). Verified, working reference code is in
+`reference/` next to this file (`imu.c`, `stereo.c`; behaviour and measurements in
+`reference/README.md`). Once ported to `src/xr/`, that copy is authoritative.
 
 ## 1. What the device is
 
@@ -145,7 +145,7 @@ nothing for `uaccess`. Never run `nixos-rebuild switch` yourself.
   - `python3 .claude/skills/xbx-a01-plus/scripts/imu_stream.py 3` — live gyro/accel at ~990 Hz.
   - `python3 .claude/skills/xbx-a01-plus/scripts/imu_axes.py` — guided head-turn test that reports
     which sensor axis is yaw/pitch/roll (needs the user wearing the glasses).
-- Verify rendering without the glasses on: render a frame to PNG (the 3d project uses
+- Verify rendering without the glasses on: render a frame to PNG (the reference code uses
   `STEREO_SCREENSHOT=path.png`) and inspect it; check that near objects are shifted right in the left
   eye image (crossed disparity).
 - When the user reports a direction as wrong, trust the report over your own reasoning about signs.

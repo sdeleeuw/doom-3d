@@ -11,7 +11,7 @@ laptop. Each renderer delivers an image per eye; this layer puts it in the right
   the left eye, the right half to the right eye (full SBS: each eye 1920×1080, no
   squeezed image).
 - In 2D mode it is 1920×1080 @60/120 Hz; both eyes see the same image.
-- `stereo.c` in the 3d project finds the display by name and resolution, and goes fullscreen on that
+- `reference/stereo.c` in the glasses skill finds the display by name and resolution, and goes fullscreen on that
   display.
 - The software renderer (epic 03) delivers an 8-bit framebuffer per eye. The GPU renderer (epic 04)
   renders directly into a viewport.
@@ -28,7 +28,7 @@ laptop. Each renderer delivers an image per eye; this layer puts it in the right
      palette shader from 01.4 into that eye's viewport (for epic 03);
    - `xr_eye_viewport(eye)`: the GPU renderer draws into that viewport itself (epic 04).
 3. In flat mode, compare with M1: same image, same pixel aspect ratio.
-4. Debug: `S` (swap eyes) and `M` (mono) from the 3d project, plus the screenshot option that writes
+4. Debug: `S` (swap eyes) and `M` (mono) from the reference code, plus the screenshot option that writes
    the whole 3840×1080 frame as PNG.
 5. VSync on (`SDL_GL_SetSwapInterval(1)`), because the glasses run at 60 Hz.
 

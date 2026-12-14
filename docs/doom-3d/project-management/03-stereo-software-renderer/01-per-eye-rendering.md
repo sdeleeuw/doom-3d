@@ -30,7 +30,7 @@ glasses.
    disparity. Shift each eye's projection centre by
    `shift_px = eye_sign * (ipd/2) * focal_px / screen_dist` (sign so that far objects get uncrossed
    disparity): `centerx = viewwidth/2 − shift_px`. This is an asymmetric frustum, identical to the
-   off-axis projection used in `~/Projects/3d`.
+   off-axis projection in the reference code (`reference/stereo.c` in the glasses skill).
    `R_InitTextureMapping` must then be recomputed per eye. Better: build both table sets once and
    switch pointers per eye.
 3. **Frame flow** in `D_Display` (via a hook to `src/`):

@@ -16,7 +16,7 @@ new modules, with objects in `build/`.
   in [01.2](02-64-bit-and-modern-compiler.md).
 
 ## Approach
-1. Add `shell.nix` in the style of `~/Projects/3d`: `gcc gnumake pkg-config sdl3 libGL`.
+1. Add `shell.nix`: `gcc gnumake pkg-config sdl3 libGL`.
    Python (`python3` with `numpy` and `pillow`) is added once the tools in epic 05 need it.
 2. Write a **top-level `Makefile`**:
    - the sources from `linuxdoom-1.10/*.c`, except `i_video.c`, `i_sound.c` and `i_net.c`

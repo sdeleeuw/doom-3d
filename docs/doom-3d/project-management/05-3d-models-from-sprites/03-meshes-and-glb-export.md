@@ -9,8 +9,8 @@ quickly and standard viewers can open.
 ## Background
 - A naive voxel mesh (two triangles per visible face) is large. **Greedy meshing** merges coplanar
   faces with the same colour into larger rectangles.
-- GLB = binary glTF 2.0: a JSON header and one binary buffer. `~/Projects/3d` uses cgltf v1.15 (MIT)
-  to load GLB, which can be reused here.
+- GLB = binary glTF 2.0: a JSON header and one binary buffer. cgltf v1.15 (MIT, single header,
+  https://github.com/jkuhlmann/cgltf) loads GLB and worked well in the earlier prototype.
 - The engine needs per-vertex **palette indices**, not RGB, to keep COLORMAP lighting.
 
 ## Approach

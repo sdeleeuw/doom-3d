@@ -7,13 +7,13 @@ The GPU renderer runs at a steady 60 fps at 3840×1080 on the laptop's Intel Iri
 and a measurable, low motion-to-photon latency.
 
 ## Background
-- Measurements from `~/Projects/3d` on this laptop at 3840×1080@60:
-  - `cubes`: 41% GPU with MSAA 4×, 19% without;
+- Measurements with the reference code (glasses skill, `reference/README.md`) on this laptop at 3840×1080@60:
+  - a simple test scene (a few cubes, a floor grid): 41% GPU with MSAA 4×, 19% without;
   - the PBR helmet in a 16k HDR environment: 87% (MSAA 4×), 63% without MSAA;
   - background only: 55%.
 - DOOM's geometry is tiny (E1M1: a few thousand triangles). The costs are fill rate (2 × 1920×1080),
   overdraw, the per-fragment palette/colormap lookups and MSAA.
-- `STEREO_STATS=1` in the 3d project prints fps and the slowest frame every 2 s; `intel_gpu_top`
+- `STEREO_STATS=1` in the reference code prints fps and the slowest frame every 2 s; `intel_gpu_top`
   shows GPU load.
 
 ## Approach

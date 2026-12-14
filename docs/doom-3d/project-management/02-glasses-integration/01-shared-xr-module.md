@@ -8,7 +8,8 @@ stereo cameras and output. Both the software renderer (epic 03) and the GPU rend
 It contains no DOOM knowledge.
 
 ## Background
-- `~/Projects/3d/src/common/` has working code, tested on these glasses:
+- `.claude/skills/xbx-a01-plus/reference/` has working code, tested on these glasses (behaviour, keys and
+  measurements in its `README.md`):
   - `imu.c/h`: MCU bootstrap, heartbeat thread, IMU stream (~990 Hz), Mahony fusion, continuous
     gyro bias estimation, recenter. API: `imu_open(axes)`, `imu_get_orientation(q)`,
     `imu_recenter`, `imu_ready`, `imu_close`;
@@ -20,8 +21,8 @@ It contains no DOOM knowledge.
 - Protocol details: `.claude/skills/xbx-a01-plus/SKILL.md`.
 
 ## Approach
-1. Copy `imu.c/h`, `mat4.h` and `gl_util.c/h` to `src/xr/`. Translate the comments to
-   English (convention in `AGENTS.md`) and leave the logic unchanged.
+1. Copy `imu.c/h`, `mat4.h` and `gl_util.c/h` from the skill's `reference/` to `src/xr/` and leave
+   the logic unchanged.
 2. Rewrite `stereo.c` into `src/xr/xr.c` with an API without its own loop, for example:
    ```c
    bool xr_init(const XrConfig *cfg);         // window + GL + optional IMU
@@ -37,7 +38,7 @@ It contains no DOOM knowledge.
    That way there is only one window and one event loop.
 4. `XrConfig`: `ipd_m`, `screen_dist_m`, `fov_deg`, `mode` (flat / sbs / mono-on-glasses), `use_imu`,
    `imu_axes`, `msaa`, `display`. Values come from the command line and `default.cfg` (02.4).
-5. The 3d project's hotkeys (IPD, distance, recenter, tracking on/off) remain available,
+5. The reference code's hotkeys (IPD, distance, recenter, tracking on/off) remain available,
    but on keys DOOM doesn't use (for example F9–F12, or with a Ctrl modifier). Record the choice
    in this file.
 
@@ -57,5 +58,5 @@ It contains no DOOM knowledge.
 ## Risks and notes
 - The IMU can only be read by one process at a time. A second instance must simply continue without
   tracking, not crash.
-- Keep `~/Projects/3d` and this module deliberately separate: copy, don't link. The 3d project remains
-  a playground.
+- Once `src/xr/` exists it is authoritative; the skill's `reference/` stays as the tested baseline to
+  compare against when something breaks.

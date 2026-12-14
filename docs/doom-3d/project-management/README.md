@@ -17,7 +17,8 @@ This document is the overview. Each task has its own file:
   - pointers stored in an `int` (`m_misc.c`, `r_data.c`, `r_draw.c`, `p_saveg.c`,
     `d_net.c`).
 - **The glasses are fully figured out**: SBS output, off-axis stereo and the IMU protocol with the
-  MCU heartbeat. There is working code in `~/Projects/3d`, measured on this laptop (Intel Iris Xe).
+  MCU heartbeat. Tested reference code, with GPU measurements on this laptop (Intel Iris Xe), is in
+  `.claude/skills/xbx-a01-plus/reference/`.
 - **Game data**: the shareware `DOOM1.WAD` 1.9 is legal and free, and Debian distributes it. Freedoom
   (BSD) is a free alternative and is in nixpkgs.
 
@@ -111,7 +112,7 @@ Until then, the plan assumes the recommendation.
 | B6 | GPU renderer lighting | **authentic via COLORMAP in the shader** (8-bit look with light bands), with an option for smooth lighting | Preserves the atmosphere of the original. |
 | B7 | Sprites in 3D | **billboards** first, then **automatically generated voxel models** from the 8 sprite rotations | Billboards are quick to do. Voxels give real depth without anyone modeling everything by hand. |
 | B8 | Languages | everything in English: code, comments, commit messages and docs | So others can contribute. See `AGENTS.md`. |
-| B9 | Graphics API | **OpenGL ES 3** via SDL3 (like `~/Projects/3d`) | Proven on this hardware; code is reusable. |
+| B9 | Graphics API | **OpenGL ES 3** via SDL3 (as in the reference code) | Proven on this hardware; code is reusable. |
 
 ## Biggest risks
 

@@ -20,7 +20,7 @@ The platform layer is the `i_*` interface. The rest of the engine only talks to 
 
 ## Approach
 1. `src/platform/i_video_sdl.c`:
-   - SDL3 window with a GLES 3 context (same approach as `~/Projects/3d/src/common/stereo.c`,
+   - SDL3 window with a GLES 3 context (same approach as `reference/stereo.c` in the glasses skill,
      so epic 02 can build on it);
    - upload `screens[0]` each frame as a `GL_R8` texture, the palette as a 256×1 `GL_RGBA8` texture;
      a fragment shader converts the index to a color. That makes `I_SetPalette` free;
@@ -34,7 +34,7 @@ The platform layer is the `i_*` interface. The rest of the engine only talks to 
 4. `I_Quit`/`I_Error`: save config, shut down SDL cleanly, also print the error to stderr.
 5. Stub for `i_net.c` (no networking).
 6. Helper: `DOOM3D_SCREENSHOT=path.png` saves frame N as PNG and exits (like
-   `STEREO_SCREENSHOT` in the 3d project), so agents can check the image without the glasses.
+   `STEREO_SCREENSHOT` in the reference code), so agents can check the image without the glasses.
 
 ## Files
 - new: `src/platform/i_video_sdl.c`, `src/platform/i_system_sdl.c`, `src/platform/i_net_stub.c`

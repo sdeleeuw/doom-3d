@@ -28,7 +28,7 @@ animation frame, orientation and lighting. This is milestone **M4**.
 
 ## Files
 - new: `src/gl/models.c`, `src/gl/models.h`, `src/gl/shaders/model.*`
-- `third_party/cgltf/` (copied from `~/Projects/3d`, with licence)
+- `third_party/cgltf/` (cgltf v1.15 from upstream, with its LICENSE)
 
 ## Acceptance criteria
 - [ ] Monsters in E1M1 are 3D on the glasses: walking around an imp shows a consistent body.
