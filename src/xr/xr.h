@@ -69,10 +69,10 @@ XrConfig xr_current_config(void);
 bool xr_handle_event(const SDL_Event *e);
 void xr_recenter(void);
 
-/* Head yaw (radians, left positive) read now, for game logic that runs at its own rate. False when
- * there is no live tracking. *epoch changes on every recenter: rebase instead of treating the jump
- * as motion. */
-bool xr_head_yaw(float *yaw, unsigned *epoch);
+/* Head angles (radians; yaw left, pitch up and roll counterclockwise positive) read now, for code
+ * that runs at its own rate (game logic, the software renderer). False when there is no live
+ * tracking. *epoch changes on every recenter: rebase instead of treating the jump as motion. */
+bool xr_head_angles(float *yaw, float *pitch, float *roll, unsigned *epoch);
 
 /* Samples the head orientation as late as possible: call right before rendering. */
 void xr_begin_frame(XrFrame *f);
@@ -98,6 +98,15 @@ typedef struct {
     const unsigned char *panel_mask; /* per panel pixel, 0 = transparent; NULL = opaque */
     int panel_w, panel_h;
     float panel_aspect;
+    /* Pose: the views were rendered for a head with this yaw and pitch (radians), straight ahead
+     * of it, so both layers are placed there (head-locked as of rendering); the difference with the
+     * head now, and all of its roll, then show as motion of the picture. Without a pose they are
+     * placed as in xr_present_indexed. */
+    bool posed;
+    float pose_yaw, pose_pitch;
+    /* Half extent of the views as tangents (overscan: more than the eye's frustum); 0 = exactly the
+     * eye's frustum. */
+    float view_tan_w, view_tan_h;
     bool reuse; /* the images are the ones of the previous call: skip uploading them */
 } XrLayers;
 

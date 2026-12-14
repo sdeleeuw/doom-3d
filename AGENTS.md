@@ -83,7 +83,9 @@ Planned, introduced by the tasks in epic 01 and later:
   distance, Insert swap eyes) are listed in `src/xr/xr.h`. Without glasses, `-sbs -display 0 -noimu`
   shows the stereo layout on the laptop screen (fullscreen; combine with `DOOM3D_SCREENSHOT`)
 - `DOOM3D_STATS=1` prints fps, the slowest frame and the head angles every 2 s.
-  `DOOM3D_FAKE_HEAD_YAW=<deg/s>` simulates a head turning steadily (implies `-headaim`; works headless)
+  `DOOM3D_FAKE_HEAD_YAW=<deg/s>` simulates a head turning steadily, `DOOM3D_FAKE_HEAD_PITCH=<deg>` and
+  `DOOM3D_FAKE_HEAD_ROLL=<deg>` a head held at an angle (each implies `-headaim`; works headless, so
+  `-headless -sbs` screenshots show y-shearing and overscan)
 - Test the glasses module without DOOM: `nix-shell --run 'make xr-test'`, then `./build/xr_test`
   (coloured squares at 1, 3 and 8 m; same options and screenshot variable)
 - Regression check (deterministic demo playback): `nix-shell --run 'make test'`

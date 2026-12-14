@@ -112,9 +112,10 @@ typedef enum
 #define SCREENHEIGHT 200
 
 // DOOM 3D: the 3D view can render at a higher resolution than the 2D screen (task 03.2). Static
-// renderer arrays are sized for this; larger views are refused.
-#define MAXWIDTH		1920
-#define MAXHEIGHT		1080
+// renderer arrays are sized for this; larger views are refused. Room above 1920x1080 for the
+// overscan around a head-tracked view (task 03.3).
+#define MAXWIDTH		2560
+#define MAXHEIGHT		1600
 //(int)(SCREEN_MUL*BASE_WIDTH*INV_ASPECT_RATIO) //200
 
 

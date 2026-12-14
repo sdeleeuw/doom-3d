@@ -54,6 +54,10 @@ int			viewangleoffset;
 // DOOM 3D: render-only sideways eye offset for stereo (src/stereo_sw.c); 0 = mono.
 fixed_t			r_eyeoffset;
 
+// DOOM 3D (task 03.3): render-only extra view angle for the part of the head's yaw the player's
+// angle doesn't contain yet. Unlike viewangleoffset it keeps the weapon sprites.
+angle_t			r_headyaw;
+
 // DOOM 3D (task 03.2): settings that vanilla hard-codes, so a high-resolution view with another field
 // of view can be set up (src/stereo_sw.c). The vanilla values reproduce the original exactly.
 int			r_fieldofview = FIELDOFVIEW;	// fine angles
@@ -462,8 +466,10 @@ void R_InitPointToAngle (void)
 fixed_t R_ScaleFromGlobalAngle (angle_t visangle)
 {
     fixed_t		scale;
-    int			anglea;
-    int			angleb;
+    // DOOM 3D: unsigned, as in Chocolate Doom. A wall seen exactly edge-on gives ANG180 here, which
+    // as an int indexed finesine at -4096 (out of bounds); wide high-resolution views hit that.
+    angle_t		anglea;
+    angle_t		angleb;
     int			sinea;
     int			sineb;
     fixed_t		num;
@@ -851,7 +857,7 @@ void R_SetupFrame (player_t* player)
     viewplayer = player;
     viewx = player->mo->x;
     viewy = player->mo->y;
-    viewangle = player->mo->angle + viewangleoffset;
+    viewangle = player->mo->angle + viewangleoffset + r_headyaw;
     extralight = player->extralight;
 
     // DOOM 3D: stereo eye, r_eyeoffset map units along the view's right vector (sin a, -cos a).

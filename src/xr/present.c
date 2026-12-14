@@ -103,16 +103,20 @@ static void begin(const XrFrame *f, const unsigned char *palette_rgba, bool pale
     glUniform1i(u_use_mask, 0);
 }
 
-/* A quad of half_w x half_h at the screen distance straight ahead (turned with the head's yaw if
- * follow_yaw), textured with texture t, or t + eye index when per_eye. */
-static void draw_quad_all_eyes(const XrFrame *f, float half_w, float half_h, bool follow_yaw, int t, bool per_eye)
+/* A quad of half_w x half_h at the screen distance straight ahead of a head turned to `yaw` and
+ * tilted to `pitch`. */
+static mat4 place(const XrFrame *f, float half_w, float half_h, float yaw, float pitch)
 {
     mat4 model = mat4_identity();
     model.m[0] = half_w;
     model.m[5] = half_h;
     model.m[14] = -f->screen_dist;
-    if (follow_yaw)
-        model = mat4_mul(mat4_rot_y(f->yaw), model);
+    return mat4_mul(mat4_rot_y(yaw), mat4_mul(mat4_rot_x(pitch), model));
+}
+
+/* Draws the quad `model` for every eye, textured with texture t, or t + eye index when per_eye. */
+static void draw_all_eyes(const XrFrame *f, mat4 model, int t, bool per_eye)
+{
     for (int i = 0; i < f->eyes; i++) {
         const XrEye *e = &f->eye[i];
         mat4 mvp = mat4_mul(e->proj, mat4_mul(e->view, model));
@@ -170,7 +174,7 @@ void xr_present_indexed_eyes(const XrFrame *f, const unsigned char *const pixels
     }
     float half_w, half_h;
     panel_size(f, aspect, &half_w, &half_h);
-    draw_quad_all_eyes(f, half_w, half_h, follow_yaw, TEX_EYE0, stereo);
+    draw_all_eyes(f, place(f, half_w, half_h, follow_yaw ? f->yaw : 0.0f, 0.0f), TEX_EYE0, stereo);
 }
 
 void xr_present_layers(const XrFrame *f, const XrLayers *l, const unsigned char *palette_rgba,
@@ -192,14 +196,18 @@ void xr_present_layers(const XrFrame *f, const XrLayers *l, const unsigned char 
         }
         return;
     }
+    float yaw = l->posed ? l->pose_yaw : follow_yaw ? f->yaw : 0.0f;
+    float pitch = l->posed ? l->pose_pitch : 0.0f;
     if (l->view[0]) {
         if (!l->reuse) {
             upload(TEX_EYE0, l->view[0], l->view_w, l->view_h);
             upload(TEX_EYE1, l->view[1], l->view_w, l->view_h);
         }
-        /* Exactly the eye's frustum at the screen distance, so each pixel lies along the ray it was
-         * rendered for. */
-        draw_quad_all_eyes(f, f->screen_half_w, f->screen_half_h, follow_yaw, TEX_EYE0, true);
+        /* The eye's frustum at the screen distance (or the overscan around it), so each pixel lies
+         * along the ray it was rendered for. */
+        float half_w = l->view_tan_w > 0 ? f->screen_dist * l->view_tan_w : f->screen_half_w;
+        float half_h = l->view_tan_h > 0 ? f->screen_dist * l->view_tan_h : f->screen_half_h;
+        draw_all_eyes(f, place(f, half_w, half_h, yaw, pitch), TEX_EYE0, true);
     }
     if (l->panel) {
         float half_w, half_h;
@@ -210,6 +218,6 @@ void xr_present_layers(const XrFrame *f, const XrLayers *l, const unsigned char 
             glBindTexture(GL_TEXTURE_2D, tex[TEX_MASK]);
             glActiveTexture(GL_TEXTURE0);
         }
-        draw_quad_all_eyes(f, half_w, half_h, follow_yaw, TEX_PANEL, false);
+        draw_all_eyes(f, place(f, half_w, half_h, yaw, pitch), TEX_PANEL, false);
     }
 }

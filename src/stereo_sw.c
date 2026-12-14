@@ -39,6 +39,19 @@ extern void (*transcolfunc)(void); // r_main.c, not in a header
 // let the 3D layer through. Index 247 is the colour editors use for "transparent" and rare in art.
 #define KEY 247
 
+// Head motion (task 03.3). Y-shearing only approximates looking up or down, worse the further you
+// look; beyond MAX_PITCH the picture stops following the head.
+#define MAX_PITCH_DEG 35.0
+// Overscan: enough for the head's roll at render time plus ROLL_MARGIN_DEG (rounded up to
+// ROLL_STEP_DEG, so the view size changes in steps), up to MAX_ROLL_DEG, and MARGIN extra on each
+// axis for head motion between rendering and showing.
+#define ROLL_MARGIN_DEG 3.0
+#define ROLL_STEP_DEG 2.0
+#define MAX_ROLL_DEG 30.0
+#define MARGIN 1.06
+// viewangletox only knows angles with a tangent below 2 (r_main.c).
+#define MAX_HALF_TAN 1.9
+
 // Every renderer global that depends on the view size, field of view or projection centre.
 typedef struct {
     int viewwidth, viewheight, scaledviewwidth, viewwindowx, viewwindowy, detailshift;
@@ -102,22 +115,33 @@ static void swap_context(view_context_t *c, int dir)
 static view_context_t vanilla_ctx, eye_ctx[2];
 static byte eye_buf[2][MAXWIDTH * MAXHEIGHT];
 static struct {
-    int w, h, fov;
+    int w, h, fov, base_w;
     fixed_t shift;
-} built = {-1, -1, -1, -1};
+} built = {-1, -1, -1, -1, -1};
 
 static byte overlay[SCREENWIDTH * SCREENHEIGHT], mask[SCREENWIDTH * SCREENHEIGHT];
 static boolean frame_is_stereo;
-static int frame_w, frame_h;
+static d3_stereo_frame_t frame;
 
 static fixed_t focal_for(int w, int fov)
 {
     return FixedDiv((w / 2) << FRACBITS, finetangent[FINEANGLES / 4 + fov / 2]);
 }
 
+// The horizon at row cy (y-shearing): centery and the rows' slopes for the flats.
+static void set_centery(int cy)
+{
+    centery = cy;
+    centeryfrac = cy << FRACBITS;
+    // Square pixels: the vertical focal length equals the horizontal one.
+    for (int y = 0; y < viewheight; y++)
+        yslope[y] = FixedDiv(projection, abs(((y - cy) << FRACBITS) + FRACUNIT / 2));
+}
+
 // R_ExecuteSetViewSize for one eye: own buffer, square pixels, field of view `fov` (fine angles)
-// and the projection centre moved `shift` (fixed-point pixels) to the right.
-static void setup_eye(byte *buf, int w, int h, int fov, fixed_t shift)
+// and the projection centre moved `shift` (fixed-point pixels) to the right. Weapon and sky are
+// scaled for a view base_w wide (the view without overscan).
+static void setup_eye(byte *buf, int w, int h, int fov, fixed_t shift, int base_w)
 {
     scaledviewwidth = viewwidth = w;
     viewheight = h;
@@ -138,19 +162,15 @@ static void setup_eye(byte *buf, int w, int h, int fov, fixed_t shift)
     projection = focal_for(w, fov);
     centerxfrac = ((w / 2) << FRACBITS) + shift;
     centerx = centerxfrac >> FRACBITS;
-    centery = h / 2;
-    centeryfrac = centery << FRACBITS;
     R_InitTextureMapping();
+    set_centery(h / 2);
 
-    pspritescale = FRACUNIT * w / SCREENWIDTH;
-    pspriteiscale = FRACUNIT * SCREENWIDTH / w;
+    pspritescale = FRACUNIT * base_w / SCREENWIDTH;
+    pspriteiscale = FRACUNIT * SCREENWIDTH / base_w;
     for (int x = 0; x < w; x++) {
         screenheightarray[x] = h;
         distscale[x] = FixedDiv(FRACUNIT, abs(finecosine[xtoviewangle[x] >> ANGLETOFINESHIFT]));
     }
-    // Square pixels: the vertical focal length equals the horizontal one.
-    for (int y = 0; y < h; y++)
-        yslope[y] = FixedDiv(projection, abs(((y - h / 2) << FRACBITS) + FRACUNIT / 2));
 
     // Light and the wall scale clamp as in a vanilla full-width view at the same distance: the
     // scale here is projection / VANILLA_FOCAL times larger.
@@ -183,50 +203,88 @@ void D3_RenderPlayerView(player_t *player)
         R_RenderPlayerView(player);
         return;
     }
+    float head_yaw = 0, head_pitch = 0, head_roll = 0;
+    unsigned head_turn = 0;
+    boolean posed = I_HeadView(&head_yaw, &head_pitch, &head_roll, &head_turn);
 
     // Eye resolution: -eyewidth (default 960) at the eye's aspect ratio, within MAXWIDTH x MAXHEIGHT.
-    int w = arg_int("-eyewidth", 960);
-    w = w < 64 ? 64 : w > MAXWIDTH ? MAXWIDTH : w;
-    int h = (int)lroundf(w / aspect);
-    if (h > MAXHEIGHT) {
-        h = MAXHEIGHT;
-        w = (int)lroundf(h * aspect);
+    int base_w = arg_int("-eyewidth", 960);
+    base_w = base_w < 64 ? 64 : base_w > MAXWIDTH ? MAXWIDTH : base_w;
+    int base_h = (int)lroundf(base_w / aspect);
+    if (base_h > MAXHEIGHT) {
+        base_h = MAXHEIGHT;
+        base_w = (int)lroundf(base_h * aspect);
     }
-    w &= ~1;
-    h &= ~1;
-    int fov = (int)lroundf(fov_deg / 360.0f * FINEANGLES) & ~1;
+    base_w &= ~1;
+    double half_tan = tan(fov_deg * M_PI / 360.0);
+    double focal0 = base_w / 2 / half_tan;
+
+    // Overscan around the eye's frustum (only with head motion): the rendered view is tan_w x tan_h
+    // (half extents as tangents), so that rotated by the head's roll it still covers the frustum.
+    double over_w = 1, over_h = 1;
+    if (posed) {
+        double r = fabs(head_roll) * 180.0 / M_PI + ROLL_MARGIN_DEG;
+        r = fmin(ceil(r / ROLL_STEP_DEG) * ROLL_STEP_DEG, MAX_ROLL_DEG) * M_PI / 180.0;
+        over_w = (cos(r) + sin(r) / aspect) * MARGIN;
+        over_h = (cos(r) + sin(r) * aspect) * MARGIN;
+    }
+    double tan_w = fmin(over_w * half_tan, MAX_HALF_TAN);
+    int fov = 2 * (int)lround(atan(tan_w) * FINEANGLES / (2 * M_PI)); // fine angles, even
+    int w = (int)lround(2 * focal0 * tan(fov * M_PI / FINEANGLES)) & ~1;
+    w = w > MAXWIDTH ? MAXWIDTH : w;
+    double focal = (double)focal_for(w, fov) / FRACUNIT;
+    int h = (int)lround(2 * focal * over_h * half_tan / aspect) & ~1;
+    h = h > MAXHEIGHT ? MAXHEIGHT : h;
 
     double half_ipd = ipd_m * units_per_m / 2;
     int p = M_CheckParm("-eyesep"); // debug: exaggerate the separation (map units between the eyes)
     if (p && p < myargc - 1)
         half_ipd = atof(myargv[p + 1]) / 2;
-    double focal = (double)focal_for(w, fov) / FRACUNIT;
     fixed_t shift = (fixed_t)lround(focal * half_ipd / (dist_m * units_per_m) * FRACUNIT);
 
+    // Pitch: the horizon moves focal * tan(pitch) down when looking up.
+    double pitch = posed ? fmax(-MAX_PITCH_DEG, fmin(MAX_PITCH_DEG, head_pitch * 180.0 / M_PI)) * M_PI / 180.0 : 0;
+    int cy = h / 2 + (int)lround(focal * tan(pitch));
+
     swap_context(&vanilla_ctx, 1);
-    if (w != built.w || h != built.h || fov != built.fov || shift != built.shift) {
+    if (w != built.w || h != built.h || fov != built.fov || shift != built.shift || base_w != built.base_w) {
         for (int e = 0; e < 2; e++) {
-            setup_eye(eye_buf[e], w, h, fov, e ? shift : -shift);
+            setup_eye(eye_buf[e], w, h, fov, e ? shift : -shift, base_w);
             swap_context(&eye_ctx[e], 1);
         }
         built.w = w;
         built.h = h;
         built.fov = fov;
         built.shift = shift;
+        built.base_w = base_w;
     }
     for (int e = 0; e < 2; e++) {
         swap_context(&eye_ctx[e], 0);
+        if (centery != cy) {
+            set_centery(cy);
+            swap_context(&eye_ctx[e], 1);
+        }
         r_eyeoffset = (fixed_t)lround((e ? half_ipd : -half_ipd) * FRACUNIT);
+        r_headyaw = head_turn;
         R_RenderPlayerView(player);
     }
     r_eyeoffset = 0;
+    r_headyaw = 0;
     swap_context(&vanilla_ctx, 0);
 
     for (int y = 0; y < viewheight; y++)
         memset(screens[0] + (viewwindowy + y) * SCREENWIDTH + viewwindowx, KEY, scaledviewwidth);
     frame_is_stereo = true;
-    frame_w = w;
-    frame_h = h;
+    frame = (d3_stereo_frame_t){
+        .view = {eye_buf[0], eye_buf[1]},
+        .view_w = w,
+        .view_h = h,
+        .tan_w = (float)(w / 2 / focal),
+        .tan_h = (float)(h / 2 / focal),
+        .posed = posed,
+        .pose_yaw = head_yaw,
+        .pose_pitch = (float)pitch,
+    };
 }
 
 void D3_StereoCancel(void)
@@ -256,10 +314,7 @@ boolean D3_StereoFrame(d3_stereo_frame_t *f)
                 mask[i] = 1;
         }
     }
-    f->view[0] = eye_buf[0];
-    f->view[1] = eye_buf[1];
-    f->view_w = frame_w;
-    f->view_h = frame_h;
+    *f = frame;
     f->overlay = overlay;
     f->mask = mask;
     return true;

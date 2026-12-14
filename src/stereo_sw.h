@@ -6,6 +6,12 @@
 // viewpoints an IPD apart, with the projection centres shifted so that objects at the virtual screen
 // distance have zero disparity. 2D (status bar, HUD, menu) is drawn as usual into screens[0] and
 // shown on top as a separate layer.
+//
+// Head motion (task 03.3): the head's yaw turns the view (the part the player's angle doesn't
+// contain yet, see I_HeadView), its pitch shears it (the horizon moves, as in Heretic), and the
+// picture is placed where the head pointed when it was rendered. Roll, and head motion between
+// rendering and showing, are then just motion of that picture; overscan keeps its edges out of
+// view.
 
 #include "d_player.h"
 #include "doomtype.h"
@@ -21,6 +27,10 @@ typedef struct {
     int view_w, view_h;
     const byte *overlay;   // the 2D screen, SCREENWIDTH x SCREENHEIGHT
     const byte *mask;      // per overlay pixel: 1 = drawn by 2D code, 0 = let the 3D view through
+    float tan_w, tan_h;    // half extent of the views as tangents (more than the eye's frustum
+                           // when there is overscan)
+    boolean posed;         // rendered for a head at pose_yaw / pose_pitch (radians), see XrLayers
+    float pose_yaw, pose_pitch;
 } d3_stereo_frame_t;
 
 // For I_FinishUpdate: if the frame just drawn has a stereo 3D view, fill *f and return true. The

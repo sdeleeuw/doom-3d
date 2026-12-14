@@ -765,6 +765,16 @@ void R_DrawPlayerSprites (void)
     mfloorclip = screenheightarray;
     mceilingclip = negonearray;
     
+    // DOOM 3D (task 03.3): the weapon is held in front of the eyes, so it ignores the horizon
+    // shift of a pitched view (y-shearing moves centery). In vanilla centery is always
+    // viewheight/2 and this changes nothing.
+    {
+    int		savedcentery = centery;
+    fixed_t	savedcenteryfrac = centeryfrac;
+
+    centery = viewheight/2;
+    centeryfrac = centery<<FRACBITS;
+
     // add all active psprites
     for (i=0, psp=viewplayer->psprites;
 	 i<NUMPSPRITES;
@@ -772,6 +782,10 @@ void R_DrawPlayerSprites (void)
     {
 	if (psp->state)
 	    R_DrawPSprite (psp);
+    }
+
+    centery = savedcentery;
+    centeryfrac = savedcenteryfrac;
     }
 }
 

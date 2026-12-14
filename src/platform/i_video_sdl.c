@@ -66,7 +66,10 @@ static d3_stereo_frame_t stereo; // ... and this is it
 static boolean stereo_shot;      // headless -sbs: render in stereo; screenshots show both eyes
 static float eye_aspect = 16.0f / 9.0f;
 static boolean head_aim;
-static float fake_head_rate; // DOOM3D_FAKE_HEAD_YAW=<deg/s>: a head turning steadily (tests)
+// Fake head for tests: DOOM3D_FAKE_HEAD_YAW=<deg/s> turns steadily, DOOM3D_FAKE_HEAD_PITCH and
+// DOOM3D_FAKE_HEAD_ROLL=<deg> hold an angle. Any of them implies head aim.
+static boolean fake_head;
+static float fake_head_rate, fake_head_pitch, fake_head_roll;
 
 // Value of "-name <number>", or `def` when absent.
 static float arg_float(const char *name, float def)
@@ -138,11 +141,16 @@ void I_InitGraphics(void)
     if (frame)
         shot_frame = atoi(frame);
 
-    const char *fake = getenv("DOOM3D_FAKE_HEAD_YAW");
-    if (fake)
-        fake_head_rate = (float)atof(fake) * (float)M_PI / 180.0f;
+    const char *fake_yaw = getenv("DOOM3D_FAKE_HEAD_YAW");
+    const char *fake_pitch = getenv("DOOM3D_FAKE_HEAD_PITCH");
+    const char *fake_roll = getenv("DOOM3D_FAKE_HEAD_ROLL");
+    fake_head = fake_yaw || fake_pitch || fake_roll;
+    const float d2r = (float)M_PI / 180.0f;
+    fake_head_rate = fake_yaw ? (float)atof(fake_yaw) * d2r : 0.0f;
+    fake_head_pitch = fake_pitch ? (float)atof(fake_pitch) * d2r : 0.0f;
+    fake_head_roll = fake_roll ? (float)atof(fake_roll) * d2r : 0.0f;
     head_aim = (xr_cfg_head_aim || M_CheckParm("-headaim")) && !M_CheckParm("-noheadaim");
-    if (fake_head_rate)
+    if (fake_head)
         head_aim = true;
 
     headless = M_CheckParm("-headless") != 0;
@@ -267,6 +275,11 @@ static void present(boolean reuse)
             .panel_w = SCREENWIDTH,
             .panel_h = SCREENHEIGHT,
             .panel_aspect = DISPLAY_ASPECT,
+            .posed = stereo.posed,
+            .pose_yaw = stereo.pose_yaw,
+            .pose_pitch = stereo.pose_pitch,
+            .view_tan_w = stereo.tan_w,
+            .view_tan_h = stereo.tan_h,
             .reuse = reuse,
         };
         xr_present_layers(&f, &l, palette_rgba, palette_dirty, follow_yaw);
@@ -330,14 +343,33 @@ boolean I_StereoEyes(float *ipd_m, float *dist_m, float *fov_deg, float *aspect,
     return true;
 }
 
-static boolean head_yaw(float *yaw, unsigned *epoch)
+static boolean head_pose(float *yaw, float *pitch, float *roll, unsigned *epoch)
 {
-    if (fake_head_rate) {
+    if (fake_head) {
         *yaw = remainderf(fake_head_rate * (float)(SDL_GetTicksNS() / 1e9), 2.0f * (float)M_PI);
+        *pitch = fake_head_pitch;
+        *roll = fake_head_roll;
         *epoch = 0;
         return true;
     }
-    return !headless && xr_head_yaw(yaw, epoch);
+    return !headless && xr_head_angles(yaw, pitch, roll, epoch);
+}
+
+// Per built ticcmd: the head yaw the player's angle corresponds to once that ticcmd has run
+// (the sample minus what is still owed), so I_HeadView can add the rest at render time.
+#define APPLIED_TICS 64
+static struct {
+    int tic; // maketic of the ticcmd; -1 = none
+    unsigned epoch;
+    float yaw;
+} applied[APPLIED_TICS];
+
+static void set_applied(float yaw, unsigned epoch, boolean valid)
+{
+    int i = maketic & (APPLIED_TICS - 1);
+    applied[i].tic = valid ? maketic : -1;
+    applied[i].epoch = epoch;
+    applied[i].yaw = yaw;
 }
 
 // Variant A of decision B4: the yaw change since the previous ticcmd goes into angleturn, so head
@@ -353,16 +385,17 @@ int I_HeadTurn(void)
     static double owed; // angleturn units not yet sent
     static int last_level = -1, last_leveltime;
 
-    float yaw;
+    float yaw, pitch, roll;
     unsigned epoch;
-    if (!head_aim || !head_yaw(&yaw, &epoch)) {
+    if (!head_aim || !head_pose(&yaw, &pitch, &roll, &epoch)) {
         have = false;
+        set_applied(0, 0, false);
         return 0;
     }
     if (gamestate == GS_LEVEL) {
         int level = gameepisode * 100 + gamemap;
         if (level != last_level || leveltime < last_leveltime) {
-            if (!fake_head_rate)
+            if (!fake_head)
                 xr_recenter();
             have = false;
         }
@@ -374,19 +407,37 @@ int I_HeadTurn(void)
         prev = yaw;
         prev_epoch = epoch;
         owed = 0;
+        set_applied(yaw, epoch, true);
         return 0;
     }
     float d = remainderf(yaw - prev, 2.0f * (float)M_PI);
     prev = yaw;
-    if (gamestate != GS_LEVEL || demoplayback)
-        return 0;
-
-    owed += d * (32768.0 / M_PI); // 65536 angleturn units per full turn
-    // Demos store angleturn in steps of 256; round to those ourselves so the rest isn't lost.
-    int step = demorecording ? 256 : 1;
-    int turn = (int)lround(owed / step) * step;
-    owed -= turn;
+    int turn = 0;
+    if (gamestate == GS_LEVEL && !demoplayback) {
+        owed += d * (32768.0 / M_PI); // 65536 angleturn units per full turn
+        // Demos store angleturn in steps of 256; round to those ourselves so the rest isn't lost.
+        int step = demorecording ? 256 : 1;
+        turn = (int)lround(owed / step) * step;
+        owed -= turn;
+    }
+    set_applied(yaw - (float)(owed * (M_PI / 32768.0)), epoch, true);
     return turn;
+}
+
+boolean I_HeadView(float *yaw, float *pitch, float *roll, unsigned *turn)
+{
+    unsigned epoch;
+    *turn = 0;
+    if (!head_aim || !head_pose(yaw, pitch, roll, &epoch))
+        return false;
+    // The player's angle contains the ticcmds up to gametic - 1.
+    int t = gametic - 1;
+    int i = t & (APPLIED_TICS - 1);
+    if (gamestate == GS_LEVEL && !demoplayback && t >= 0 && applied[i].tic == t && applied[i].epoch == epoch) {
+        double rest = remainderf(*yaw - applied[i].yaw, 2.0f * (float)M_PI);
+        *turn = (unsigned)lround(rest * (2147483648.0 / M_PI));
+    }
+    return true;
 }
 
 void I_StartFrame(void) {}

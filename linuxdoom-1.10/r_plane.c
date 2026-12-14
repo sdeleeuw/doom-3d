@@ -374,6 +374,9 @@ void R_DrawPlanes (void)
     int			x;
     int			stop;
     int			angle;
+    int			skytop;		// DOOM 3D: first row inside the sky texture
+    byte		skyfill[128];
+    byte*		src;
 				
 #ifdef RANGECHECK
     if (ds_p - drawsegs > MAXDRAWSEGS)
@@ -406,6 +409,7 @@ void R_DrawPlanes (void)
 	    //  by INVUL inverse mapping.
 	    dc_colormap = colormaps;
 	    dc_texturemid = skytexturemid;
+	    skytop = centery - skytexturemid/dc_iscale;
 	    for (x=pl->minx ; x <= pl->maxx ; x++)
 	    {
 		dc_yl = pl->top[x];
@@ -416,7 +420,26 @@ void R_DrawPlanes (void)
 		    angle = (viewangle + xtoviewangle[x])>>ANGLETOSKYSHIFT;
 		    dc_x = x;
 		    dc_source = R_GetColumn(skytexture, angle);
-		    colfunc ();
+		    // DOOM 3D (task 03.3): above the top of the sky texture (looking up in a
+		    // pitched view) the column would wrap around and repeat the texture; fill
+		    // those rows with the texture's top pixel instead. Vanilla views never
+		    // reach above it.
+		    if (dc_yl < skytop)
+		    {
+			int	yh = dc_yh;
+
+			memset (skyfill, dc_source[0], sizeof skyfill);
+			if (yh >= skytop)
+			    dc_yh = skytop - 1;
+			src = dc_source;
+			dc_source = skyfill;
+			colfunc ();
+			dc_source = src;
+			dc_yl = dc_yh + 1;
+			dc_yh = yh;
+		    }
+		    if (dc_yl <= dc_yh)
+			colfunc ();
 		}
 	    }
 	    continue;

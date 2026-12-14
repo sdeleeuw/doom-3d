@@ -54,6 +54,7 @@ extern fixed_t		projection;
 
 // DOOM 3D: stereo eye offset in map units (fixed_t) along the view's right vector.
 extern fixed_t		r_eyeoffset;
+extern angle_t		r_headyaw;
 extern int		r_fieldofview;
 extern fixed_t		r_lightscale;
 extern fixed_t		r_maxscale;

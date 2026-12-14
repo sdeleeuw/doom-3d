@@ -61,6 +61,21 @@ if ! $update; then
     fi
 fi
 
+# Head motion in the stereo renderer (task 03.3) is render-only as well: demo2 with a simulated head
+# looking 30 degrees up and rolled 12 degrees (y-shearing, the sky above its texture, overscan).
+if ! $update; then
+    DOOM3D_FAKE_HEAD_PITCH=30 DOOM3D_FAKE_HEAD_ROLL=12 \
+        "$bin" -iwad "$iwad" -headless -sbs -config "$tmp/test.cfg" -timedemo demo2 \
+        -statdump "$tmp/head-stereo.txt" > "$tmp/head-stereo.log" 2>&1 || true
+    if diff -u "$expected/demo2.txt" "$tmp/head-stereo.txt" > "$tmp/head-stereo.diff"; then
+        echo "PASS demo2 (stereo, head pitch and roll)"
+    else
+        echo "FAIL demo2 (stereo, head pitch and roll): head motion changed the game state"
+        head -n 20 "$tmp/head-stereo.diff"
+        failed=1
+    fi
+fi
+
 # Head tracking must reach the game only through the ticcmd (task 02.3): record a short demo while a
 # simulated head turns steadily, then play it back without one. Both runs must end in the same state.
 # Runs in real time (about 4 s); no expected file, since the recording depends on wall-clock timing.

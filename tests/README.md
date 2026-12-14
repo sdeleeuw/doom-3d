@@ -30,6 +30,13 @@ demo1 is played once more with both eyes rendered (`-headless -sbs -eyesep 16`) 
 same state as `tests/expected/demo1.txt`. That proves rendering per eye (task 03.1) has no effect on
 the game.
 
+### Head motion keeps the game unchanged (`demo2 (stereo, head pitch and roll)`)
+
+demo2 is played in stereo with a simulated head looking 30° up and rolled 12°
+(`DOOM3D_FAKE_HEAD_PITCH=30 DOOM3D_FAKE_HEAD_ROLL=12`) and must end in the same state as
+`tests/expected/demo2.txt`. This covers y-shearing, the sky fill above the sky texture and the
+overscan of task 03.3. In demo playback the head never turns the player, so only rendering changes.
+
 ### Head tracking through the ticcmd (`headtrack`)
 
 The last check in `make test` records a short E1M1 demo (`-record`) while a simulated head turns at

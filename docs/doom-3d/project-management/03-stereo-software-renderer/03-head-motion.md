@@ -1,6 +1,6 @@
 # 03.3 — Head motion in the software renderer
 
-**Status:** open · **Size:** M · **Depends on:** 02.3, 03.2
+**Status:** in progress · **Size:** M · **Depends on:** 02.3, 03.2
 
 ## Goal
 Yaw, pitch and roll of the head move the image in the software renderer, so you can look around in
@@ -48,3 +48,40 @@ DOOM on the glasses. This completes milestone **M2**.
   and one of the reasons for epic 04. Don't spend time perfecting it.
 - Latency: sample the orientation right before rendering. The software renderer takes several ms per
   eye, so measure the time from sample to swap.
+
+## Progress
+- **Yaw** (step 1, variant A): `I_HeadTurn` now records, per built ticcmd, the head yaw the player's
+  angle corresponds to once that ticcmd has run (sample minus the rounding rest still owed). Right
+  before rendering, `I_HeadView` samples the head again and returns the difference with the entry of
+  the last ticcmd the game ran (`gametic - 1`); the renderer adds it to the view angle as
+  `r_headyaw`. That is a new global instead of `viewangleoffset`, because a non-zero
+  `viewangleoffset` hides the weapon. Entries carry the recenter epoch, so a recenter never shows up
+  as a jump. In demo playback the head doesn't turn the player and the extra angle is 0.
+- **Pitch** (step 2): `centery = h/2 + focal · tan(pitch)` with the head's pitch clamped to ±35°,
+  and `yslope` rebuilt for both eye contexts when it changes (one division per row). The weapon is
+  drawn with the unshifted centre (`R_DrawPlayerSprites`), so it stays in front of the eyes.
+- **Placement and roll** (step 3): the stereo frame carries the head yaw and pitch it was rendered
+  for, and `xr_present_layers` places the view and the 2D panel straight ahead of a head with that
+  pose (turned by the yaw, tilted by the pitch). The difference with the head at presentation time,
+  and all of the roll, then show as motion of the picture: roll is exact, and the re-presents between
+  tics (`I_Idle`) correct small yaw/pitch changes without rendering again.
+- **Overscan**: the view is rendered larger than the eye's frustum, enough for the roll at render time
+  plus 3° (in 2° steps, up to 30°) and 6% on each axis for head motion between rendering and showing.
+  The focal length stays the same, so the extra rows and columns only widen the view; light, weapon
+  and sky scale are unchanged. `MAXWIDTH`/`MAXHEIGHT` went to 2560×1600 for this. Without head
+  tracking nothing changes (no overscan, no shearing). Cost, timedemo demo1 at 960: no head 755 fps,
+  head level 687, pitch 20° roll 10° 555, roll 25° 458.
+- **Sky** (step 4): above the top of the sky texture the column would wrap around and repeat the
+  texture; those rows are now filled with the top pixel of each sky column (`r_plane.c`). Vanilla
+  views never reach above the texture, so this is a no-op there. Checked on demo2 frames looking up.
+- **Keys** (step 5): End (tracking on/off) already switches all head motion off for comparison, and
+  Home recenters (task 02.4); no separate keys added.
+- **Two old out-of-bounds reads** surfaced in the sanitizer stress runs at 1920 wide (also without
+  head motion): a wall seen exactly edge-on gave `finesine[-4096]` in `R_ScaleFromGlobalAngle`
+  (`anglea`/`angleb` are now `angle_t`, as in Chocolate Doom) and `finetangent[4096]` for the texture
+  column in `r_segs.c` (index now clamped).
+- Checks: mono rendering byte-identical to before (screenshots at three view sizes); `make test`
+  passes, including the new `demo2 (stereo, head pitch and roll)` case, also under ASan/UBSan;
+  sanitizer runs of all demos at 1920 and 2560 wide with pitch ±35°/−60° and roll ±30° are clean.
+- **Still to do on the glasses**: the acceptance criteria above (no swimming, walls at 30° pitch,
+  no sky gap, the 10-minute session).
