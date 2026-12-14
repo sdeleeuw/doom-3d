@@ -63,5 +63,10 @@ command line, with sensible defaults for these glasses.
   `src/xr`.
 - Verified: an old config with only vanilla lines keeps its values and gains the `xr_` lines with
   defaults on exit; config values are used; `-ipd` overrides the config without being saved.
+- 2026-12-14, on the glasses: Home, PgUp/PgDn (IPD) and End work. The screen-distance keys show
+  their message but change nothing visible, and Insert (swap eyes) shows no difference. Both are
+  expected while both eyes get the same flat picture: the virtual screen scales with its distance (it
+  always fills 90% of the view) and sits in the zero-disparity plane. Distance and eye swap only
+  become visible with per-eye rendering (epic 03); `xr_test` already shows them.
 - Still to do: try the hotkey save on the glasses; the comfort note about IPD belongs in the README
   (06.3). `tools/read-calibration.py` (optional) is not done.
