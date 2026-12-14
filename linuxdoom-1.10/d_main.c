@@ -77,6 +77,8 @@ static const char rcsid[] = "$Id: d_main.c,v 1.8 1997/02/03 22:45:09 b1 Exp $";
 
 #include "d_main.h"
 
+#include "iwad.h"
+
 //
 // D-DoomLoop()
 // Not a globally visible function,
@@ -575,9 +577,10 @@ void IdentifyVersion (void)
 #ifdef NORMALUNIX
     char *home;
     char *doomwaddir;
+    struct stat st;
     doomwaddir = getenv("DOOMWADDIR");
     if (!doomwaddir)
-	doomwaddir = ".";
+	doomwaddir = !stat("wads", &st) && S_ISDIR(st.st_mode) ? "wads" : ".";
 
     // Commercial.
     doom2wad = malloc(strlen(doomwaddir)+1+9+1);
@@ -613,6 +616,17 @@ void IdentifyVersion (void)
       I_Error("Please set $HOME to your home directory");
     sprintf(basedefault, "%s/.doomrc", home);
 #endif
+
+    // -iwad <file>: explicit IWAD; the game mode comes from its maps, not its name.
+    {
+	int p = M_CheckParm ("-iwad");
+	if (p && p < myargc-1)
+	{
+	    gamemode = D3_IwadGameMode (myargv[p+1]);
+	    D_AddFile (myargv[p+1]);
+	    return;
+	}
+    }
 
     if (M_CheckParm ("-shdev"))
     {

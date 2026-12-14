@@ -63,6 +63,7 @@ Planned, introduced by the tasks in epic 01 and later:
 The top-level build exists (task 01.1), but the engine does not compile and link yet; that happens
 in tasks 01.2–01.5.
 
+- Fetch game data (once): `tools/fetch-wads.sh` (add `--freedoom` for the Freedoom IWADs)
 - Build: `nix-shell --run make` (objects and binary in `build/`; `make -k` lists all errors)
 - Build with AddressSanitizer and UBSan: `nix-shell --run 'make debug'` (into `build/debug/`)
 - Run on the laptop screen: `./build/doom3d -iwad wads/doom1.wad -window`

@@ -1,6 +1,6 @@
 # 01.3 — Fetching WAD files
 
-**Status:** open · **Size:** S · **Depends on:** 01.1
+**Status:** done · **Size:** S · **Depends on:** 01.1
 
 ## Goal
 A single script that puts the game data in `wads/` reproducibly and verified, without the data ever
@@ -36,13 +36,24 @@ ending up in git.
 - `linuxdoom-1.10/d_main.c` (search path, minimal)
 
 ## Acceptance criteria
-- [ ] `tools/fetch-wads.sh` produces `wads/doom1.wad` with the correct SHA-1, also when run a second
+- [x] `tools/fetch-wads.sh` produces `wads/doom1.wad` with the correct SHA-1, also when run a second
       time (idempotent).
-- [ ] `git status` shows no WAD.
-- [ ] With `--freedoom` the Freedoom IWADs are in `wads/`.
+- [x] `git status` shows no WAD.
+- [x] With `--freedoom` the Freedoom IWADs are in `wads/`.
 
 ## Risks and notes
 - Debian may bump the package version number. In that case, read the directory index and pick the newest
   `_all.deb`; the SHA-1 check remains the real safeguard.
 - License: the shareware may only be distributed **unmodified**. Derived data (sprites, models)
   stays local; see [06.3](../06-finishing/03-documentation-and-licenses.md).
+
+## Result
+- `tools/fetch-wads.sh` (with `--freedoom`) and `wads/README.md` are in place. Verified: the
+  download matches size, MD5 and SHA-1 of v1.9; a second run leaves the file alone; `git add`
+  only picks up the script and the README.
+- Deviation: vanilla has no `-iwad` and picks the game mode from fixed file names, which doesn't
+  work for `freedoom1.wad`. Added `-iwad <file>` (`d_main.c:IdentifyVersion`) with the game mode
+  taken from the maps in the WAD (`src/iwad.c`): doom1 → shareware, freedoom1 → retail,
+  freedoom2 → commercial. Without `-iwad` the search directory is `$DOOMWADDIR`, else `wads/`
+  if it exists, else `.`.
+- Not yet run in the engine itself: that needs the platform layer (01.4).
