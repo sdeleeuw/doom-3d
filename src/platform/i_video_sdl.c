@@ -92,7 +92,8 @@ static int world_scale = 32;
 #define WORLD_SCALE_MIN 8
 #define WORLD_SCALE_MAX 64
 
-// [ and ]: world scale -/+ 2 map units per metre ([ makes the world look bigger). Not Ctrl+PgUp:
+// [ and ]: world scale divided / multiplied by 1.25 ([ makes the world look bigger). It mostly
+// changes the disparity of things within a few metres; far away the screen distance dominates. Not Ctrl+PgUp:
 // Ctrl is DOOM's fire key. Vanilla DOOM uses neither bracket outside multiplayer chat. Key-up
 // events are swallowed too, so DOOM never sees the brackets.
 static boolean world_scale_key(const SDL_Event *e)
@@ -103,7 +104,7 @@ static boolean world_scale_key(const SDL_Event *e)
         return false;
     if (e->type == SDL_EVENT_KEY_UP)
         return true;
-    world_scale += e->key.key == SDLK_LEFTBRACKET ? -2 : 2;
+    world_scale = (int)lround(e->key.key == SDLK_LEFTBRACKET ? world_scale / 1.25 : world_scale * 1.25);
     world_scale = world_scale < WORLD_SCALE_MIN ? WORLD_SCALE_MIN : world_scale > WORLD_SCALE_MAX ? WORLD_SCALE_MAX : world_scale;
     xr_cfg_world_scale = world_scale;
     // VIEWHEIGHT (41 units) in metres says more than the raw number.

@@ -72,8 +72,10 @@ DOOM on the glasses. This completes milestone **M2**.
   tracking nothing changes (no overscan, no shearing). Cost, timedemo demo1 at 960: no head 755 fps,
   head level 687, pitch 20° roll 10° 555, roll 25° 458.
 - **Sky** (step 4): above the top of the sky texture the column would wrap around and repeat the
-  texture; those rows are now filled with the top pixel of each sky column (`r_plane.c`). Vanilla
-  views never reach above the texture, so this is a no-op there. Checked on demo2 frames looking up.
+  texture. First those rows got the top pixel of each sky column, which showed as vertical stripes
+  on the glasses. Now they get one colour (the most common one in the texture's top row), dithered
+  into each column's top pixel over 24 texels so there is no edge (`r_plane.c`). Vanilla views never
+  reach above the texture, so this is a no-op there.
 - **Keys** (step 5): End (tracking on/off) already switches all head motion off for comparison, and
   Home recenters (task 02.4); no separate keys added.
 - **Two old out-of-bounds reads** surfaced in the sanitizer stress runs at 1920 wide (also without
@@ -83,5 +85,20 @@ DOOM on the glasses. This completes milestone **M2**.
 - Checks: mono rendering byte-identical to before (screenshots at three view sizes); `make test`
   passes, including the new `demo2 (stereo, head pitch and roll)` case, also under ASan/UBSan;
   sanitizer runs of all demos at 1920 and 2560 wide with pitch ±35°/−60° and roll ±30° are clean.
-- **Still to do on the glasses**: the acceptance criteria above (no swimming, walls at 30° pitch,
-  no sky gap, the 10-minute session).
+- 2026-12-14, on the glasses: looking around keeps the world still, walls are fine at 30°, a
+  session of E1M1 without discomfort. The sky stripes were fixed afterwards (above). The user now
+  prefers 42.2° ("much more immersive") but felt small, close to the floor, with little room
+  between floor and ceiling.
+- **Pixel aspect** (the `r_aspect_correct` step deferred in 03.2): the original shows 320×200 on a
+  4:3 monitor, so its pixels are 1.2 times as high as wide and everything looks 1.2 times taller
+  than with square pixels. The eye views now render with rows 1.2 columns tall (fewer rows, same
+  renderer maths as vanilla) and the presentation stretches them, exactly like the original;
+  pitch shearing works in rows of that height. `-squarepixels` turns it off for comparison.
+- **Keys**: measured disparity at the E1M1 start (42.2°, 960 wide, left minus right): world scale
+  32/24/16 gives −23/−24/−25 px at the horizon and −27 for the nearest visible floor; screen
+  distance 1.5/3/6 m gives −49/−23/−10 px. With a 42° view (±12° vertically) the nearest floor in
+  view is about 6 m away, so the world scale hardly matters until you look down or something comes
+  close, and a 0.25 m distance step was about 2 px. Shift+PgUp/PgDn and [ ] now step by a factor
+  1.25.
+- FOV default (B3) back to 42.2°.
+- **Still to do on the glasses**: judge the pixel aspect and the sky again.

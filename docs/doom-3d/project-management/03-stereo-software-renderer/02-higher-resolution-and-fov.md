@@ -94,7 +94,7 @@ square pixels. Lighting and proportions stay the same as in the original.
   drew: the view window is filled with palette index 247 before 2D drawing, and pixels that still
   hold it (or, in the border around a reduced view, still equal the back screen) are transparent.
   Re-presents between tics (`I_Idle`) skip the texture upload.
-- **Not done: `r_aspect_correct`** (step 4). Square pixels make the world about 17% lower than on a
+- **Not done here: `r_aspect_correct`** (step 4; done later in 03.3 as a 1.2 pixel aspect). Square pixels make the world about 17% lower than on a
   4:3 monitor. Stretching only heights needs a separate vertical scale in walls, planes and sprites;
   first judge on the glasses whether it is needed (together with B5).
 - `make test` (including demo1 rendered in stereo) passes, also under ASan/UBSan.

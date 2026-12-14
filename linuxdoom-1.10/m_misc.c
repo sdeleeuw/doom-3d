@@ -291,7 +291,7 @@ default_t	defaults[] =
     {"xr_mode", .strlocation = &xr_cfg_mode, .strdefault = "flat" },	// flat, auto, sbs, mono
     {"xr_ipd_mm",&xr_cfg_ipd_mm, 63},
     {"xr_screen_dist_cm",&xr_cfg_screen_dist_cm, 300},
-    {"xr_fov_tenths",&xr_cfg_fov_tenths, 900},	// 90°: the user's choice; the optics show 42.2° (B3)
+    {"xr_fov_tenths",&xr_cfg_fov_tenths, 422},	// 42.2°: matches the optics (B3)
     {"xr_imu",&xr_cfg_imu, 1},
     {"xr_imu_axes", .strlocation = &xr_cfg_imu_axes, .strdefault = "-x,+z,+y" },
     {"xr_head_aim",&xr_cfg_head_aim, 1},

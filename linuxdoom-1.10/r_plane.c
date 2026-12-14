@@ -361,6 +361,37 @@ R_MakeSpans
 
 
 
+// DOOM 3D (task 03.3): the colour above the sky texture, see R_DrawPlanes.
+#define SKYFADE		24	// texels over which the columns fade into it
+
+static const byte skydither[4][4] =	// ordered dither thresholds, 1..16
+{
+    { 1, 9, 3,11},
+    {13, 5,15, 7},
+    { 4,12, 2,10},
+    {16, 8,14, 6}
+};
+
+static byte R_SkyFillColor (void)
+{
+    static int	cachedtexture = -1;
+    static byte	color;
+    int		count[256];
+    int		i;
+
+    if (skytexture == cachedtexture)
+	return color;
+    memset (count, 0, sizeof count);
+    for (i = 0 ; i < 256 ; i++)
+	count[R_GetColumn (skytexture, i)[0]]++;
+    color = 0;
+    for (i = 1 ; i < 256 ; i++)
+	if (count[i] > count[color])
+	    color = i;
+    cachedtexture = skytexture;
+    return color;
+}
+
 //
 // R_DrawPlanes
 // At the end of each frame.
@@ -375,8 +406,6 @@ void R_DrawPlanes (void)
     int			stop;
     int			angle;
     int			skytop;		// DOOM 3D: first row inside the sky texture
-    byte		skyfill[128];
-    byte*		src;
 				
 #ifdef RANGECHECK
     if (ds_p - drawsegs > MAXDRAWSEGS)
@@ -421,22 +450,28 @@ void R_DrawPlanes (void)
 		    dc_x = x;
 		    dc_source = R_GetColumn(skytexture, angle);
 		    // DOOM 3D (task 03.3): above the top of the sky texture (looking up in a
-		    // pitched view) the column would wrap around and repeat the texture; fill
-		    // those rows with the texture's top pixel instead. Vanilla views never
-		    // reach above it.
+		    // pitched view) the column would wrap around and repeat the texture. Those
+		    // rows get one colour (the most common one in the texture's top row),
+		    // dithered into each column's own top pixel over SKYFADE texels so there is
+		    // no edge. Vanilla views never reach above the texture.
 		    if (dc_yl < skytop)
 		    {
-			int	yh = dc_yh;
+			int	y;
+			int	yh = dc_yh < skytop ? dc_yh : skytop-1;
+			byte	top = dc_colormap[dc_source[0]];
+			byte	fill = dc_colormap[R_SkyFillColor ()];
 
-			memset (skyfill, dc_source[0], sizeof skyfill);
-			if (yh >= skytop)
-			    dc_yh = skytop - 1;
-			src = dc_source;
-			dc_source = skyfill;
-			colfunc ();
-			dc_source = src;
-			dc_yl = dc_yh + 1;
-			dc_yh = yh;
+			for (y = dc_yl ; y <= yh ; y++)
+			{
+			    int		j = ((skytop - y) * dc_iscale) >> FRACBITS;
+			    byte	c = j * 16 < SKYFADE * skydither[y&3][x&3] ? top : fill;
+			    byte*	dest = ylookup[y] + columnofs[x<<detailshift];
+
+			    dest[0] = c;
+			    if (detailshift)
+				dest[1] = c;
+			}
+			dc_yl = yh + 1;
 		    }
 		    if (dc_yl <= dc_yh)
 			colfunc ();

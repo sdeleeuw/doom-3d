@@ -12,6 +12,10 @@
 
 #define IPD_MIN 0.050f
 #define IPD_MAX 0.075f
+/* Screen distance: Shift+PgUp/PgDn multiply or divide by DIST_STEP (0.25 m at 3 m was barely visible). */
+#define DIST_STEP 1.25f
+#define DIST_MIN 0.5f
+#define DIST_MAX 20.0f
 
 static struct {
     XrConfig cfg;
@@ -280,13 +284,13 @@ bool xr_handle_event(const SDL_Event *e)
         break;
     case SDLK_PAGEUP:
         if (shift)
-            xr.dist += 0.25f;
+            xr.dist = SDL_min(DIST_MAX, xr.dist * DIST_STEP);
         else
             xr.ipd = SDL_min(IPD_MAX, xr.ipd + 0.001f);
         break;
     case SDLK_PAGEDOWN:
         if (shift)
-            xr.dist = SDL_max(0.5f, xr.dist - 0.25f);
+            xr.dist = SDL_max(DIST_MIN, xr.dist / DIST_STEP);
         else
             xr.ipd = SDL_max(IPD_MIN, xr.ipd - 0.001f);
         break;

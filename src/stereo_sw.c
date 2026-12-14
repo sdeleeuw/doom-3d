@@ -49,6 +49,11 @@ extern void (*transcolfunc)(void); // r_main.c, not in a header
 #define ROLL_STEP_DEG 2.0
 #define MAX_ROLL_DEG 30.0
 #define MARGIN 1.06
+// DOOM was drawn for 320x200 shown on a 4:3 monitor: pixels 1.2 times as high as wide, so the
+// world (walls, sprites, the weapon, the sky) looks 1.2 times taller than its map units say. The
+// eye views render with rows that tall and are stretched by the presentation, exactly like the
+// original. -squarepixels turns that off.
+#define PIXEL_ASPECT 1.2
 // viewangletox only knows angles with a tangent below 2 (r_main.c).
 #define MAX_HALF_TAN 1.9
 
@@ -133,12 +138,12 @@ static void set_centery(int cy)
 {
     centery = cy;
     centeryfrac = cy << FRACBITS;
-    // Square pixels: the vertical focal length equals the horizontal one.
+    // Rows use the same focal length as columns (in row units: they are shown PIXEL_ASPECT tall).
     for (int y = 0; y < viewheight; y++)
         yslope[y] = FixedDiv(projection, abs(((y - cy) << FRACBITS) + FRACUNIT / 2));
 }
 
-// R_ExecuteSetViewSize for one eye: own buffer, square pixels, field of view `fov` (fine angles)
+// R_ExecuteSetViewSize for one eye: own buffer, rows PIXEL_ASPECT (or 1) columns tall, field of view `fov` (fine angles)
 // and the projection centre moved `shift` (fixed-point pixels) to the right. Weapon and sky are
 // scaled for a view base_w wide (the view without overscan).
 static void setup_eye(byte *buf, int w, int h, int fov, fixed_t shift, int base_w)
@@ -233,7 +238,8 @@ void D3_RenderPlayerView(player_t *player)
     int w = (int)lround(2 * focal0 * tan(fov * M_PI / FINEANGLES)) & ~1;
     w = w > MAXWIDTH ? MAXWIDTH : w;
     double focal = (double)focal_for(w, fov) / FRACUNIT;
-    int h = (int)lround(2 * focal * over_h * half_tan / aspect) & ~1;
+    double py = M_CheckParm("-squarepixels") ? 1.0 : PIXEL_ASPECT; // height of a row, in columns
+    int h = (int)lround(2 * focal * over_h * half_tan / aspect / py) & ~1;
     h = h > MAXHEIGHT ? MAXHEIGHT : h;
 
     double half_ipd = ipd_m * units_per_m / 2;
@@ -244,7 +250,7 @@ void D3_RenderPlayerView(player_t *player)
 
     // Pitch: the horizon moves focal * tan(pitch) down when looking up.
     double pitch = posed ? fmax(-MAX_PITCH_DEG, fmin(MAX_PITCH_DEG, head_pitch * 180.0 / M_PI)) * M_PI / 180.0 : 0;
-    int cy = h / 2 + (int)lround(focal * tan(pitch));
+    int cy = h / 2 + (int)lround(focal * tan(pitch) / py);
 
     swap_context(&vanilla_ctx, 1);
     if (w != built.w || h != built.h || fov != built.fov || shift != built.shift || base_w != built.base_w) {
@@ -280,7 +286,7 @@ void D3_RenderPlayerView(player_t *player)
         .view_w = w,
         .view_h = h,
         .tan_w = (float)(w / 2 / focal),
-        .tan_h = (float)(h / 2 / focal),
+        .tan_h = (float)(h * py / 2 / focal),
         .posed = posed,
         .pose_yaw = head_yaw,
         .pose_pitch = (float)pitch,
