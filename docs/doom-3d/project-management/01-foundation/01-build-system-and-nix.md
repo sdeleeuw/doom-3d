@@ -1,6 +1,6 @@
 # 01.1 — Build system and Nix environment
 
-**Status:** open · **Size:** S · **Depends on:** —
+**Status:** done · **Size:** S · **Depends on:** —
 
 ## Goal
 A single reproducible build command (`nix-shell --run make`) that builds the engine and, later, all
@@ -36,11 +36,23 @@ new modules, with objects in `build/`.
 - new: `shell.nix`, `Makefile`, `.gitignore`
 
 ## Acceptance criteria
-- [ ] `nix-shell --run make` starts the build from a clean checkout; the only errors are the known
+- [x] `nix-shell --run make` starts the build from a clean checkout; the only errors are the known
       porting errors from 01.2.
-- [ ] `make debug` builds with sanitizers.
-- [ ] After `touch linuxdoom-1.10/doomdef.h` the right objects are rebuilt.
-- [ ] `git status` stays clean after a build and after fetching the WAD.
+- [x] `make debug` builds with sanitizers.
+- [x] After `touch linuxdoom-1.10/doomdef.h` the right objects are rebuilt.
+- [x] `git status` stays clean after a build and after fetching the WAD.
 
 ## Risks and notes
 - `-fcommon` only as a temporary stopgap. The real fix is `extern` in the headers (01.2).
+
+## Result
+- `shell.nix`, `Makefile` and `.gitignore` are in place. `nix-shell --run make` compiles all
+  vanilla files except `i_video.c`, `i_sound.c` and `i_net.c`. With GCC 16.2 the only errors are
+  in `am_map.c` and `m_misc.c`; both are listed in 01.2.
+- No link yet: the excluded platform files leave `I_*` symbols undefined until 01.4/01.5 add
+  `src/platform/`. Linking is expected to work from 01.4 on.
+- Deviation from the plan: vanilla files use a reduced warning set (`-Wall` minus noisy categories,
+  plus the pointer↔int cast warnings); new code under `src/` gets `-Wall -Wextra`. Full `-Wextra`
+  on the 1997 code produced mostly noise.
+- `make debug` uses its own object directory (`build/debug/`), so sanitizer and release objects
+  never mix.

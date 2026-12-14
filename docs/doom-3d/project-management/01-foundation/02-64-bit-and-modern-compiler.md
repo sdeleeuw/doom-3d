@@ -23,6 +23,29 @@ grep:
 | `z_zone.c` | `memblock_t` (`size` is `int`, `user` is `void**`): works, but the zone size (`I_ZoneBase`, `mb_used`) is on the tight side for 64-bit structs |
 | `info.h`/`d_think.h` | `actionf_t` is a union of function pointers; calling with the wrong prototypes is UB but works in practice. Leave it, but disable UBSan's `-fsanitize=function` if it produces noise |
 
+**Findings from the first build with the top-level Makefile (01.1, GCC 16.2, `-std=gnu11`).**
+
+Hard errors:
+
+| Location | Problem |
+|---|---|
+| `am_map.c:786, 859-861, 992` | implicit `int` (`static nexttic = 0;`), an error since GCC 14 |
+| `m_misc.c:257-297` | "initializer element is not constant": the `defaults[]` pointer→int casts above |
+
+Additional pointer↔int casts (`-Wpointer-to-int-cast`/`-Wint-to-pointer-cast`), on top of the
+ones in the table:
+
+| Location | Problem |
+|---|---|
+| `d_main.c:1122` | `statcopy = (void*)atoi(...)` (`-statcopy` passes a pointer as a decimal number; remove the option) |
+| `m_misc.c:395` | `M_LoadDefaults` stores a `strdup`'d string in an `int` |
+| `p_saveg.c:104, 302, 306, 501-573` | pointers stored as indices in the saved structs, and the reverse on load |
+| `z_zone.c:440` | `(unsigned)block->user < 0x100` (`Z_ChangeTag` sanity check on a pointer) |
+
+Other warnings worth a look: `-Wsequence-point` (3), `-Wmaybe-uninitialized` (7),
+`-Wformat-overflow` (4), `-Wsizeof-pointer-memaccess` (2), `-Wdangling-pointer` (2) and
+`-Wenum-compare` (2). Full log: `nix-shell --run 'make -k' 2>&1 | grep warning`.
+
 ## Approach
 1. Let the compiler do the work: build with `-Wall -Wextra -Wpointer-to-int-cast -Wint-to-pointer-cast`
    and fix every diagnostic.

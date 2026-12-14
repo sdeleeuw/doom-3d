@@ -1,0 +1,18 @@
+# Build output
+/build/
+
+# Game data and everything derived from it must never be committed (see AGENTS.md).
+/wads/*
+!/wads/README.md
+/cache/
+/overrides/
+*.wad
+*.WAD
+*.lmp
+*.LMP
+
+# Runtime files written by the engine
+default.cfg
+doomsav*.dsg
+
+__pycache__/

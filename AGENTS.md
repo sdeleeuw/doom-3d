@@ -51,7 +51,7 @@ Current (upstream as released):
 
 Planned, introduced by the tasks in epic 01 and later:
 
-- `Makefile`, `shell.nix`: the top-level build (`nix-shell --run make`). Objects go to `build/`.
+- `Makefile`, `shell.nix`, `.gitignore`: the top-level build (`nix-shell --run make`), objects in `build/`. In place since task 01.1.
 - `src/platform/`: SDL3 replacements for `i_video.c`, `i_sound.c` and `i_system.c`.
 - `src/xr/`: the glasses: display selection, stereo math and the IMU, ported from `~/Projects/3d`.
 - `src/gl/`: the GPU renderer.
@@ -61,9 +61,11 @@ Planned, introduced by the tasks in epic 01 and later:
 
 ## Commands
 
-Until epic 01 lands there is no working build. Once it does:
+The top-level build exists (task 01.1), but the engine does not compile and link yet; that happens
+in tasks 01.2–01.5.
 
-- Build: `nix-shell --run make`
+- Build: `nix-shell --run make` (objects and binary in `build/`; `make -k` lists all errors)
+- Build with AddressSanitizer and UBSan: `nix-shell --run 'make debug'` (into `build/debug/`)
 - Run on the laptop screen: `./build/doom3d -iwad wads/doom1.wad -window`
 - Run on the glasses: `./build/doom3d -iwad wads/doom1.wad -xr`
 - Regression check (deterministic demo playback): `nix-shell --run 'make test'`
