@@ -46,7 +46,7 @@ command line, with sensible defaults for these glasses.
 
 ## Progress
 - Settings in `defaults[]` (`m_misc.c`), variables in `src/platform/i_video_sdl.c`:
-  `xr_mode` ("flat"), `xr_ipd_mm` (63), `xr_screen_dist_cm` (300), `xr_fov_tenths` (422), `xr_imu` (1),
+  `xr_mode` ("flat"), `xr_ipd_mm` (63), `xr_screen_dist_cm` (300), `xr_fov_tenths` (900 since 03.2, was 422; see B3), `xr_imu` (1),
   `xr_imu_axes` ("-x,+z,+y"), `xr_head_aim` (1).
 - `xr_mode` defaults to "flat" on purpose: DOOM only takes over the glasses with `-xr`, or when the
   user puts "auto" in the config. That also keeps test runs by agents off the glasses.

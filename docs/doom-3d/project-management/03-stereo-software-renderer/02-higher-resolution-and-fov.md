@@ -113,5 +113,10 @@ square pixels. Lighting and proportions stay the same as in the original.
   scale only matters close up. The "close and slow" impression therefore comes mainly from the FOV
   (42.2° vs the familiar 90° on a monitor). Next: the user compares `-fov 60` and `-fov 90` (wider
   FOV = minified picture, which no longer turns 1:1 with the head; see B3).
+- 2026-12-14, decision: the user tried `-fov 60` (better) and `-fov 90` (best). The default
+  `xr_fov_tenths` is now 900, and B3 in the plan README is updated. The rendered 90° is shown in the
+  42.2° optics, so the picture is minified and turns about half as far as the head; criterion 2
+  ("turning 30° moves the scene 30°") no longer applies as written. Disparities are minified by the
+  same factor (maximum about 10 px at 960 wide instead of 26), which also makes rooms look larger.
 - Still to do on the glasses: criteria 1, 2 and 4 (proportions, world-fixed rotation, 60 fps), and
   whether 960 or a higher `-eyewidth` looks better.
