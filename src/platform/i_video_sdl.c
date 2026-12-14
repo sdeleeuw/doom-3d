@@ -2,13 +2,14 @@
 // head tracking live in src/xr; the 8-bit frame is handed to xr_present_indexed, which turns it
 // into colour with a palette lookup in the shader, so palette flashes (I_SetPalette) cost nothing.
 //
-// Options:
-//   -fullscreen, -1 .. -6 (window scale)   ordinary window (default)
-//   -xr                 on the glasses in SBS if they are in 3D mode, otherwise a window
+// Options (they override the xr_* settings in default.cfg, which hotkey changes are saved to):
+//   -flat, -fullscreen, -1 .. -6 (window scale)   ordinary window (xr_mode "flat", the default)
+//   -xr                 on the glasses in SBS if they are in 3D mode, otherwise a window ("auto")
 //   -sbs, -mono         force stereo / same image for both eyes on the glasses
-//   -noimu              no head tracking
-//   -headaim            turning your head turns the player (task 02.3, variant A "look = aim")
-//   -ipd <mm>, -dist <m>, -fov <deg>, -display <n>
+//   -noimu              no head tracking (xr_imu)
+//   -headaim, -noheadaim  turning your head turns the player (xr_head_aim; task 02.3, variant A)
+//   -ipd <mm>, -dist <m>, -fov <deg>   xr_ipd_mm, xr_screen_dist_cm, xr_fov_tenths
+//   -display <n>        display index for the glasses (default: found automatically)
 //   -headless           no window at all (tests)
 // DOOM3D_SCREENSHOT=file.png writes frame DOOM3D_SCREENSHOT_FRAME (default 60) as PNG and quits,
 // so output can be checked without looking at the screen. Alt+Enter toggles fullscreen (window
@@ -18,6 +19,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 
 #include "d_main.h"
 #include "doomdef.h"
@@ -42,6 +44,11 @@
 static boolean headless;
 static SDL_Window *window;
 static XrMode xr_mode;
+
+// Settings in default.cfg (see defaults[] in m_misc.c).
+char *xr_cfg_mode;
+int xr_cfg_ipd_mm, xr_cfg_screen_dist_cm, xr_cfg_fov_tenths, xr_cfg_imu, xr_cfg_head_aim;
+char *xr_cfg_imu_axes;
 static byte palette_rgba[256 * 4];
 static boolean palette_dirty = true;
 static boolean mouse_grabbed;
@@ -61,6 +68,31 @@ static float arg_float(const char *name, float def)
     return (p && p < myargc - 1) ? (float)atof(myargv[p + 1]) : def;
 }
 
+static XrMode parse_mode(const char *name)
+{
+    static const char *names[] = {"auto", "flat", "sbs", "mono"}; // same order as XrMode
+    for (int i = 0; i < 4; i++)
+        if (name && !strcasecmp(name, names[i]))
+            return (XrMode)i;
+    fprintf(stderr, "xr_mode \"%s\" unknown (auto, flat, sbs, mono): using flat\n", name ? name : "");
+    return XR_FLAT;
+}
+
+// After an xr hotkey: store the new values for M_SaveDefaults and show them in the game.
+static void xr_hotkey_used(SDL_Keycode key)
+{
+    static char msg[80];
+    XrConfig c = xr_current_config();
+    xr_cfg_ipd_mm = (int)lroundf(c.ipd_m * 1000.0f);
+    xr_cfg_screen_dist_cm = (int)lroundf(c.screen_dist_m * 100.0f);
+    if (key == SDLK_HOME)
+        snprintf(msg, sizeof msg, "VIEW RECENTERED");
+    else
+        snprintf(msg, sizeof msg, "IPD %d MM, SCREEN AT %d.%02d M", xr_cfg_ipd_mm, xr_cfg_screen_dist_cm / 100,
+                 xr_cfg_screen_dist_cm % 100);
+    players[consoleplayer].message = msg;
+}
+
 void I_InitGraphics(void)
 {
     static boolean initialized;
@@ -76,7 +108,9 @@ void I_InitGraphics(void)
     const char *fake = getenv("DOOM3D_FAKE_HEAD_YAW");
     if (fake)
         fake_head_rate = (float)atof(fake) * (float)M_PI / 180.0f;
-    head_aim = M_CheckParm("-headaim") || fake_head_rate != 0;
+    head_aim = (xr_cfg_head_aim || M_CheckParm("-headaim")) && !M_CheckParm("-noheadaim");
+    if (fake_head_rate)
+        head_aim = true;
 
     headless = M_CheckParm("-headless") != 0;
     if (headless)
@@ -90,11 +124,20 @@ void I_InitGraphics(void)
     }
 
     XrConfig cfg = xr_default_config();
-    cfg.mode = M_CheckParm("-mono") ? XR_MONO : M_CheckParm("-sbs") ? XR_SBS : M_CheckParm("-xr") ? XR_AUTO : XR_FLAT;
-    cfg.use_imu = !M_CheckParm("-noimu");
-    cfg.ipd_m = arg_float("-ipd", cfg.ipd_m * 1000.0f) / 1000.0f;
-    cfg.screen_dist_m = arg_float("-dist", cfg.screen_dist_m);
-    cfg.fov_deg = arg_float("-fov", cfg.fov_deg);
+    cfg.mode = parse_mode(xr_cfg_mode);
+    if (M_CheckParm("-flat"))
+        cfg.mode = XR_FLAT;
+    else if (M_CheckParm("-mono"))
+        cfg.mode = XR_MONO;
+    else if (M_CheckParm("-sbs"))
+        cfg.mode = XR_SBS;
+    else if (M_CheckParm("-xr"))
+        cfg.mode = XR_AUTO;
+    cfg.use_imu = xr_cfg_imu && !M_CheckParm("-noimu");
+    cfg.imu_axes = xr_cfg_imu_axes;
+    cfg.ipd_m = arg_float("-ipd", (float)xr_cfg_ipd_mm) / 1000.0f;
+    cfg.screen_dist_m = arg_float("-dist", xr_cfg_screen_dist_cm / 100.0f);
+    cfg.fov_deg = arg_float("-fov", xr_cfg_fov_tenths / 10.0f);
     cfg.display = (int)arg_float("-display", -1);
     cfg.msaa = 0; // a flat textured quad gains nothing from MSAA
     cfg.fullscreen = M_CheckParm("-fullscreen") != 0;
@@ -336,8 +379,10 @@ void I_StartTic(void)
 
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
-        if (xr_handle_event(&e))
+        if (xr_handle_event(&e)) {
+            xr_hotkey_used(e.key.key);
             continue;
+        }
         switch (e.type) {
         case SDL_EVENT_QUIT:
             I_Quit();

@@ -209,6 +209,15 @@ extern	int	numChannels;
 
 extern char*	chat_macros[];
 
+// DOOM 3D: glasses settings (src/platform/i_video_sdl.c, task 02.4)
+extern char*	xr_cfg_mode;
+extern int	xr_cfg_ipd_mm;
+extern int	xr_cfg_screen_dist_cm;
+extern int	xr_cfg_fov_tenths;
+extern int	xr_cfg_imu;
+extern char*	xr_cfg_imu_axes;
+extern int	xr_cfg_head_aim;
+
 
 
 typedef struct
@@ -275,7 +284,16 @@ default_t	defaults[] =
     {"chatmacro6", .strlocation = &chat_macros[6], .strdefault = HUSTR_CHATMACRO6 },
     {"chatmacro7", .strlocation = &chat_macros[7], .strdefault = HUSTR_CHATMACRO7 },
     {"chatmacro8", .strlocation = &chat_macros[8], .strdefault = HUSTR_CHATMACRO8 },
-    {"chatmacro9", .strlocation = &chat_macros[9], .strdefault = HUSTR_CHATMACRO9 }
+    {"chatmacro9", .strlocation = &chat_macros[9], .strdefault = HUSTR_CHATMACRO9 },
+
+    // DOOM 3D: glasses. Integers in mm, cm and tenths of a degree, like the rest of the file.
+    {"xr_mode", .strlocation = &xr_cfg_mode, .strdefault = "flat" },	// flat, auto, sbs, mono
+    {"xr_ipd_mm",&xr_cfg_ipd_mm, 63},
+    {"xr_screen_dist_cm",&xr_cfg_screen_dist_cm, 300},
+    {"xr_fov_tenths",&xr_cfg_fov_tenths, 422},
+    {"xr_imu",&xr_cfg_imu, 1},
+    {"xr_imu_axes", .strlocation = &xr_cfg_imu_axes, .strdefault = "-x,+z,+y" },
+    {"xr_head_aim",&xr_cfg_head_aim, 1}
 
 };
 

@@ -1,6 +1,6 @@
 # 02.4 — Settings and calibration
 
-**Status:** open · **Size:** S · **Depends on:** 02.2, 02.3
+**Status:** in progress · **Size:** S · **Depends on:** 02.2, 02.3
 
 ## Goal
 All glasses settings can be saved, adjusted during play and overridden from the
@@ -37,9 +37,31 @@ command line, with sensible defaults for these glasses.
 ## Acceptance criteria
 - [ ] Changes made via hotkeys are saved to `default.cfg` on exit and used the next
       time.
-- [ ] The command line takes precedence over `default.cfg`.
-- [ ] An original `default.cfg` (without `xr_` lines) still works and gets the default values.
+- [x] The command line takes precedence over `default.cfg`.
+- [x] An original `default.cfg` (without `xr_` lines) still works and gets the default values.
 
 ## Risks and notes
 - Explain in the README and in the game that too large an IPD causes the eyes to turn inward
   (uncomfortable). Clamp the configured value to 50–75 mm.
+
+## Progress
+- Settings in `defaults[]` (`m_misc.c`), variables in `src/platform/i_video_sdl.c`:
+  `xr_mode` ("flat"), `xr_ipd_mm` (63), `xr_screen_dist_cm` (300), `xr_fov_tenths` (422), `xr_imu` (1),
+  `xr_imu_axes` ("-x,+z,+y"), `xr_head_aim` (1).
+- `xr_mode` defaults to "flat" on purpose: DOOM only takes over the glasses with `-xr`, or when the
+  user puts "auto" in the config. That also keeps test runs by agents off the glasses.
+- `xr_head_aim` defaults to 1: the user tried head aim on the glasses (2026-12-14) and liked looking
+  left and right. It has no effect without tracking.
+- Not added yet: `xr_msaa` (DOOM's flat picture gains nothing from it; add with the GPU renderer) and
+  `xr_world_scale` (add with the stereo renderer, epic 03, when it is used).
+- Command line overrides the config: `-flat`, `-xr`, `-sbs`, `-mono`, `-noimu`, `-headaim`,
+  `-noheadaim`, `-ipd <mm>`, `-dist <m>`, `-fov <deg>`. A command-line value is not saved, unless a
+  hotkey is used in that session (then the current IPD and distance are stored).
+- Hotkeys (Home, PgUp/PgDn, Shift+PgUp/PgDn, ...) show the new value as a DOOM message
+  ("IPD 64 MM, SCREEN AT 3.00 M" or "VIEW RECENTERED") and update the values `M_SaveDefaults` writes.
+- An unknown `xr_mode` prints a warning and falls back to flat. The IPD is clamped to 50–75 mm in
+  `src/xr`.
+- Verified: an old config with only vanilla lines keeps its values and gains the `xr_` lines with
+  defaults on exit; config values are used; `-ipd` overrides the config without being saved.
+- Still to do: try the hotkey save on the glasses; the comfort note about IPD belongs in the README
+  (06.3). `tools/read-calibration.py` (optional) is not done.

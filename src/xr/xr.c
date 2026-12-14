@@ -189,6 +189,14 @@ SDL_Window *xr_window(void)
     return xr.win;
 }
 
+XrConfig xr_current_config(void)
+{
+    XrConfig c = xr.cfg;
+    c.ipd_m = xr.ipd;
+    c.screen_dist_m = xr.dist;
+    return c;
+}
+
 void xr_recenter(void)
 {
     if (xr.imu)

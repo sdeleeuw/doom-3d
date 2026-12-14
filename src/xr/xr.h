@@ -61,6 +61,8 @@ XrConfig xr_default_config(void);
 bool xr_init(const XrConfig *cfg);  /* false with a message on stderr */
 void xr_shutdown(void);
 SDL_Window *xr_window(void);
+/* The config as it is now: ipd_m and screen_dist_m include hotkey changes. */
+XrConfig xr_current_config(void);
 
 /* Call for every SDL event; true = it was an xr hotkey and the caller should ignore it. Display
  * events are used (and passed on) to follow the glasses being unplugged or switching mode. */

@@ -71,7 +71,9 @@ Planned, introduced by the tasks in epic 01 and later:
 - Play a demo as fast as possible: `-timedemo demo1` (ends with "timed N gametics", via I_Error)
 - Use a throwaway config in tests so the user's `~/.doomrc` stays untouched: `-config /tmp/x.cfg`
 - Run on the glasses: `./build/doom3d -iwad wads/doom1.wad -xr` (SBS when the glasses are in 3D
-  mode, otherwise a window). Force with `-sbs` / `-mono`; also `-noimu`, `-ipd <mm>`, `-dist <m>`,
+  mode, otherwise a window). The `xr_*` lines in the config hold the defaults (see task 02.4);
+  options override them. Agents: never test with `-xr`, `-sbs` or `-mono` while the user may be
+  wearing the glasses, and always use `-flat` with a throwaway `-config`. Force with `-sbs` / `-mono`; also `-noimu`, `-ipd <mm>`, `-dist <m>`,
   `-fov <deg>`, `-display <n>`, `-headaim` (turning your head turns the player). Hotkeys (Home recenter, End tracking, PgUp/PgDn IPD, Shift+PgUp/PgDn
   distance, Insert swap eyes) are listed in `src/xr/xr.h`. Without glasses, `-sbs -display 0 -noimu`
   shows the stereo layout on the laptop screen (fullscreen; combine with `DOOM3D_SCREENSHOT`)
