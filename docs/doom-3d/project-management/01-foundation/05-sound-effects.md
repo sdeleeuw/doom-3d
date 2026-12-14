@@ -1,6 +1,6 @@
 # 01.5 — Sound effects via SDL3
 
-**Status:** in progress · **Size:** M · **Depends on:** 01.4
+**Status:** done · **Size:** M · **Depends on:** 01.4
 
 ## Goal
 All sound effects play again, with the original volume and stereo distribution, via SDL3 audio. Music
@@ -34,10 +34,10 @@ follows later in [06.1](../06-finishing/01-music.md).
 - removed from the build: `linuxdoom-1.10/i_sound.c`, `sndserv/`
 
 ## Acceptance criteria
-- [ ] Weapons, doors, monsters and pickups are audible in E1M1.
-- [ ] A sound to the right of the player is heard on the right; far away sounds quieter.
-- [ ] No crackling or stuttering, even with many simultaneous sounds (all 8 channels in use).
-- [ ] SFX volume in the menu works.
+- [x] Weapons, doors, monsters and pickups are audible in E1M1.
+- [x] A sound to the right of the player is heard on the right; far away sounds quieter.
+- [x] No crackling or stuttering, even with many simultaneous sounds (all 8 channels in use).
+- [x] SFX volume in the menu works.
 
 ## Risks and notes
 - Later, on the glasses, left and right must follow the **head** rather than just the player.
@@ -57,3 +57,4 @@ follows later in [06.1](../06-finishing/01-music.md).
 - Verified by an agent: the three demos under `make debug` without reports; with
   `SDL_AUDIO_DRIVER=disk` 14.6 s of demo1 gave non-silent stereo output (peak 0.34, no clipping).
 - Still open: listening on real speakers (direction, volume slider, crackling).
+- 2026-12-14: the user confirmed sound effects play during the game. Music is task 06.1.

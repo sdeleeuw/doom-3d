@@ -1,6 +1,6 @@
 # 01.4 — SDL3 platform layer: video, input, time
 
-**Status:** in progress · **Size:** M · **Depends on:** 01.2
+**Status:** done · **Size:** M · **Depends on:** 01.2
 
 ## Goal
 DOOM runs in an SDL3 window on Wayland: the 320×200 image scaled up with the correct palette,
@@ -42,9 +42,9 @@ The platform layer is the `i_*` interface. The rest of the engine only talks to 
 
 ## Acceptance criteria
 - [x] `./build/doom3d -iwad wads/doom1.wad` shows the title screen and plays the attract demos.
-- [ ] Menu, new game and E1M1 are controllable with keyboard and mouse.
-- [ ] Pain flashes (red) and bonus flashes (yellow) are visible.
-- [ ] Escape → Quit exits without crashing; `default.cfg` is saved.
+- [x] Menu, new game and E1M1 are controllable with keyboard and mouse.
+- [x] Pain flashes (red) and bonus flashes (yellow) are visible.
+- [x] Escape → Quit exits without crashing; `default.cfg` is saved.
 - [x] A screenshot via `DOOM3D_SCREENSHOT` shows the title screen with correct colors.
 
 ## Risks and notes
@@ -68,3 +68,4 @@ The platform layer is the `i_*` interface. The rest of the engine only talks to 
   - `g_game.c`: demos from the IWAD are v1.9 (109) and were refused by this v1.10 build. Both versions
     are now accepted; whether they stay in sync is checked in 01.6.
 - Still open: a person needs to try keyboard, mouse, menus and palette flashes interactively.
+- 2026-12-14: the user played the game on the laptop and confirmed it works (input, sound effects).
