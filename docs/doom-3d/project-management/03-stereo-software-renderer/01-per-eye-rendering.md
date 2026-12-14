@@ -1,6 +1,6 @@
 # 03.1 — Per-eye rendering
 
-**Status:** in progress · **Size:** M · **Depends on:** 02.2
+**Status:** done · **Size:** M · **Depends on:** 02.2
 
 ## Goal
 The original software renderer draws the 3D view twice per frame, once for each eye, from two
@@ -46,9 +46,10 @@ glasses.
 - new: `src/stereo_sw.c`, `src/stereo_sw.h`
 
 ## Acceptance criteria
-- [ ] On the glasses, E1M1 shows clear depth: pillars and the imp in the start room stand in front of
+- [x] On the glasses, E1M1 shows clear depth: pillars and the imp in the start room stand in front of
       the walls.
-- [ ] Swapping the eyes (`S`) makes the depth clearly wrong, which proves the sign is correct.
+- [x] Swapping the eyes (`S`) makes the depth clearly wrong, which proves the sign is correct.
+      (Insert, see 02.1.)
 - [x] A screenshot of an SBS frame shows a horizontal shift between the eyes, larger for near objects.
 - [x] `make test` still passes (game state unchanged).
 
@@ -89,5 +90,10 @@ glasses.
   render without sanitizer reports. Mono output is byte-identical to before.
 - The weapon (psprite) is drawn with the eye's shifted centre, so it sits at the screen distance,
   like a mono picture. It gets proper depth in 03.5/04.7.
-- Still to check on the glasses: criteria 1 and 2. At 320×200 the depth is small (far objects about
+- 2026-12-14, on the glasses: depth works and Insert (swap eyes) makes it wrong. The screen-distance
+  keys show no visible change. Measured headless with `-eyesep 16`: far-room disparity +44 px at
+  1.5 m, +21 px at 3 m, +2 px at 12 m, so the setting works; with the real IPD a 3 m → 6 m change
+  moves far objects by only ~1.7 px of 320. It becomes visible with 03.2 (resolution and 42° FOV
+  multiply the disparity by about 15).
+- Before the glasses check: criteria 1 and 2 were open. At 320×200 the depth is small (far objects about
   3 px disparity), as the risks section predicts; 03.2 raises the resolution.
