@@ -24,6 +24,10 @@
 #ifndef __DOOMTYPE__
 #define __DOOMTYPE__
 
+// 64-bit port: intptr_t/uintptr_t and offsetof for pointer arithmetic.
+#include <stddef.h>
+#include <stdint.h>
+
 
 #ifndef __BYTEBOOL__
 #define __BYTEBOOL__

@@ -207,17 +207,6 @@ extern int	showMessages;
 extern	int	numChannels;
 
 
-// UNIX hack, to be removed.
-#ifdef SNDSERV
-extern char*	sndserver_filename;
-extern int	mb_used;
-#endif
-
-#ifdef LINUX
-char*		mousetype;
-char*		mousedev;
-#endif
-
 extern char*	chat_macros[];
 
 
@@ -229,6 +218,9 @@ typedef struct
     int		defaultvalue;
     int		scantranslate;		// PC scan code hack
     int		untranslated;		// lousy hack
+    // 64-bit port: string settings no longer hide a char* in an int.
+    char**	strlocation;
+    char*	strdefault;
 } default_t;
 
 default_t	defaults[] =
@@ -252,17 +244,6 @@ default_t	defaults[] =
     {"key_strafe",&key_strafe, KEY_RALT},
     {"key_speed",&key_speed, KEY_RSHIFT},
 
-// UNIX hack, to be removed. 
-#ifdef SNDSERV
-    {"sndserver", (int *) &sndserver_filename, (int) "sndserver"},
-    {"mb_used", &mb_used, 2},
-#endif
-    
-#endif
-
-#ifdef LINUX
-    {"mousedev", (int*)&mousedev, (int)"/dev/ttyS0"},
-    {"mousetype", (int*)&mousetype, (int)"microsoft"},
 #endif
 
     {"use_mouse",&usemouse, 1},
@@ -285,16 +266,16 @@ default_t	defaults[] =
 
     {"usegamma",&usegamma, 0},
 
-    {"chatmacro0", (int *) &chat_macros[0], (int) HUSTR_CHATMACRO0 },
-    {"chatmacro1", (int *) &chat_macros[1], (int) HUSTR_CHATMACRO1 },
-    {"chatmacro2", (int *) &chat_macros[2], (int) HUSTR_CHATMACRO2 },
-    {"chatmacro3", (int *) &chat_macros[3], (int) HUSTR_CHATMACRO3 },
-    {"chatmacro4", (int *) &chat_macros[4], (int) HUSTR_CHATMACRO4 },
-    {"chatmacro5", (int *) &chat_macros[5], (int) HUSTR_CHATMACRO5 },
-    {"chatmacro6", (int *) &chat_macros[6], (int) HUSTR_CHATMACRO6 },
-    {"chatmacro7", (int *) &chat_macros[7], (int) HUSTR_CHATMACRO7 },
-    {"chatmacro8", (int *) &chat_macros[8], (int) HUSTR_CHATMACRO8 },
-    {"chatmacro9", (int *) &chat_macros[9], (int) HUSTR_CHATMACRO9 }
+    {"chatmacro0", .strlocation = &chat_macros[0], .strdefault = HUSTR_CHATMACRO0 },
+    {"chatmacro1", .strlocation = &chat_macros[1], .strdefault = HUSTR_CHATMACRO1 },
+    {"chatmacro2", .strlocation = &chat_macros[2], .strdefault = HUSTR_CHATMACRO2 },
+    {"chatmacro3", .strlocation = &chat_macros[3], .strdefault = HUSTR_CHATMACRO3 },
+    {"chatmacro4", .strlocation = &chat_macros[4], .strdefault = HUSTR_CHATMACRO4 },
+    {"chatmacro5", .strlocation = &chat_macros[5], .strdefault = HUSTR_CHATMACRO5 },
+    {"chatmacro6", .strlocation = &chat_macros[6], .strdefault = HUSTR_CHATMACRO6 },
+    {"chatmacro7", .strlocation = &chat_macros[7], .strdefault = HUSTR_CHATMACRO7 },
+    {"chatmacro8", .strlocation = &chat_macros[8], .strdefault = HUSTR_CHATMACRO8 },
+    {"chatmacro9", .strlocation = &chat_macros[9], .strdefault = HUSTR_CHATMACRO9 }
 
 };
 
@@ -317,14 +298,13 @@ void M_SaveDefaults (void)
 		
     for (i=0 ; i<numdefaults ; i++)
     {
-	if (defaults[i].defaultvalue > -0xfff
-	    && defaults[i].defaultvalue < 0xfff)
+	if (!defaults[i].strlocation)
 	{
 	    v = *defaults[i].location;
 	    fprintf (f,"%s\t\t%i\n",defaults[i].name,v);
 	} else {
 	    fprintf (f,"%s\t\t\"%s\"\n",defaults[i].name,
-		     * (char **) (defaults[i].location));
+		     *defaults[i].strlocation);
 	}
     }
 	
@@ -351,7 +331,12 @@ void M_LoadDefaults (void)
     // set everything to base values
     numdefaults = sizeof(defaults)/sizeof(defaults[0]);
     for (i=0 ; i<numdefaults ; i++)
-	*defaults[i].location = defaults[i].defaultvalue;
+    {
+	if (defaults[i].strlocation)
+	    *defaults[i].strlocation = defaults[i].strdefault;
+	else
+	    *defaults[i].location = defaults[i].defaultvalue;
+    }
     
     // check for a custom default file
     i = M_CheckParm ("-config");
@@ -388,11 +373,13 @@ void M_LoadDefaults (void)
 		for (i=0 ; i<numdefaults ; i++)
 		    if (!strcmp(def, defaults[i].name))
 		    {
-			if (!isstring)
+			if (defaults[i].strlocation)
+			{
+			    if (isstring)
+				*defaults[i].strlocation = newstring;
+			}
+			else if (!isstring)
 			    *defaults[i].location = parm;
-			else
-			    *defaults[i].location =
-				(int) newstring;
 			break;
 		    }
 	    }

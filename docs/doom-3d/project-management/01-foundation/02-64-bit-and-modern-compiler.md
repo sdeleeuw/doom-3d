@@ -1,6 +1,6 @@
 # 01.2 — 64-bit and modern compiler
 
-**Status:** open · **Size:** M · **Depends on:** 01.1
+**Status:** in progress · **Size:** M · **Depends on:** 01.1
 
 ## Goal
 The engine compiles without errors and without suspicious warnings on x86-64 Linux with a recent
@@ -69,7 +69,8 @@ Other warnings worth a look: `-Wsequence-point` (3), `-Wmaybe-uninitialized` (7)
   `i_system.c`, possibly headers with globals lacking `extern`
 
 ## Acceptance criteria
-- [ ] Builds without errors and without pointer↔int warnings, without `-fcommon`.
+- [x] Builds without errors and without pointer↔int warnings, without `-fcommon` (compiles; linking
+      waits for the platform layer in 01.4).
 - [ ] `default.cfg` is read and written correctly, including string settings.
 - [ ] Saving and loading a savegame works (E1M1, after killing a few monsters and opening doors).
 - [ ] The three demos from `DOOM1.WAD` play back without ASan/UBSan reports (apart from `-fwrapv`).
@@ -77,3 +78,33 @@ Other warnings worth a look: `-Wsequence-point` (3), `-Wmaybe-uninitialized` (7)
 ## Risks and notes
 - A demo desync after this task indicates a behavior change. Compare with Chocolate Doom
   (`chocolate-doom` 3.1.1 is in nixpkgs) as a reference for the same demo.
+
+## Progress
+Done (compile-time part):
+- `doomtype.h` includes `<stdint.h>`/`<stddef.h>`; pointer arithmetic uses `uintptr_t`/`intptr_t`
+  (`r_data.c`, `r_draw.c`, `z_zone.c`, `p_saveg.c`), `d_net.c` uses `offsetof`.
+- `am_map.c`: explicit `int` on the implicit-int declarations.
+- `m_misc.c`: `default_t` got `strlocation`/`strdefault` for the chat macros; the obsolete
+  `mousedev`/`mousetype`/`sndserver` settings are gone. The `default.cfg` format is unchanged.
+- `d_main.c`: `-statcopy` removed.
+- Found by review, not by the compiler:
+  - `r_data.c`: `maptexture_t` (read straight from the `TEXTURE1` lump) had a `void**` field. On
+    64-bit that shifts `patchcount` and breaks every wall texture. Now `int32_t`.
+  - `r_data.c`, `p_setup.c`: 13 allocations of pointer arrays sized with `n*4`. That is a heap
+    overflow on 64-bit. Now `n*sizeof(*ptr)`.
+  - `g_game.c`: `memset(mousebuttons, 0, sizeof(mousebuttons))` used the size of a pointer;
+    it now clears the whole arrays.
+  - `d_main.c`, `d_net.c`: `x = (++x) & mask` (undefined behaviour) replaced by `x = (x+1) & mask`.
+- `w_wad.h`: on-disk header fields are `int32_t`.
+- `z_zone.c`: blocks are 8-byte aligned (they hold pointers).
+- **Savegames (decision)**: raw-struct format kept, made consistent on 64-bit: pointer fields hold
+  indices via `intptr_t`, padding is 8 bytes, and the version string is `version 109-64` so 32-bit
+  saves are rejected instead of misread. Saving uses its own 1 MiB buffer instead of writing into
+  `screens[1]`, which vanilla could overrun.
+- No multiple-definition link errors, so `-fcommon` is not needed.
+
+Still open, needs a running game (after 01.3 and 01.4):
+- zone size: `I_ZoneBase` moves into `src/platform/` in 01.4; give it a larger default and `-mb`;
+- run-time criteria below: `default.cfg`, savegames, demos under `make debug`.
+- Remaining harmless warnings: `-Wdangling-pointer` in `R_SortVisSprites` (the local list head is
+  never used after sorting), `-Wformat-overflow` for map/level names, unchecked `read`/`fread`.
