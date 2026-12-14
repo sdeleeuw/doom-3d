@@ -24,7 +24,11 @@ static struct {
     bool stats;
     Uint64 stats_t0, prev_frame, worst;
     int stats_frames;
+    float yaw, pitch, roll; /* last frame, for the stats line */
+    bool frame_tracking;
 } xr;
+
+static void head_angles(const mat4 *m, float *yaw, float *pitch, float *roll);
 
 XrConfig xr_default_config(void)
 {
@@ -239,6 +243,17 @@ static void follow_glasses(void)
     print_state();
 }
 
+bool xr_head_yaw(float *yaw, unsigned *epoch)
+{
+    if (xr.mode == XR_FLAT || !xr.imu || !xr.tracking || !imu_ready(xr.imu))
+        return false;
+    float q[4], pitch, roll;
+    imu_get_pose(xr.imu, q, epoch);
+    mat4 head = mat4_from_quat(q, false);
+    head_angles(&head, yaw, &pitch, &roll);
+    return true;
+}
+
 bool xr_handle_event(const SDL_Event *e)
 {
     if (e->type >= SDL_EVENT_DISPLAY_FIRST && e->type <= SDL_EVENT_DISPLAY_LAST) {
@@ -302,6 +317,10 @@ void xr_begin_frame(XrFrame *f)
     mat4 head = mat4_from_quat(f->head_q, false);
     mat4 head_inv = mat4_from_quat(f->head_q, true);
     head_angles(&head, &f->yaw, &f->pitch, &f->roll);
+    xr.yaw = f->yaw;
+    xr.pitch = f->pitch;
+    xr.roll = f->roll;
+    xr.frame_tracking = f->tracking;
 
     const float znear = 0.05f, zfar = 1000.0f;
     float k = znear / xr.dist;
@@ -352,7 +371,11 @@ void xr_end_frame(void)
     xr.stats_frames++;
     if (now - xr.stats_t0 >= 2 * SDL_NS_PER_SECOND) {
         double secs = (double)(now - xr.stats_t0) / 1e9;
-        printf("stats: %.1f fps | slowest frame %.1f ms\n", xr.stats_frames / secs, xr.worst / 1e6);
+        const float r2d = 180.0f / (float)M_PI;
+        printf("stats: %.1f fps | slowest frame %.1f ms", xr.stats_frames / secs, xr.worst / 1e6);
+        if (xr.frame_tracking)
+            printf(" | head yaw %+6.1f° pitch %+6.1f° roll %+6.1f°", xr.yaw * r2d, xr.pitch * r2d, xr.roll * r2d);
+        printf("\n");
         fflush(stdout);
         xr.stats_t0 = now;
         xr.stats_frames = 0;

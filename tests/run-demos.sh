@@ -10,7 +10,7 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 update=false
 if [ "${1:-}" = "--update" ]; then update=true; shift; fi
-bin=${1:-$root/build/doom3d}
+bin=$(realpath "${1:-$root/build/doom3d}")
 iwad=$root/wads/doom1.wad
 expected=$root/tests/expected
 
@@ -46,4 +46,29 @@ for demo in demo1 demo2 demo3; do
         failed=1
     fi
 done
+
+# Head tracking must reach the game only through the ticcmd (task 02.3): record a short demo while a
+# simulated head turns steadily, then play it back without one. Both runs must end in the same state.
+# Runs in real time (about 4 s); no expected file, since the recording depends on wall-clock timing.
+(
+    cd "$tmp"
+    DOOM3D_FAKE_HEAD_YAW=40 DOOM3D_SCREENSHOT="$tmp/head.png" DOOM3D_SCREENSHOT_FRAME=150 \
+        "$bin" -iwad "$iwad" -headless -nosound -config "$tmp/test.cfg" -warp 1 1 -record head \
+        -statdump head-rec.txt > head-rec.log 2>&1 || true
+    "$bin" -iwad "$iwad" -headless -config "$tmp/test.cfg" -timedemo head -statdump head-play.txt \
+        > head-play.log 2>&1 || true
+)
+if [ ! -s "$tmp/head-rec.txt" ] || [ ! -s "$tmp/head-play.txt" ]; then
+    echo "FAIL headtrack: no state dump"
+    tail -n 3 "$tmp/head-rec.log" "$tmp/head-play.log"
+    failed=1
+elif grep -qx 'player0.angle 1073741824' "$tmp/head-rec.txt"; then
+    echo "FAIL headtrack: the simulated head did not turn the player"
+    failed=1
+elif diff -u "$tmp/head-rec.txt" "$tmp/head-play.txt"; then
+    echo "PASS headtrack"
+else
+    echo "FAIL headtrack: playback differs from the recording"
+    failed=1
+fi
 exit $failed

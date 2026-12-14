@@ -7,4 +7,12 @@
 // interpolate between tics (task 03.4).
 fixed_t I_GetTimeFrac(void);
 
+// Head tracking as game input (task 02.3): the head's yaw change since the previous call, in
+// ticcmd angleturn units. Called once per built ticcmd; 0 when head aim is off or not tracking.
+int I_HeadTurn(void);
+
+// Called while the game waits for the next tic. In stereo it shows the last frame again with a
+// fresh head pose (the glasses run at 60 Hz, the game at 35); otherwise it sleeps briefly.
+void I_Idle(void);
+
 #endif

@@ -60,7 +60,8 @@ static void init(void)
 }
 
 void xr_present_indexed(const XrFrame *f, const unsigned char *pixels, int w, int h,
-                        const unsigned char *palette_rgba, bool palette_changed, float aspect)
+                        const unsigned char *palette_rgba, bool palette_changed, float aspect,
+                        bool follow_yaw)
 {
     if (!program) {
         init();
@@ -111,6 +112,8 @@ void xr_present_indexed(const XrFrame *f, const unsigned char *pixels, int w, in
     model.m[0] = half_w;
     model.m[5] = half_h;
     model.m[14] = -f->screen_dist;
+    if (follow_yaw)
+        model = mat4_mul(mat4_rot_y(f->yaw), model);
     for (int i = 0; i < f->eyes; i++) {
         const XrEye *e = &f->eye[i];
         mat4 mvp = mat4_mul(e->proj, mat4_mul(e->view, model));

@@ -2,6 +2,7 @@
  * Ported from .claude/skills/xbx-a01-plus/reference/ (tested on the XBX A01+). Two changes: the
  * reader thread stops when the glasses are unplugged instead of spinning on POLLHUP, and a second
  * process gets no IMU (flock) instead of re-bootstrapping and later switching off the first one's.
+ * Addition: imu_get_pose, which also returns a recenter counter.
  *
  * Head tracking for the XREAL XBX A01+, see imu.h.
  *
@@ -48,6 +49,7 @@ struct Imu {
     float q_ref[4];    /* recenter reference (yaw + pitch) */
     bool ready;
     bool want_recenter;
+    unsigned recenters; /* recenters applied so far */
 };
 
 /* ---------- CRC32 (zlib) ---------- */
@@ -344,7 +346,7 @@ static void *reader_thread(void *arg) {
         memcpy(m->q, q, sizeof q);
         /* After 0.3 s the filter has found the tilt: usable, and recenter once. */
         if (!m->ready && ts - t_start > 300000000ull) { m->ready = true; m->want_recenter = true; }
-        if (m->want_recenter) { q_heading(q, m->q_ref); m->want_recenter = false; }
+        if (m->want_recenter) { q_heading(q, m->q_ref); m->want_recenter = false; m->recenters++; }
         pthread_mutex_unlock(&m->lock);
     }
     return NULL;
@@ -456,9 +458,14 @@ void imu_close(Imu *m) {
 }
 
 void imu_get_orientation(Imu *m, float out[4]) {
+    imu_get_pose(m, out, NULL);
+}
+
+void imu_get_pose(Imu *m, float out[4], unsigned *recenters) {
     pthread_mutex_lock(&m->lock);
     float ref_c[4] = {m->q_ref[0], -m->q_ref[1], -m->q_ref[2], -m->q_ref[3]};
     q_mul(ref_c, m->q, out);
+    if (recenters) *recenters = m->recenters;
     pthread_mutex_unlock(&m->lock);
 }
 

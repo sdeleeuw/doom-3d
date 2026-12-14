@@ -7,12 +7,14 @@
 //   -xr                 on the glasses in SBS if they are in 3D mode, otherwise a window
 //   -sbs, -mono         force stereo / same image for both eyes on the glasses
 //   -noimu              no head tracking
+//   -headaim            turning your head turns the player (task 02.3, variant A "look = aim")
 //   -ipd <mm>, -dist <m>, -fov <deg>, -display <n>
 //   -headless           no window at all (tests)
 // DOOM3D_SCREENSHOT=file.png writes frame DOOM3D_SCREENSHOT_FRAME (default 60) as PNG and quits,
 // so output can be checked without looking at the screen. Alt+Enter toggles fullscreen (window
 // mode). The xr hotkeys (Home, End, PgUp/PgDn, Insert) are described in src/xr/xr.h.
 
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -24,6 +26,7 @@
 #include "i_video.h"
 #include "m_argv.h"
 #include "v_video.h"
+#include "platform/platform.h"
 
 // After the DOOM headers: <stdbool.h> (via SDL) then redefines true/false as macros with the
 // same values as DOOM's boolean enum, instead of breaking the enum definition.
@@ -47,6 +50,9 @@ static int mouse_buttons;
 static float mouse_dx, mouse_dy;
 static const char *shot_path;
 static int shot_frame = 60, frame_count;
+static boolean have_frame;
+static boolean head_aim;
+static float fake_head_rate; // DOOM3D_FAKE_HEAD_YAW=<deg/s>: a head turning steadily (tests)
 
 // Value of "-name <number>", or `def` when absent.
 static float arg_float(const char *name, float def)
@@ -66,6 +72,11 @@ void I_InitGraphics(void)
     const char *frame = getenv("DOOM3D_SCREENSHOT_FRAME");
     if (frame)
         shot_frame = atoi(frame);
+
+    const char *fake = getenv("DOOM3D_FAKE_HEAD_YAW");
+    if (fake)
+        fake_head_rate = (float)atof(fake) * (float)M_PI / 180.0f;
+    head_aim = M_CheckParm("-headaim") || fake_head_rate != 0;
 
     headless = M_CheckParm("-headless") != 0;
     if (headless)
@@ -150,6 +161,16 @@ static void update_mouse_grab(void)
     }
 }
 
+static void present(void)
+{
+    XrFrame f;
+    xr_begin_frame(&f);
+    xr_mode = f.mode;
+    xr_present_indexed(&f, screens[0], SCREENWIDTH, SCREENHEIGHT, palette_rgba, palette_dirty, DISPLAY_ASPECT,
+                       head_aim && f.tracking);
+    palette_dirty = false;
+}
+
 void I_FinishUpdate(void)
 {
     frame_count++;
@@ -161,15 +182,81 @@ void I_FinishUpdate(void)
 
     update_mouse_grab();
 
-    XrFrame f;
-    xr_begin_frame(&f);
-    xr_mode = f.mode;
-    xr_present_indexed(&f, screens[0], SCREENWIDTH, SCREENHEIGHT, palette_rgba, palette_dirty, DISPLAY_ASPECT);
-    palette_dirty = false;
-
+    present();
+    have_frame = true;
     if (shot_path && frame_count == shot_frame)
         write_screenshot();
     xr_end_frame();
+}
+
+void I_Idle(void)
+{
+    // Swapping waits for the next vblank, so this paces itself to the display.
+    if (!headless && have_frame && xr_mode != XR_FLAT) {
+        present();
+        xr_end_frame();
+        return;
+    }
+    SDL_DelayNS(SDL_NS_PER_MS);
+}
+
+static boolean head_yaw(float *yaw, unsigned *epoch)
+{
+    if (fake_head_rate) {
+        *yaw = remainderf(fake_head_rate * (float)(SDL_GetTicksNS() / 1e9), 2.0f * (float)M_PI);
+        *epoch = 0;
+        return true;
+    }
+    return !headless && xr_head_yaw(yaw, epoch);
+}
+
+// Variant A of decision B4: the yaw change since the previous ticcmd goes into angleturn, so head
+// turning is ordinary game input (recorded in demos, deterministic). The rounding rest carries over
+// to the next tic, so the player never drifts away from the head. A recenter (hotkey, or the
+// automatic one at every level start) only moves the head's zero direction: we rebase instead of
+// turning the player.
+int I_HeadTurn(void)
+{
+    static boolean have;
+    static float prev;
+    static unsigned prev_epoch;
+    static double owed; // angleturn units not yet sent
+    static int last_level = -1, last_leveltime;
+
+    float yaw;
+    unsigned epoch;
+    if (!head_aim || !head_yaw(&yaw, &epoch)) {
+        have = false;
+        return 0;
+    }
+    if (gamestate == GS_LEVEL) {
+        int level = gameepisode * 100 + gamemap;
+        if (level != last_level || leveltime < last_leveltime) {
+            if (!fake_head_rate)
+                xr_recenter();
+            have = false;
+        }
+        last_level = level;
+        last_leveltime = leveltime;
+    }
+    if (!have || epoch != prev_epoch) {
+        have = true;
+        prev = yaw;
+        prev_epoch = epoch;
+        owed = 0;
+        return 0;
+    }
+    float d = remainderf(yaw - prev, 2.0f * (float)M_PI);
+    prev = yaw;
+    if (gamestate != GS_LEVEL || demoplayback)
+        return 0;
+
+    owed += d * (32768.0 / M_PI); // 65536 angleturn units per full turn
+    // Demos store angleturn in steps of 256; round to those ourselves so the rest isn't lost.
+    int step = demorecording ? 256 : 1;
+    int turn = (int)lround(owed / step) * step;
+    owed -= turn;
+    return turn;
 }
 
 void I_StartFrame(void) {}

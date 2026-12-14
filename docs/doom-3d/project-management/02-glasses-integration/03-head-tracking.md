@@ -1,6 +1,6 @@
 # 02.3 — Head tracking
 
-**Status:** open · **Size:** M · **Depends on:** 02.1
+**Status:** in progress · **Size:** M · **Depends on:** 02.1
 
 ## Goal
 The head orientation is available per rendered frame in a form that both renderers and the
@@ -42,12 +42,35 @@ game logic can use, with recenter, low latency and predictable behavior when the
 - [ ] A log line or overlay (debug key) shows yaw/pitch/roll; they match head movements.
 - [ ] Variant A: turning the head 90° to the left turns the player 90° to the left, with no drift
       within 1 minute of standing still.
-- [ ] A demo recorded with head tracking (`-record`) plays back identically without the glasses. That
-      proves tracking only enters through the ticcmd.
-- [ ] `make test` keeps passing.
+- [x] A demo recorded with head tracking (`-record`) plays back identically without the glasses. That
+      proves tracking only enters through the ticcmd. (Automated with a simulated head: `headtrack`
+      in `make test`.)
+- [x] `make test` keeps passing.
 
 ## Risks and notes
 - `angleturn` is 16-bit (BAM>>16): rounding per tic causes slow drift between head and player.
   Keep track of the rounding remainder and add it to the next tic.
 - In variant A the player follows the head, including small tremors. A dead zone of a
   few tenths of a degree prevents "swimming".
+
+## Progress
+- Variant A is implemented behind `-headaim` (default off until it is tried on the glasses; 02.4 makes
+  it the setting `xr_head_aim`). Variant B needs a renderer that can turn the camera, so it waits for
+  epic 03.
+- `xr_head_yaw(&yaw, &epoch)` reads the IMU at tic time; `epoch` comes from a recenter counter that
+  `imu_get_pose` returns atomically with the quaternion, so a recenter is never mistaken for a turn.
+- `I_HeadTurn()` (`src/platform/i_video_sdl.c`), called at the end of `G_BuildTiccmd`, turns the yaw
+  change since the previous ticcmd into `angleturn` units (65536 per turn) and carries the rounding
+  rest, so there is no drift. While recording a demo it rounds to steps of 256 itself, because the
+  demo format keeps only the high byte of `angleturn`. No turning outside `GS_LEVEL` or during demo
+  playback. Every level start recenters (and rebases, so the player doesn't turn).
+- With head aim on, the virtual screen turns with the head's yaw so it stays in front of you; pitch
+  and roll stay world-fixed. Until epic 03 renders per eye that is the only sensible combination.
+- No dead zone yet: the fused orientation is smooth at rest. Add one if the player "swims".
+- `DOOM3D_STATS=1` adds yaw/pitch/roll to the stats line (criterion 1).
+- `DOOM3D_FAKE_HEAD_YAW=<deg/s>` simulates a turning head, also headless. A 40°/s run turned the player
+  exactly 40°/s (171.4° per 150 tics); recording and playback give identical state dumps.
+- `I_Quit` now ends a `-record` properly (`G_CheckDemoStatus`), and `-statdump` also writes when a
+  recording ends, which the test uses.
+- Still to try on the glasses: criteria 1 and 2 (angles match head movement; 90° head = 90° player,
+  no drift within a minute).

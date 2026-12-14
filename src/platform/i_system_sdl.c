@@ -7,6 +7,7 @@
 
 #include "d_net.h"
 #include "doomdef.h"
+#include "doomstat.h"
 #include "g_game.h"
 #include "i_sound.h"
 #include "i_system.h"
@@ -74,6 +75,8 @@ void I_Init(void)
 
 void I_Quit(void)
 {
+    if (demorecording)
+        G_CheckDemoStatus(); // writes the demo, then ends through I_Error
     D_QuitNetGame();
     I_ShutdownSound();
     I_ShutdownMusic();

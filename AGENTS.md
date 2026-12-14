@@ -72,9 +72,11 @@ Planned, introduced by the tasks in epic 01 and later:
 - Use a throwaway config in tests so the user's `~/.doomrc` stays untouched: `-config /tmp/x.cfg`
 - Run on the glasses: `./build/doom3d -iwad wads/doom1.wad -xr` (SBS when the glasses are in 3D
   mode, otherwise a window). Force with `-sbs` / `-mono`; also `-noimu`, `-ipd <mm>`, `-dist <m>`,
-  `-fov <deg>`, `-display <n>`. Hotkeys (Home recenter, End tracking, PgUp/PgDn IPD, Shift+PgUp/PgDn
+  `-fov <deg>`, `-display <n>`, `-headaim` (turning your head turns the player). Hotkeys (Home recenter, End tracking, PgUp/PgDn IPD, Shift+PgUp/PgDn
   distance, Insert swap eyes) are listed in `src/xr/xr.h`. Without glasses, `-sbs -display 0 -noimu`
   shows the stereo layout on the laptop screen (fullscreen; combine with `DOOM3D_SCREENSHOT`)
+- `DOOM3D_STATS=1` prints fps, the slowest frame and the head angles every 2 s.
+  `DOOM3D_FAKE_HEAD_YAW=<deg/s>` simulates a head turning steadily (implies `-headaim`; works headless)
 - Test the glasses module without DOOM: `nix-shell --run 'make xr-test'`, then `./build/xr_test`
   (coloured squares at 1, 3 and 8 m; same options and screenshot variable)
 - Regression check (deterministic demo playback): `nix-shell --run 'make test'`

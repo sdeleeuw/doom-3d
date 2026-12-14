@@ -71,6 +71,7 @@ rcsid[] = "$Id: g_game.c,v 1.8 1997/02/03 22:45:09 b1 Exp $";
 #include "g_game.h"
 
 #include "statdump.h"
+#include "platform/platform.h"
 
 
 // 64-bit port: the saved structs grew, and saving no longer borrows screens[1]
@@ -416,6 +417,8 @@ void G_BuildTiccmd (ticcmd_t* cmd)
 	cmd->angleturn -= mousex*0x8; 
 
     mousex = mousey = 0; 
+
+    cmd->angleturn += I_HeadTurn ();	// DOOM 3D: head tracking, through the ticcmd 
 	 
     if (forward > MAXPLMOVE) 
 	forward = MAXPLMOVE; 
@@ -1664,7 +1667,7 @@ boolean G_CheckDemoStatus (void)
 { 
     int             endtime; 
 	 
-    if (demoplayback)
+    if (demoplayback || demorecording)
 	D3_StatDump ();	// -statdump, for the demo regression test
 
     if (timingdemo) 

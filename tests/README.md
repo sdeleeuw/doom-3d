@@ -24,6 +24,14 @@ tests/run-demos.sh --update                            # only after an intended 
 
 The expected files contain only numbers and hashes, no game data, so they may be committed.
 
+### Head tracking through the ticcmd (`headtrack`)
+
+The last check in `make test` records a short E1M1 demo (`-record`) while a simulated head turns at
+40°/s (`DOOM3D_FAKE_HEAD_YAW=40`, which also enables head aim), then plays it back without one. The
+two state dumps must be identical and the player must have turned. That proves head tracking only
+enters the game through `ticcmd.angleturn` (task 02.3). This part runs in real time (about 4 s) and
+has no expected file, because what gets recorded depends on wall-clock timing.
+
 ## How the expected values were made
 
 Recorded on 2026-12-14 with the first 64-bit build that ran (task 01.2/01.4), GCC 16.2, `-O2`.

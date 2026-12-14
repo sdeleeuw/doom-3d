@@ -1,6 +1,6 @@
 # 02.2 — SBS output on the glasses
 
-**Status:** in progress · **Size:** M · **Depends on:** 02.1
+**Status:** done · **Size:** M · **Depends on:** 02.1
 
 ## Goal
 DOOM picks the right output mode by itself: full SBS on the glasses in 3D mode, and a normal window on the
@@ -39,7 +39,7 @@ laptop. Each renderer delivers an image per eye; this layer puts it in the right
 - [x] With the glasses in 3D mode and `-xr` the image appears on the glasses, left and right separated.
 - [x] Without the glasses or in 2D mode DOOM falls back to a window and reports why.
 - [x] A screenshot of an SBS frame shows two images side by side.
-- [ ] No tearing; a stable 60 Hz in the stats output.
+- [x] No tearing; a stable 60 Hz in the stats output.
 
 ## Risks and notes
 - If the glasses switch mode or are unplugged during play, the display changes. Handle
@@ -58,5 +58,10 @@ laptop. Each renderer delivers an image per eye; this layer puts it in the right
   while a 3840×1080 display exists, a normal window otherwise; the IMU is closed and reopened with
   it. Forced modes (`-sbs`, `-mono`) stay put. The IMU reader thread now stops on POLLHUP instead
   of spinning at 100% CPU after an unplug.
-- Still to check on the glasses: unplug / 2D-mode switch during play, and `DOOM3D_STATS=1` showing a
-  steady 60 fps.
+- 60 Hz: DOOM only draws when a tic has run, so the first stats run on the glasses showed 35 fps,
+  and the world-fixed screen judders when you move your head. `TryRunTics` (`d_net.c`) now calls
+  `I_Idle()` while it waits for the next tic; in stereo that shows the last frame again with a fresh
+  head pose (vsync paces it), in a window it sleeps 1 ms instead of spinning. Moving content inside
+  the picture still updates at 35 Hz; interpolation is 03.4.
+- 2026-12-14, on the glasses: unplugging and replugging during play switches to a window and back
+  as intended, and the stats show 60 fps.

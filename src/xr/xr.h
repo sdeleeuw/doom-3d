@@ -67,6 +67,11 @@ SDL_Window *xr_window(void);
 bool xr_handle_event(const SDL_Event *e);
 void xr_recenter(void);
 
+/* Head yaw (radians, left positive) read now, for game logic that runs at its own rate. False when
+ * there is no live tracking. *epoch changes on every recenter: rebase instead of treating the jump
+ * as motion. */
+bool xr_head_yaw(float *yaw, unsigned *epoch);
+
 /* Samples the head orientation as late as possible: call right before rendering. */
 void xr_begin_frame(XrFrame *f);
 /* Swaps buffers and prints stats (DOOM3D_STATS=1). */
@@ -75,6 +80,9 @@ void xr_end_frame(void);
 bool xr_write_screenshot(const char *path);
 
 /* Draws an 8-bit indexed image (w*h bytes, palette as 256 RGBA) for all eyes: letterboxed to
- * `aspect` in FLAT, as a world-fixed virtual screen at the screen distance otherwise. */
+ * `aspect` in FLAT, as a world-fixed virtual screen at the screen distance otherwise. With
+ * follow_yaw the screen turns with the head's yaw (stays ahead of you; pitch and roll stay world-fixed),
+ * for when the head yaw already turns the view inside the picture. */
 void xr_present_indexed(const XrFrame *f, const unsigned char *pixels, int w, int h,
-                        const unsigned char *palette_rgba, bool palette_changed, float aspect);
+                        const unsigned char *palette_rgba, bool palette_changed, float aspect,
+                        bool follow_yaw);

@@ -23,6 +23,9 @@ void imu_close(Imu *imu);
 /* Head orientation as quaternion {w, x, y, z} (head -> world),
  * relative to the last recenter. */
 void imu_get_orientation(Imu *imu, float q[4]);
+/* Same, plus the number of recenters applied so far (read atomically with q), so a caller that
+ * integrates head motion can tell a recenter jump from real motion. */
+void imu_get_pose(Imu *imu, float q[4], unsigned *recenters);
 
 /* The current view direction (left/right and up/down) becomes "straight ahead". */
 void imu_recenter(Imu *imu);
