@@ -108,6 +108,7 @@ DOOM on the glasses. This completes milestone **M2**.
 - **Depth setting**: the eyes are now rendered `depth` × the IPD apart (`xr_depth_tenths`, `-depth`,
   [ and ] in steps of ×1.25 from 1× to 8×); the screen distance stays the plane without disparity.
   On the glasses the user compared `-eyesep 4`, 8 and 16 (2×, 4× and 8× the real separation at
-  32 units/m): 16 made them squint, 4 was the calmest, so the default is 2×. `-depth 2 -ipd 62.5`
+  32 units/m): 16 made them squint, 4 was the calmest. With the [ ] keys afterwards, 1× (the real
+  IPD) felt best, so that is the default. `-depth 2 -ipd 62.5`
   renders exactly like `-eyesep 4`. The world scale has no key any more (it did nearly the same).
 - **Still to do on the glasses**: judge the pixel aspect, the sky and the depth setting again.

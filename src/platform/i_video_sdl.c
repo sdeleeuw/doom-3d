@@ -10,7 +10,7 @@
 //   -headaim, -noheadaim  turning your head turns the player (xr_head_aim; task 02.3, variant A)
 //   -ipd <mm>, -dist <m>, -fov <deg>   xr_ipd_mm, xr_screen_dist_cm, xr_fov_tenths
 //   -scale <units per m>  xr_world_scale
-//   -depth <factor>     xr_depth_tenths: eye separation as a multiple of the IPD; [ and ] while playing
+//   -depth <factor>     xr_depth_tenths: eye separation as a multiple of the IPD (default 1); [ and ] while playing
 //   -display <n>        display index for the glasses (default: found automatically)
 //   -headless           no window at all (tests)
 // DOOM3D_SCREENSHOT=file.png writes frame DOOM3D_SCREENSHOT_FRAME (default 60) as PNG and quits,
@@ -95,14 +95,13 @@ static XrMode parse_mode(const char *name)
 static int world_scale = 32;
 #define WORLD_SCALE_MIN 8
 #define WORLD_SCALE_MAX 64
-static int depth_tenths = 20;
+static int depth_tenths = 10;
 #define DEPTH_MIN 10
 #define DEPTH_MAX 80
 
 // [ and ]: depth (stereo strength) divided / multiplied by 1.25. The eyes are rendered depth times
-// the real IPD apart; the screen distance stays the plane without disparity. At real IPD DOOM's
-// large rooms show little depth (everything is metres away); 2x looked most comfortable on the
-// glasses, 8x made the user squint. Not Ctrl+PgUp: Ctrl is DOOM's fire key. Vanilla DOOM uses
+// the real IPD apart; the screen distance stays the plane without disparity. On the glasses the
+// user tried 1x to 8x: 1x (the real IPD) felt best, 8x made them squint. Not Ctrl+PgUp: Ctrl is DOOM's fire key. Vanilla DOOM uses
 // neither bracket outside multiplayer chat. Key-up events are swallowed too, so DOOM never sees
 // the brackets.
 static boolean depth_key(const SDL_Event *e)
