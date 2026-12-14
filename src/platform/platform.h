@@ -16,7 +16,8 @@ int I_HeadTurn(void);
 // fresh head pose (the glasses run at 60 Hz, the game at 35); otherwise it sleeps briefly.
 void I_Idle(void);
 
-// Whether the 3D view should be rendered per eye (stereo_sw.c), and with which IPD and virtual
+// Whether the 3D view should be rendered per eye (stereo_sw.c), and with which eye separation (the
+// IPD times the depth setting, metres) and virtual
 // screen distance (metres), horizontal field of view per eye (degrees), eye aspect ratio
 // (width / height) and world scale (map units per metre, decision B5). True on the glasses in SBS
 // mode, and with -headless -sbs for tests.

@@ -9,7 +9,8 @@
 //   -noimu              no head tracking (xr_imu)
 //   -headaim, -noheadaim  turning your head turns the player (xr_head_aim; task 02.3, variant A)
 //   -ipd <mm>, -dist <m>, -fov <deg>   xr_ipd_mm, xr_screen_dist_cm, xr_fov_tenths
-//   -scale <units per m>  xr_world_scale; also [ and ] while playing
+//   -scale <units per m>  xr_world_scale
+//   -depth <factor>     xr_depth_tenths: eye separation as a multiple of the IPD; [ and ] while playing
 //   -display <n>        display index for the glasses (default: found automatically)
 //   -headless           no window at all (tests)
 // DOOM3D_SCREENSHOT=file.png writes frame DOOM3D_SCREENSHOT_FRAME (default 60) as PNG and quits,
@@ -53,6 +54,7 @@ static XrMode xr_mode;
 char *xr_cfg_mode;
 int xr_cfg_ipd_mm, xr_cfg_screen_dist_cm, xr_cfg_fov_tenths, xr_cfg_imu, xr_cfg_head_aim;
 int xr_cfg_world_scale; // map units per metre (decision B5): sets the eye separation in the map
+int xr_cfg_depth_tenths; // stereo strength: the eyes are rendered this many tenths of the IPD apart
 char *xr_cfg_imu_axes;
 static byte palette_rgba[256 * 4];
 static boolean palette_dirty = true;
@@ -93,12 +95,17 @@ static XrMode parse_mode(const char *name)
 static int world_scale = 32;
 #define WORLD_SCALE_MIN 8
 #define WORLD_SCALE_MAX 64
+static int depth_tenths = 20;
+#define DEPTH_MIN 10
+#define DEPTH_MAX 80
 
-// [ and ]: world scale divided / multiplied by 1.25 ([ makes the world look bigger). It mostly
-// changes the disparity of things within a few metres; far away the screen distance dominates. Not Ctrl+PgUp:
-// Ctrl is DOOM's fire key. Vanilla DOOM uses neither bracket outside multiplayer chat. Key-up
-// events are swallowed too, so DOOM never sees the brackets.
-static boolean world_scale_key(const SDL_Event *e)
+// [ and ]: depth (stereo strength) divided / multiplied by 1.25. The eyes are rendered depth times
+// the real IPD apart; the screen distance stays the plane without disparity. At real IPD DOOM's
+// large rooms show little depth (everything is metres away); 2x looked most comfortable on the
+// glasses, 8x made the user squint. Not Ctrl+PgUp: Ctrl is DOOM's fire key. Vanilla DOOM uses
+// neither bracket outside multiplayer chat. Key-up events are swallowed too, so DOOM never sees
+// the brackets.
+static boolean depth_key(const SDL_Event *e)
 {
     static char msg[80];
     if ((e->type != SDL_EVENT_KEY_DOWN && e->type != SDL_EVENT_KEY_UP) ||
@@ -106,14 +113,13 @@ static boolean world_scale_key(const SDL_Event *e)
         return false;
     if (e->type == SDL_EVENT_KEY_UP)
         return true;
-    world_scale = (int)lround(e->key.key == SDLK_LEFTBRACKET ? world_scale / 1.25 : world_scale * 1.25);
-    world_scale = world_scale < WORLD_SCALE_MIN ? WORLD_SCALE_MIN : world_scale > WORLD_SCALE_MAX ? WORLD_SCALE_MAX : world_scale;
-    xr_cfg_world_scale = world_scale;
-    // VIEWHEIGHT (41 units) in metres says more than the raw number.
-    int eye_cm = 41 * 100 / world_scale;
-    snprintf(msg, sizeof msg, "WORLD SCALE %d UNITS/M, EYES AT %d.%02d M", world_scale, eye_cm / 100, eye_cm % 100);
+    depth_tenths = (int)lround(e->key.key == SDLK_LEFTBRACKET ? depth_tenths / 1.25 : depth_tenths * 1.25);
+    depth_tenths = depth_tenths < DEPTH_MIN ? DEPTH_MIN : depth_tenths > DEPTH_MAX ? DEPTH_MAX : depth_tenths;
+    xr_cfg_depth_tenths = depth_tenths;
+    int eyes_mm = (int)lroundf(xr_current_config().ipd_m * 1000.0f * depth_tenths / 10.0f);
+    snprintf(msg, sizeof msg, "DEPTH %d.%dX, EYES %d MM APART", depth_tenths / 10, depth_tenths % 10, eyes_mm);
     players[consoleplayer].message = msg;
-    printf("world scale: %d units per metre (eye height %d.%02d m)\n", world_scale, eye_cm / 100, eye_cm % 100);
+    printf("depth %d.%dx: eyes rendered %d mm apart\n", depth_tenths / 10, depth_tenths % 10, eyes_mm);
     return true;
 }
 
@@ -186,6 +192,8 @@ void I_InitGraphics(void)
     cfg.fov_deg = arg_float("-fov", xr_cfg_fov_tenths / 10.0f);
     world_scale = (int)arg_float("-scale", (float)xr_cfg_world_scale);
     world_scale = world_scale < WORLD_SCALE_MIN ? WORLD_SCALE_MIN : world_scale > WORLD_SCALE_MAX ? WORLD_SCALE_MAX : world_scale;
+    depth_tenths = (int)lroundf(arg_float("-depth", xr_cfg_depth_tenths / 10.0f) * 10.0f);
+    depth_tenths = depth_tenths < DEPTH_MIN ? DEPTH_MIN : depth_tenths > DEPTH_MAX ? DEPTH_MAX : depth_tenths;
     cfg.display = (int)arg_float("-display", -1);
     cfg.msaa = 0; // a flat textured quad gains nothing from MSAA
     cfg.fullscreen = M_CheckParm("-fullscreen") != 0;
@@ -321,8 +329,9 @@ static void take_requested_shot(void)
     }
     boolean ok = xr_write_screenshot(path);
     XrConfig c = xr_current_config();
-    printf("%s %s | IPD %.0f mm | screen %.2f m | FOV %.1f | world scale %d\n", ok ? "Saved" : "FAILED to save", path,
-           c.ipd_m * 1000.0f, c.screen_dist_m, c.fov_deg, world_scale);
+    printf("%s %s | IPD %.0f mm | depth %d.%dx | screen %.2f m | FOV %.1f | world scale %d\n",
+           ok ? "Saved" : "FAILED to save", path, c.ipd_m * 1000.0f, depth_tenths / 10, depth_tenths % 10,
+           c.screen_dist_m, c.fov_deg, world_scale);
     fflush(stdout);
     snprintf(msg, sizeof msg, ok ? "SAVED %s" : "SCREENSHOT FAILED", path);
     players[consoleplayer].message = msg;
@@ -366,7 +375,7 @@ boolean I_StereoEyes(float *ipd_m, float *dist_m, float *fov_deg, float *aspect,
         if (!stereo_shot)
             return false;
         *units_per_m = arg_float("-scale", (float)xr_cfg_world_scale);
-        *ipd_m = arg_float("-ipd", (float)xr_cfg_ipd_mm) / 1000.0f;
+        *ipd_m = arg_float("-ipd", (float)xr_cfg_ipd_mm) / 1000.0f * arg_float("-depth", xr_cfg_depth_tenths / 10.0f);
         *dist_m = arg_float("-dist", xr_cfg_screen_dist_cm / 100.0f);
         *fov_deg = arg_float("-fov", xr_cfg_fov_tenths / 10.0f);
         *aspect = 16.0f / 9.0f;
@@ -375,7 +384,7 @@ boolean I_StereoEyes(float *ipd_m, float *dist_m, float *fov_deg, float *aspect,
     if (xr_mode != XR_SBS)
         return false;
     XrConfig c = xr_current_config();
-    *ipd_m = c.ipd_m;
+    *ipd_m = c.ipd_m * depth_tenths / 10.0f;
     *dist_m = c.screen_dist_m;
     *fov_deg = c.fov_deg;
     *aspect = eye_aspect;
@@ -557,7 +566,7 @@ void I_StartTic(void)
 
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
-        if (world_scale_key(&e) || shot_key(&e))
+        if (depth_key(&e) || shot_key(&e))
             continue;
         if (xr_handle_event(&e)) {
             xr_hotkey_used(e.key.key);

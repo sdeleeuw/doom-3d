@@ -101,4 +101,13 @@ DOOM on the glasses. This completes milestone **M2**.
   close, and a 0.25 m distance step was about 2 px. Shift+PgUp/PgDn and [ ] now step by a factor
   1.25.
 - FOV default (B3) back to 42.2°.
-- **Still to do on the glasses**: judge the pixel aspect and the sky again.
+- F12 saves what the glasses show (`screenshots/doom3d-NNN.png`). The user's series showed the keys
+  did work, but screen distance 20 → 5 m moved the picture by 12 px of 1920 and world scale 64 → 11
+  by 10 px, both evenly over the whole picture: a vergence change, which is hardly seen as depth.
+  At the real IPD DOOM's large rooms have almost no relative disparity.
+- **Depth setting**: the eyes are now rendered `depth` × the IPD apart (`xr_depth_tenths`, `-depth`,
+  [ and ] in steps of ×1.25 from 1× to 8×); the screen distance stays the plane without disparity.
+  On the glasses the user compared `-eyesep 4`, 8 and 16 (2×, 4× and 8× the real separation at
+  32 units/m): 16 made them squint, 4 was the calmest, so the default is 2×. `-depth 2 -ipd 62.5`
+  renders exactly like `-eyesep 4`. The world scale has no key any more (it did nearly the same).
+- **Still to do on the glasses**: judge the pixel aspect, the sky and the depth setting again.
