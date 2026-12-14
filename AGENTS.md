@@ -1,0 +1,120 @@
+# AGENTS.md
+
+This file provides guidance to AI coding agents (Claude Code, OpenCode, etc.) when working with code in this repository.
+
+## Goal
+
+Play DOOM in real stereoscopic 3D, with head tracking, on the user's **XREAL XBX A01+** AR glasses.
+
+This is a fork of id Software's original DOOM source release (`linuxdoom-1.10`, December 1997, GPL 2).
+Milestones, in order:
+
+1. **It runs again**: the 1997 code builds with a modern 64-bit toolchain, runs through SDL3 on
+   Wayland, and plays the shareware episode with sound.
+2. **DOOM on the glasses**: the original software renderer draws once per eye, side by side, with head
+   yaw/pitch from the glasses' IMU. Menus and the status bar sit on a virtual screen.
+3. **A real 3D world**: a GPU renderer (OpenGL ES 3) draws the level as true geometry with full 3DoF
+   head tracking and correct stereo.
+4. **Monsters in 3D**: sprites are converted offline into voxel/mesh models, so monsters and items
+   have depth.
+5. **Finishing touches**: music, controls (gamepad, head aiming), comfort options and documentation.
+
+The detailed plan, one file per task, lives in `docs/doom-3d/project-management/` (see its
+`README.md` for the roadmap, decisions and the task file template). Read the relevant task file before
+starting work, and keep its status up to date.
+
+## Hardware: the glasses
+
+Use the **`xbx-a01-plus` skill** (`.claude/skills/xbx-a01-plus/SKILL.md`) before touching anything
+that renders to the glasses or reads head tracking. In short:
+
+- 3D mode is toggled **by hand on the glasses**. It then shows up as a 3840×1080 @ 60 Hz display named
+  `Nreal 105"`. Each half is one eye at 1920×1080, with a 42.2° horizontal FOV per eye.
+- The IMU (USB `3318:0442`, HID interface 1) only streams after an MCU bootstrap plus a heartbeat
+  every 100 ms on interface 0. The details are in the skill.
+- Only one process may drive the IMU at a time. If the user has a session running, test with head
+  tracking disabled, or ask them to close it. Stop only processes you started yourself.
+
+Working reference code for stereo, IMU and HDR rendering lives in the sibling project `~/Projects/3d`.
+It is local and not under version control: `src/common/{stereo,imu,env,gltf_model}.c` and the demos
+`cubes` and `model`. Port from it rather than reinventing.
+
+## Repository layout
+
+Current (upstream as released):
+
+- `linuxdoom-1.10/`: the engine (game logic `p_*`, renderer `r_*`, platform layer `i_*`, WAD access
+  `w_wad.c`, zone memory `z_zone.c`). Its original `Makefile` targets 1997 X11/OSS and does **not**
+  build on a modern system yet.
+- `sndserv/`: the original separate sound server process. It will be replaced, not built.
+- `ipx/`, `sersrc/`: DOS network drivers, historical only. Never build or modify them.
+
+Planned, introduced by the tasks in epic 01 and later:
+
+- `Makefile`, `shell.nix`: the top-level build (`nix-shell --run make`). Objects go to `build/`.
+- `src/platform/`: SDL3 replacements for `i_video.c`, `i_sound.c` and `i_system.c`.
+- `src/xr/`: the glasses: display selection, stereo math and the IMU, ported from `~/Projects/3d`.
+- `src/gl/`: the GPU renderer.
+- `tools/`: offline tools (WAD extraction, sprite → voxel → GLB). These are Python with numpy.
+- `third_party/`: vendored single-header libraries, pinned to a release tag, each with its LICENSE.
+- `wads/`: game data. **Gitignored.** See "Game data" below.
+
+## Commands
+
+Until epic 01 lands there is no working build. Once it does:
+
+- Build: `nix-shell --run make`
+- Run on the laptop screen: `./build/doom3d -iwad wads/doom1.wad -window`
+- Run on the glasses: `./build/doom3d -iwad wads/doom1.wad -xr`
+- Regression check (deterministic demo playback): `nix-shell --run 'make test'`
+
+Keep these commands accurate when the build changes.
+
+## Game data and licensing
+
+- The code is **GPL 2** (`LICENSE.TXT`). The game data is **not**.
+- Development uses the shareware `DOOM1.WAD` v1.9 (4,196,020 bytes,
+  MD5 `f0cefca49926d00903cf57551d901abe`, SHA-1 `5b2e249b9c5133ec987b3ea77596381dc0d6bc1d`). It is
+  fetched by a script from Debian's `doom-wad-shareware` package. The shareware license allows
+  redistributing the **unmodified** file only.
+- **Never commit** WAD files, or anything derived from them: extracted sprites, textures, sounds,
+  generated voxel or GLB models, screenshots of game content. Generated assets go to gitignored
+  directories (`wads/`, `build/`, `cache/`).
+- Freedoom (`freedoom` in nixpkgs, BSD-licensed) is the license-clean alternative. Use it for
+  anything that will be published, for example example images in docs.
+
+## Git workflow
+
+- All work happens on **one branch, `doom-3d`**, in the user's fork. `master` stays equal to id's
+  original release.
+- Commit **directly to `doom-3d`**. Make a commit each time a coherent step is done and builds; a task
+  from `docs/doom-3d/project-management/` usually takes several commits. Update the task's
+  **Status** in the same commit.
+- Do **not** create feature branches, worktrees or pull requests. One agent works on the branch at a
+  time, so there is nothing to merge.
+- Before you start, check that `doom-3d` is checked out and the working tree is clean. If it is not
+  clean, find out why before you commit anything.
+- Never commit WAD files or anything derived from them (see "Game data and licensing").
+- Push to `origin doom-3d` only when the user asks.
+
+## Conventions
+
+- **Language**: everything in the repository is in English, so others can contribute: code, code
+  comments, commit messages, `AGENTS.md`, skills and the docs in `docs/doom-3d/`. The user may chat
+  in Dutch; answer in the user's language, but write files in English.
+- **Vanilla files**: change `linuxdoom-1.10/*` as little as needed and keep id's formatting style in
+  those files. Put new subsystems in new files under `src/` instead of growing the vanilla files.
+  When a vanilla function must change behaviour, prefer a small hook (a function pointer or a call
+  into `src/`) over rewriting it inline.
+- **Determinism**: game logic (`p_*`, `g_game.c`, `m_random.c`) must stay deterministic and
+  tic-based (35 Hz). Head tracking, interpolation and stereo belong to the render side and must never
+  change game state, except through `ticcmd_t` (see the head-aiming decision in the PM README). After
+  touching game logic, run the demo regression test.
+- **Rendering at 60 Hz**: the display runs at 60 Hz, the game at 35 tics/s. Head orientation is
+  sampled per rendered frame, never per tic.
+- **Comments**: compact. Explain why something is done, not what the code does.
+- **Commit messages**: focus on why.
+- **Verification**: when you cannot see the glasses, render a frame to PNG (screenshot env var or
+  option) and inspect it. Report honestly what was and was not tested on the real glasses.
+- Do not run `nixos-rebuild switch`. System changes belong in `~/Projects/nixos-config`, and the user
+  applies them.

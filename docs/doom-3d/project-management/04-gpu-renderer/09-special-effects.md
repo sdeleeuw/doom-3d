@@ -1,0 +1,35 @@
+# 04.9 — Special effects
+
+**Status:** open · **Size:** S · **Depends on:** 04.3, 04.6, 04.7
+
+## Goal
+All full-screen and lighting effects of vanilla also work in the GPU renderer, toned down where
+needed for comfort on the glasses.
+
+## Background
+- `st_stuff.c:ST_doPaletteStuff` picks one of the 14 `PLAYPAL` palettes: red for damage
+  (`damagecount`) and berserk, yellow for pickups (`bonuscount`), green for the radiation suit. It is
+  applied through `I_SetPalette`.
+- `r_main.c:R_SetupFrame` sets `fixedcolormap`: `INVERSECOLORMAP` (32) for invulnerability, colormap 1
+  (full bright) for the light amplification visor. `extralight` comes from weapon flashes.
+- `MF_SHADOW` / partial invisibility: fuzz (04.6, 04.7).
+- Screen wipe (`f_wipe.c`) at level start and end.
+
+## Approach
+1. **Palette**: a uniform with the palette row; the fragment shader already looks up PLAYPAL (04.3).
+   Optionally blend between palettes per frame instead of the hard switch per tic.
+2. **fixedcolormap** as a uniform that overrides the distance light.
+3. **Comfort option**: lower the intensity of red/yellow flashes (a large, sudden full-field colour
+   change is unpleasant on a head-mounted display). Default: 50%.
+4. **Wipe**: use the fade from 03.5.
+
+## Files
+- shaders, `src/gl/textures.c`, `src/gl/frame.c` (per-frame uniforms)
+
+## Acceptance criteria
+- [ ] Taking damage, picking up items, the radiation suit, invulnerability and light amplification all
+      show the right effect (`idbehold` cheats help to test).
+- [ ] The flash intensity setting works and is saved.
+
+## Risks and notes
+- Invulnerability turns the sky grey and the whole view inverse; that is vanilla behaviour, keep it.

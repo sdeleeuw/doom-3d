@@ -1,0 +1,40 @@
+# 04.10 — Performance
+
+**Status:** open · **Size:** M · **Depends on:** 04.1–04.9
+
+## Goal
+The GPU renderer runs at a steady 60 fps at 3840×1080 on the laptop's Intel Iris Xe, with headroom,
+and a measurable, low motion-to-photon latency.
+
+## Background
+- Measurements from `~/Projects/3d` on this laptop at 3840×1080@60:
+  - `cubes`: 41% GPU with MSAA 4×, 19% without;
+  - the PBR helmet in a 16k HDR environment: 87% (MSAA 4×), 63% without MSAA;
+  - background only: 55%.
+- DOOM's geometry is tiny (E1M1: a few thousand triangles). The costs are fill rate (2 × 1920×1080),
+  overdraw, the per-fragment palette/colormap lookups and MSAA.
+- `STEREO_STATS=1` in the 3d project prints fps and the slowest frame every 2 s; `intel_gpu_top`
+  shows GPU load.
+
+## Approach
+1. Port the stats overlay/log (`DOOM3D_STATS=1`): fps, slowest frame, CPU time per phase
+   (game tics, build, render, present), and the time from IMU sample to swap.
+2. Static geometry: one vertex buffer per level, sorted by texture page; at most a handful of draw
+   calls for the world, one instanced call for sprites.
+3. Culling: frustum culling per subsector bounding box with the union of both eye frusta. Optionally
+   use the BSP to draw front to back (less overdraw thanks to early-z).
+4. MSAA: measure 0/2/4×; let `xr_msaa` choose. Alpha-tested edges (sprites, grates) need
+   alpha-to-coverage with MSAA.
+5. Document the numbers in this file (E1M1 start, E1M1 outdoor area, a large room in E1M7).
+
+## Files
+- `src/gl/*`, `src/xr/xr.c` (stats)
+
+## Acceptance criteria
+- [ ] 60 fps without dropped frames in all shareware maps with MSAA 4× (or the measured best setting).
+- [ ] GPU load below 70% at the default settings in E1M1.
+- [ ] Measured latency (sample → swap) below 20 ms.
+
+## Risks and notes
+- Intel drivers clock up slowly; measure after a warm-up of a few seconds.
+- 3D models (epic 05) add a lot of geometry; re-measure after 05.4.

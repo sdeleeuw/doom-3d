@@ -1,0 +1,41 @@
+# 04.7 — Weapon and HUD
+
+**Status:** open · **Size:** M · **Depends on:** 04.6, 03.5
+
+## Goal
+The weapon is held "in your hands" at a comfortable stereo depth, the status bar and messages are
+readable, and you can see where you are aiming.
+
+## Background
+- `r_things.c:R_DrawPSprite` draws player sprites (`ps_weapon`, `ps_flash`) as 2D patches at screen
+  position `psp->sx`, `psp->sy` (with bob from `p_pspr.c`). Light from the player's sector, or full
+  bright for `FF_FULLBRIGHT` and flashes.
+- Partial invisibility draws the weapon with fuzz.
+- The 2D layer from 03.5 (status bar, messages, menu, automap) is independent of the renderer.
+- Aiming in vanilla is horizontal only; `P_AimLineAttack` auto-aims vertically.
+
+## Approach
+1. **Weapon as a quad in view space**: about 0.5 m in front of the eyes and below the centre, sized
+   so it covers the same part of the view as in vanilla. Take position and bob from `psp->sx/sy`.
+   Lock it to the **body direction** (player angle) horizontally and to the head vertically, or
+   completely to the head. Try both on the glasses and record the choice here.
+2. Depth: the weapon renders after the world with its own depth range, so it never clips into walls.
+3. **Crosshair**: a small dot at the screen distance in the shooting direction (player angle, vertical
+   from autoaim when a target is found). Essential with variant B of decision B4 (head not aiming).
+   Toggle in the settings.
+4. **Status bar and messages**: reuse the 2D layer and the placement of 03.5.
+5. Muzzle flash light (`extralight`) also brightens the weapon.
+
+## Files
+- new: `src/gl/psprite.c`
+- `src/xr/present.c` (2D layer), `src/gl/shaders/sprite.*`
+
+## Acceptance criteria
+- [ ] The weapon is visible and comfortable to look at on the glasses (no double image).
+- [ ] Firing, switching weapons and bobbing work as in vanilla.
+- [ ] The status bar is readable during play.
+- [ ] With the crosshair on, shots land where it points (test against a wall: bullet puffs).
+
+## Risks and notes
+- A weapon very close to the eyes gives large disparity and eye strain. Prefer a larger distance with a
+  bigger quad.

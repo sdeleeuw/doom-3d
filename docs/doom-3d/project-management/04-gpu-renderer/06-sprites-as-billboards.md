@@ -1,0 +1,53 @@
+# 04.6 — Sprites as billboards
+
+**Status:** open · **Size:** M · **Depends on:** 04.3, 04.8
+
+## Goal
+Monsters, items, decorations and projectiles appear in the GPU renderer as upright billboards with
+the correct rotation frame, offsets, lighting and special effects (full bright, fuzz). This
+completes milestone **M3** together with 04.7.
+
+## Background
+- `r_things.c:R_ProjectSprite`:
+  - sprite frame from `thing->sprite` and `thing->frame & FF_FRAMEMASK`;
+  - rotation: `ang = R_PointToAngle(thing->x, thing->y)`,
+    `rot = (ang − thing->angle + (unsigned)(ANG45/2)*9) >> 29` (r_things.c:523), with `flip` from
+    `sprframe->flip[rot]`. If the frame has no rotations, rotation 0 is used for all angles;
+  - horizontal position from `spriteoffset` (patch `leftoffset`), vertical top at
+    `thing->z + spritetopoffset`;
+  - `MF_SHADOW` → fuzz effect (`fuzzcolfunc`, r_things.c:415), `FF_FULLBRIGHT` → colormap 0.
+- Light: sprites use the light of their sector, by scale (like walls), unless full bright.
+- Sprites are clipped against walls with drawseg silhouettes; on the GPU the depth buffer does this.
+
+## Approach
+1. Per frame, gather all mobjs (walk `thinkercap` for `P_MobjThinker`, or the sector `thinglist`s),
+   skipping `MF_NOSECTOR` things. Interpolated positions from 03.4.
+2. **One rotation per thing for both eyes**: compute the frame from the *centre* camera position, so
+   both eyes see the same frame (no binocular rivalry).
+3. Billboard **cylindrically**: rotate around the vertical axis only (facing the camera yaw), so
+   sprites stay upright when looking up or down or tilting the head.
+4. Quad size from the patch: width/height in units, x offset `leftoffset`, top at
+   `z + topoffset`. Flip u when `flip` is set.
+5. Rendering: alpha test with the coverage channel (04.3); depth test and depth write on. Fuzz
+   (spectres, partial invisibility) in a separate pass afterwards: sample the already-rendered scene
+   with a noise offset and darken, as vanilla does with `fuzzoffset`.
+6. Sprites that stick below the floor (some corpses, items): vanilla hides that because floors are
+   drawn on top. Lift the quad up to the floor, or clip in the shader below `floorheight`.
+7. Draw everything with one instanced draw call per pass (instance data: position, size, atlas rect,
+   light, flags).
+
+## Files
+- new: `src/gl/sprites.c`, `src/gl/sprites.h`, `src/gl/shaders/sprite.*`
+
+## Acceptance criteria
+- [ ] In E1M1, all monsters and items are visible, turn correctly (walk around a zombieman: he shows
+      all 8 rotations), and stand on the floor.
+- [ ] Full-bright frames (fireballs, muzzle flashes) are bright in dark areas.
+- [ ] Spectres in E1 show the fuzz effect.
+- [ ] Sprites don't shine through walls; nearby sprites don't get clipped by the near plane.
+
+## Risks and notes
+- Billboards have no depth of their own: on the glasses they look like cardboard cut-outs. That is
+  expected; epic 05 replaces them with models.
+- Sprites close to walls may intersect the wall in 3D, where vanilla draws them in front. A small depth
+  offset toward the camera helps.
