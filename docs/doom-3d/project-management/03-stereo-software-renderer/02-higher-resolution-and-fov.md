@@ -106,5 +106,12 @@ square pixels. Lighting and proportions stay the same as in the original.
   setting to experiment with: `xr_world_scale` (32), `-scale <units per m>`, and [ / ] while playing
   (−/+ 2; [ makes the world look bigger). First on Ctrl+PgUp/PgDn, but Ctrl is DOOM's fire key. The message also shows the eye height
   that scale implies (VIEWHEIGHT 41 units).
+- The user saw no difference when changing the world scale. Measured at the E1M1 start (960 px,
+  IPD 63 mm, screen at 3 m; maximum disparity focal·ipd/dist ≈ 26 px): pillars +21/+22/+23/+24 px
+  and the back wall +21/+23/+24/+25 px at 32/24/16/8 units per metre. Everything in that view is
+  about 15 m (490 units) or further away, where disparity is already close to its maximum, so the
+  scale only matters close up. The "close and slow" impression therefore comes mainly from the FOV
+  (42.2° vs the familiar 90° on a monitor). Next: the user compares `-fov 60` and `-fov 90` (wider
+  FOV = minified picture, which no longer turns 1:1 with the head; see B3).
 - Still to do on the glasses: criteria 1, 2 and 4 (proportions, world-fixed rotation, 60 fps), and
   whether 960 or a higher `-eyewidth` looks better.
