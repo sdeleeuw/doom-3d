@@ -103,8 +103,8 @@ square pixels. Lighting and proportions stay the same as in the original.
   (the original shows 90° on a monitor, so everything is magnified about 2.4× and the peripheral
   flow that signals speed is gone) and the world scale B5 (32 units per metre puts the eyes 2 units
   apart; perceived size follows perceived distance from disparity). The world scale is now a
-  setting to experiment with: `xr_world_scale` (32), `-scale <units per m>`, and Ctrl+PgUp/PgDn
-  while playing (−/+ 2; PgUp makes the world look bigger). The message also shows the eye height
+  setting to experiment with: `xr_world_scale` (32), `-scale <units per m>`, and [ / ] while playing
+  (−/+ 2; [ makes the world look bigger). First on Ctrl+PgUp/PgDn, but Ctrl is DOOM's fire key. The message also shows the eye height
   that scale implies (VIEWHEIGHT 41 units).
 - Still to do on the glasses: criteria 1, 2 and 4 (proportions, world-fixed rotation, 60 fps), and
   whether 960 or a higher `-eyewidth` looks better.

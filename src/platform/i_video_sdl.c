@@ -9,7 +9,7 @@
 //   -noimu              no head tracking (xr_imu)
 //   -headaim, -noheadaim  turning your head turns the player (xr_head_aim; task 02.3, variant A)
 //   -ipd <mm>, -dist <m>, -fov <deg>   xr_ipd_mm, xr_screen_dist_cm, xr_fov_tenths
-//   -scale <units per m>  xr_world_scale; also Ctrl+PgUp/PgDn while playing
+//   -scale <units per m>  xr_world_scale; also [ and ] while playing
 //   -display <n>        display index for the glasses (default: found automatically)
 //   -headless           no window at all (tests)
 // DOOM3D_SCREENSHOT=file.png writes frame DOOM3D_SCREENSHOT_FRAME (default 60) as PNG and quits,
@@ -89,14 +89,18 @@ static int world_scale = 32;
 #define WORLD_SCALE_MIN 8
 #define WORLD_SCALE_MAX 64
 
-// Ctrl+PgUp/PgDn: world scale -/+ 2 map units per metre (PgUp makes the world look bigger).
+// [ and ]: world scale -/+ 2 map units per metre ([ makes the world look bigger). Not Ctrl+PgUp:
+// Ctrl is DOOM's fire key. Vanilla DOOM uses neither bracket outside multiplayer chat. Key-up
+// events are swallowed too, so DOOM never sees the brackets.
 static boolean world_scale_key(const SDL_Event *e)
 {
     static char msg[80];
-    if (e->type != SDL_EVENT_KEY_DOWN || !(e->key.mod & SDL_KMOD_CTRL) ||
-        (e->key.key != SDLK_PAGEUP && e->key.key != SDLK_PAGEDOWN))
+    if ((e->type != SDL_EVENT_KEY_DOWN && e->type != SDL_EVENT_KEY_UP) ||
+        (e->key.key != SDLK_LEFTBRACKET && e->key.key != SDLK_RIGHTBRACKET) || netgame)
         return false;
-    world_scale += e->key.key == SDLK_PAGEUP ? -2 : 2;
+    if (e->type == SDL_EVENT_KEY_UP)
+        return true;
+    world_scale += e->key.key == SDLK_LEFTBRACKET ? -2 : 2;
     world_scale = world_scale < WORLD_SCALE_MIN ? WORLD_SCALE_MIN : world_scale > WORLD_SCALE_MAX ? WORLD_SCALE_MAX : world_scale;
     xr_cfg_world_scale = world_scale;
     // VIEWHEIGHT (41 units) in metres says more than the raw number.
