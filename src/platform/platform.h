@@ -17,8 +17,9 @@ int I_HeadTurn(void);
 void I_Idle(void);
 
 // Whether the 3D view should be rendered per eye (stereo_sw.c), and with which IPD and virtual
-// screen distance (metres), horizontal field of view per eye (degrees) and eye aspect ratio
-// (width / height). True on the glasses in SBS mode, and with -headless -sbs for tests.
-boolean I_StereoEyes(float *ipd_m, float *dist_m, float *fov_deg, float *aspect);
+// screen distance (metres), horizontal field of view per eye (degrees), eye aspect ratio
+// (width / height) and world scale (map units per metre, decision B5). True on the glasses in SBS
+// mode, and with -headless -sbs for tests.
+boolean I_StereoEyes(float *ipd_m, float *dist_m, float *fov_deg, float *aspect, float *units_per_m);
 
 #endif

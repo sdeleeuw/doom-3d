@@ -9,6 +9,7 @@
 //   -noimu              no head tracking (xr_imu)
 //   -headaim, -noheadaim  turning your head turns the player (xr_head_aim; task 02.3, variant A)
 //   -ipd <mm>, -dist <m>, -fov <deg>   xr_ipd_mm, xr_screen_dist_cm, xr_fov_tenths
+//   -scale <units per m>  xr_world_scale; also Ctrl+PgUp/PgDn while playing
 //   -display <n>        display index for the glasses (default: found automatically)
 //   -headless           no window at all (tests)
 // DOOM3D_SCREENSHOT=file.png writes frame DOOM3D_SCREENSHOT_FRAME (default 60) as PNG and quits,
@@ -49,6 +50,7 @@ static XrMode xr_mode;
 // Settings in default.cfg (see defaults[] in m_misc.c).
 char *xr_cfg_mode;
 int xr_cfg_ipd_mm, xr_cfg_screen_dist_cm, xr_cfg_fov_tenths, xr_cfg_imu, xr_cfg_head_aim;
+int xr_cfg_world_scale; // map units per metre (decision B5): sets the eye separation in the map
 char *xr_cfg_imu_axes;
 static byte palette_rgba[256 * 4];
 static boolean palette_dirty = true;
@@ -81,6 +83,28 @@ static XrMode parse_mode(const char *name)
             return (XrMode)i;
     fprintf(stderr, "xr_mode \"%s\" unknown (auto, flat, sbs, mono): using flat\n", name ? name : "");
     return XR_FLAT;
+}
+
+static int world_scale = 32;
+#define WORLD_SCALE_MIN 8
+#define WORLD_SCALE_MAX 64
+
+// Ctrl+PgUp/PgDn: world scale -/+ 2 map units per metre (PgUp makes the world look bigger).
+static boolean world_scale_key(const SDL_Event *e)
+{
+    static char msg[80];
+    if (e->type != SDL_EVENT_KEY_DOWN || !(e->key.mod & SDL_KMOD_CTRL) ||
+        (e->key.key != SDLK_PAGEUP && e->key.key != SDLK_PAGEDOWN))
+        return false;
+    world_scale += e->key.key == SDLK_PAGEUP ? -2 : 2;
+    world_scale = world_scale < WORLD_SCALE_MIN ? WORLD_SCALE_MIN : world_scale > WORLD_SCALE_MAX ? WORLD_SCALE_MAX : world_scale;
+    xr_cfg_world_scale = world_scale;
+    // VIEWHEIGHT (41 units) in metres says more than the raw number.
+    int eye_cm = 41 * 100 / world_scale;
+    snprintf(msg, sizeof msg, "WORLD SCALE %d UNITS/M, EYES AT %d.%02d M", world_scale, eye_cm / 100, eye_cm % 100);
+    players[consoleplayer].message = msg;
+    printf("world scale: %d units per metre (eye height %d.%02d m)\n", world_scale, eye_cm / 100, eye_cm % 100);
+    return true;
 }
 
 // After an xr hotkey: store the new values for M_SaveDefaults and show them in the game.
@@ -145,6 +169,8 @@ void I_InitGraphics(void)
     cfg.ipd_m = arg_float("-ipd", (float)xr_cfg_ipd_mm) / 1000.0f;
     cfg.screen_dist_m = arg_float("-dist", xr_cfg_screen_dist_cm / 100.0f);
     cfg.fov_deg = arg_float("-fov", xr_cfg_fov_tenths / 10.0f);
+    world_scale = (int)arg_float("-scale", (float)xr_cfg_world_scale);
+    world_scale = world_scale < WORLD_SCALE_MIN ? WORLD_SCALE_MIN : world_scale > WORLD_SCALE_MAX ? WORLD_SCALE_MAX : world_scale;
     cfg.display = (int)arg_float("-display", -1);
     cfg.msaa = 0; // a flat textured quad gains nothing from MSAA
     cfg.fullscreen = M_CheckParm("-fullscreen") != 0;
@@ -277,11 +303,12 @@ void I_Idle(void)
     SDL_DelayNS(SDL_NS_PER_MS);
 }
 
-boolean I_StereoEyes(float *ipd_m, float *dist_m, float *fov_deg, float *aspect)
+boolean I_StereoEyes(float *ipd_m, float *dist_m, float *fov_deg, float *aspect, float *units_per_m)
 {
     if (headless) {
         if (!stereo_shot)
             return false;
+        *units_per_m = arg_float("-scale", (float)xr_cfg_world_scale);
         *ipd_m = arg_float("-ipd", (float)xr_cfg_ipd_mm) / 1000.0f;
         *dist_m = arg_float("-dist", xr_cfg_screen_dist_cm / 100.0f);
         *fov_deg = arg_float("-fov", xr_cfg_fov_tenths / 10.0f);
@@ -295,6 +322,7 @@ boolean I_StereoEyes(float *ipd_m, float *dist_m, float *fov_deg, float *aspect)
     *dist_m = c.screen_dist_m;
     *fov_deg = c.fov_deg;
     *aspect = eye_aspect;
+    *units_per_m = (float)world_scale;
     return true;
 }
 
@@ -434,6 +462,8 @@ void I_StartTic(void)
 
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
+        if (world_scale_key(&e))
+            continue;
         if (xr_handle_event(&e)) {
             xr_hotkey_used(e.key.key);
             continue;

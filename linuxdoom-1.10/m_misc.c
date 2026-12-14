@@ -217,6 +217,7 @@ extern int	xr_cfg_fov_tenths;
 extern int	xr_cfg_imu;
 extern char*	xr_cfg_imu_axes;
 extern int	xr_cfg_head_aim;
+extern int	xr_cfg_world_scale;
 
 
 
@@ -293,7 +294,8 @@ default_t	defaults[] =
     {"xr_fov_tenths",&xr_cfg_fov_tenths, 422},
     {"xr_imu",&xr_cfg_imu, 1},
     {"xr_imu_axes", .strlocation = &xr_cfg_imu_axes, .strdefault = "-x,+z,+y" },
-    {"xr_head_aim",&xr_cfg_head_aim, 1}
+    {"xr_head_aim",&xr_cfg_head_aim, 1},
+    {"xr_world_scale",&xr_cfg_world_scale, 32}	// map units per metre (B5)
 
 };
 

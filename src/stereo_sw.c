@@ -33,8 +33,6 @@ extern void (*transcolfunc)(void); // r_main.c, not in a header
 
 #define DISTMAP 2 // r_main.c: light distance step for the wall light table
 
-// Decision B5: 1 m = 32 map units (the player is 56 units, 1.75 m, tall).
-#define UNITS_PER_METER 32.0
 // Width of a vanilla full-width view: the reference for light levels and the wall scale clamp.
 #define VANILLA_FOCAL 160
 // Fills the 3D view window of screens[0] before 2D drawing; pixels still holding it afterwards
@@ -179,9 +177,9 @@ static int arg_int(const char *name, int def)
 
 void D3_RenderPlayerView(player_t *player)
 {
-    float ipd_m, dist_m, fov_deg, aspect;
+    float ipd_m, dist_m, fov_deg, aspect, units_per_m;
     frame_is_stereo = false;
-    if (!I_StereoEyes(&ipd_m, &dist_m, &fov_deg, &aspect)) {
+    if (!I_StereoEyes(&ipd_m, &dist_m, &fov_deg, &aspect, &units_per_m)) {
         R_RenderPlayerView(player);
         return;
     }
@@ -198,12 +196,12 @@ void D3_RenderPlayerView(player_t *player)
     h &= ~1;
     int fov = (int)lroundf(fov_deg / 360.0f * FINEANGLES) & ~1;
 
-    double half_ipd = ipd_m * UNITS_PER_METER / 2;
+    double half_ipd = ipd_m * units_per_m / 2;
     int p = M_CheckParm("-eyesep"); // debug: exaggerate the separation (map units between the eyes)
     if (p && p < myargc - 1)
         half_ipd = atof(myargv[p + 1]) / 2;
     double focal = (double)focal_for(w, fov) / FRACUNIT;
-    fixed_t shift = (fixed_t)lround(focal * half_ipd / (dist_m * UNITS_PER_METER) * FRACUNIT);
+    fixed_t shift = (fixed_t)lround(focal * half_ipd / (dist_m * units_per_m) * FRACUNIT);
 
     swap_context(&vanilla_ctx, 1);
     if (w != built.w || h != built.h || fov != built.fov || shift != built.shift) {

@@ -98,5 +98,13 @@ square pixels. Lighting and proportions stay the same as in the original.
   4:3 monitor. Stretching only heights needs a separate vertical scale in walls, planes and sprites;
   first judge on the glasses whether it is needed (together with B5).
 - `make test` (including demo1 rendered in stereo) passes, also under ASan/UBSan.
+- 2026-12-14, first impression on the glasses: "very cool", but everything looks very close, rooms
+  look much smaller than in the original, and walking feels slow. Two likely causes: the 42.2° FOV
+  (the original shows 90° on a monitor, so everything is magnified about 2.4× and the peripheral
+  flow that signals speed is gone) and the world scale B5 (32 units per metre puts the eyes 2 units
+  apart; perceived size follows perceived distance from disparity). The world scale is now a
+  setting to experiment with: `xr_world_scale` (32), `-scale <units per m>`, and Ctrl+PgUp/PgDn
+  while playing (−/+ 2; PgUp makes the world look bigger). The message also shows the eye height
+  that scale implies (VIEWHEIGHT 41 units).
 - Still to do on the glasses: criteria 1, 2 and 4 (proportions, world-fixed rotation, 60 fps), and
   whether 960 or a higher `-eyewidth` looks better.
