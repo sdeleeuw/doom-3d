@@ -59,8 +59,10 @@ static float mouse_dx, mouse_dy;
 static const char *shot_path;
 static int shot_frame = 60, frame_count;
 static boolean have_frame;
-static const byte *eye_px[2]; // what the last frame showed per eye (screens[0] when mono)
-static boolean stereo_shot;   // headless -sbs: screenshots show both eyes side by side
+static boolean have_stereo;      // the last frame has a stereo 3D view (stereo_sw.c)
+static d3_stereo_frame_t stereo; // ... and this is it
+static boolean stereo_shot;      // headless -sbs: render in stereo; screenshots show both eyes
+static float eye_aspect = 16.0f / 9.0f;
 static boolean head_aim;
 static float fake_head_rate; // DOOM3D_FAKE_HEAD_YAW=<deg/s>: a head turning steadily (tests)
 
@@ -186,14 +188,18 @@ static void write_screenshot(void)
 {
     boolean ok;
     if (headless) {
-        int eyes = stereo_shot ? 2 : 1, w = SCREENWIDTH * eyes;
-        byte *rgb = malloc((size_t)w * SCREENHEIGHT * 3);
-        for (int e = 0; e < eyes; e++)
-            for (int y = 0; y < SCREENHEIGHT; y++)
-                for (int x = 0; x < SCREENWIDTH; x++)
-                    memcpy(rgb + ((size_t)y * w + e * SCREENWIDTH + x) * 3,
-                           palette_rgba + eye_px[e][y * SCREENWIDTH + x] * 4, 3);
-        ok = stbi_write_png(shot_path, w, SCREENHEIGHT, 3, rgb, w * 3);
+        // Stereo: the two 3D views side by side (without the 2D layer); otherwise the 2D screen.
+        int eyes = have_stereo ? 2 : 1;
+        int sw = have_stereo ? stereo.view_w : SCREENWIDTH, sh = have_stereo ? stereo.view_h : SCREENHEIGHT;
+        int w = sw * eyes;
+        byte *rgb = malloc((size_t)w * sh * 3);
+        for (int e = 0; e < eyes; e++) {
+            const byte *src = have_stereo ? stereo.view[e] : screens[0];
+            for (int y = 0; y < sh; y++)
+                for (int x = 0; x < sw; x++)
+                    memcpy(rgb + ((size_t)y * w + e * sw + x) * 3, palette_rgba + src[y * sw + x] * 4, 3);
+        }
+        ok = stbi_write_png(shot_path, w, sh, 3, rgb, w * 3);
         free(rgb);
     } else {
         ok = xr_write_screenshot(shot_path);
@@ -213,21 +219,38 @@ static void update_mouse_grab(void)
     }
 }
 
-static void present(void)
+// reuse: same frame as last time (I_Idle), only the head pose is new.
+static void present(boolean reuse)
 {
     XrFrame f;
     xr_begin_frame(&f);
     xr_mode = f.mode;
-    xr_present_indexed_eyes(&f, eye_px, SCREENWIDTH, SCREENHEIGHT, palette_rgba, palette_dirty, DISPLAY_ASPECT,
-                            head_aim && f.tracking);
+    eye_aspect = (float)(f.width / f.eyes) / (float)SDL_max(f.height, 1);
+    boolean follow_yaw = head_aim && f.tracking;
+    if (have_stereo) {
+        XrLayers l = {
+            .view = {stereo.view[0], stereo.view[1]},
+            .view_w = stereo.view_w,
+            .view_h = stereo.view_h,
+            .panel = stereo.overlay,
+            .panel_mask = stereo.mask,
+            .panel_w = SCREENWIDTH,
+            .panel_h = SCREENHEIGHT,
+            .panel_aspect = DISPLAY_ASPECT,
+            .reuse = reuse,
+        };
+        xr_present_layers(&f, &l, palette_rgba, palette_dirty, follow_yaw);
+    } else {
+        xr_present_indexed(&f, screens[0], SCREENWIDTH, SCREENHEIGHT, palette_rgba, palette_dirty, DISPLAY_ASPECT,
+                           follow_yaw);
+    }
     palette_dirty = false;
 }
 
 void I_FinishUpdate(void)
 {
     frame_count++;
-    if (!D3_StereoFrame(&eye_px[0], &eye_px[1]))
-        eye_px[0] = eye_px[1] = screens[0];
+    have_stereo = D3_StereoFrame(&stereo);
     if (headless) {
         if (shot_path && frame_count == shot_frame)
             write_screenshot();
@@ -236,7 +259,7 @@ void I_FinishUpdate(void)
 
     update_mouse_grab();
 
-    present();
+    present(false);
     have_frame = true;
     if (shot_path && frame_count == shot_frame)
         write_screenshot();
@@ -247,20 +270,22 @@ void I_Idle(void)
 {
     // Swapping waits for the next vblank, so this paces itself to the display.
     if (!headless && have_frame && xr_mode != XR_FLAT) {
-        present();
+        present(true);
         xr_end_frame();
         return;
     }
     SDL_DelayNS(SDL_NS_PER_MS);
 }
 
-boolean I_StereoEyes(float *ipd_m, float *dist_m)
+boolean I_StereoEyes(float *ipd_m, float *dist_m, float *fov_deg, float *aspect)
 {
     if (headless) {
         if (!stereo_shot)
             return false;
         *ipd_m = arg_float("-ipd", (float)xr_cfg_ipd_mm) / 1000.0f;
         *dist_m = arg_float("-dist", xr_cfg_screen_dist_cm / 100.0f);
+        *fov_deg = arg_float("-fov", xr_cfg_fov_tenths / 10.0f);
+        *aspect = 16.0f / 9.0f;
         return true;
     }
     if (xr_mode != XR_SBS)
@@ -268,6 +293,8 @@ boolean I_StereoEyes(float *ipd_m, float *dist_m)
     XrConfig c = xr_current_config();
     *ipd_m = c.ipd_m;
     *dist_m = c.screen_dist_m;
+    *fov_deg = c.fov_deg;
+    *aspect = eye_aspect;
     return true;
 }
 

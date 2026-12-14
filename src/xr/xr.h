@@ -88,6 +88,24 @@ bool xr_write_screenshot(const char *path);
 void xr_present_indexed(const XrFrame *f, const unsigned char *pixels, int w, int h,
                         const unsigned char *palette_rgba, bool palette_changed, float aspect,
                         bool follow_yaw);
+/* Layers for xr_present_layers. */
+typedef struct {
+    const unsigned char *view[2]; /* per eye (left, right), rendered for exactly that eye's frustum
+                                   * (horizontal FOV fov_deg, the eye's aspect ratio, convergence at the
+                                   * screen distance); NULL = none */
+    int view_w, view_h;
+    const unsigned char *panel;      /* 2D virtual screen on top, as in xr_present_indexed; NULL = none */
+    const unsigned char *panel_mask; /* per panel pixel, 0 = transparent; NULL = opaque */
+    int panel_w, panel_h;
+    float panel_aspect;
+    bool reuse; /* the images are the ones of the previous call: skip uploading them */
+} XrLayers;
+
+/* Draws a full-view stereo image per eye with a 2D panel on top. With follow_yaw both turn with the
+ * head's yaw. In FLAT only the panel is drawn. */
+void xr_present_layers(const XrFrame *f, const XrLayers *l, const unsigned char *palette_rgba,
+                       bool palette_changed, bool follow_yaw);
+
 /* Same with a separate image per eye (pixels[0] left, pixels[1] right); FLAT shows the left one. */
 void xr_present_indexed_eyes(const XrFrame *f, const unsigned char *const pixels[2], int w, int h,
                              const unsigned char *palette_rgba, bool palette_changed, float aspect,

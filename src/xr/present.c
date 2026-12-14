@@ -1,5 +1,8 @@
-/* xr_present_indexed: an 8-bit indexed frame plus palette, drawn letterboxed (FLAT) or as a
- * world-fixed virtual screen in the plane of zero disparity (SBS/MONO). */
+/* Drawing 8-bit indexed images (plus a 256-colour palette) for all eyes:
+ * - xr_present_indexed[_eyes]: one image, letterboxed (FLAT) or as a virtual screen in the plane of
+ *   zero disparity (SBS/MONO);
+ * - xr_present_layers: a full-view image per eye (already rendered in stereo for this eye's
+ *   frustum) with an optional masked 2D panel on top. */
 #include <string.h>
 
 #include "gl_util.h"
@@ -8,9 +11,11 @@
 /* Fraction of the per-eye view (height, or width if narrower) the virtual screen fills. */
 #define SCREEN_FILL 0.9f
 
-static GLuint program, vao, index_tex[2], palette_tex;
-static GLint u_mvp;
-static int tex_w[2], tex_h[2];
+enum { TEX_EYE0, TEX_EYE1, TEX_PANEL, TEX_MASK, TEX_PALETTE, NUM_TEX };
+
+static GLuint program, vao, tex[NUM_TEX];
+static GLint u_mvp, u_use_mask;
+static int tex_w[NUM_TEX], tex_h[NUM_TEX];
 
 static const char *vertex_src =
     "#version 300 es\n"
@@ -26,12 +31,15 @@ static const char *fragment_src =
     "#version 300 es\n"
     "precision mediump float;\n"
     "uniform highp usampler2D screen;\n"
+    "uniform highp usampler2D mask;\n"
     "uniform sampler2D palette;\n"
+    "uniform bool use_mask;\n"
     "in vec2 uv;\n"
     "out vec4 color;\n"
     "void main() {\n"
     "    ivec2 size = textureSize(screen, 0);\n"
     "    ivec2 texel = clamp(ivec2(uv * vec2(size)), ivec2(0), size - 1);\n"
+    "    if (use_mask && texelFetch(mask, texel, 0).r == 0u) discard;\n"
     "    uint index = texelFetch(screen, texel, 0).r;\n"
     "    color = texelFetch(palette, ivec2(int(index), 0), 0);\n"
     "}\n";
@@ -42,27 +50,27 @@ static void init(void)
     glUseProgram(program);
     glUniform1i(glGetUniformLocation(program, "screen"), 0);
     glUniform1i(glGetUniformLocation(program, "palette"), 1);
+    glUniform1i(glGetUniformLocation(program, "mask"), 2);
     u_mvp = glGetUniformLocation(program, "mvp");
+    u_use_mask = glGetUniformLocation(program, "use_mask");
     glGenVertexArrays(1, &vao);
 
-    GLuint tex[3];
-    glGenTextures(3, tex);
-    index_tex[0] = tex[0];
-    index_tex[1] = tex[1];
-    palette_tex = tex[2];
-    for (int i = 0; i < 3; i++) {
+    glGenTextures(NUM_TEX, tex);
+    for (int i = 0; i < NUM_TEX; i++) {
         glBindTexture(GL_TEXTURE_2D, tex[i]);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     }
+    glBindTexture(GL_TEXTURE_2D, tex[TEX_PALETTE]);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 256, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
 }
 
+/* Uploads w*h bytes into an R8UI texture, bound on the active texture unit. */
 static void upload(int t, const unsigned char *pixels, int w, int h)
 {
-    glBindTexture(GL_TEXTURE_2D, index_tex[t]);
+    glBindTexture(GL_TEXTURE_2D, tex[t]);
     if (w != tex_w[t] || h != tex_h[t]) {
         glTexImage2D(GL_TEXTURE_2D, 0, GL_R8UI, w, h, 0, GL_RED_INTEGER, GL_UNSIGNED_BYTE, pixels);
         tex_w[t] = w;
@@ -70,6 +78,70 @@ static void upload(int t, const unsigned char *pixels, int w, int h)
     } else {
         glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RED_INTEGER, GL_UNSIGNED_BYTE, pixels);
     }
+}
+
+/* Common start of a frame: palette, clear, program. Leaves texture unit 0 active. */
+static void begin(const XrFrame *f, const unsigned char *palette_rgba, bool palette_changed)
+{
+    if (!program) {
+        init();
+        palette_changed = true;
+    }
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, tex[TEX_PALETTE]);
+    if (palette_changed)
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 256, 1, GL_RGBA, GL_UNSIGNED_BYTE, palette_rgba);
+    glActiveTexture(GL_TEXTURE0);
+
+    glDisable(GL_DEPTH_TEST);
+    glViewport(0, 0, f->width, f->height);
+    glClearColor(0, 0, 0, 1);
+    glClear(GL_COLOR_BUFFER_BIT);
+    glUseProgram(program);
+    glBindVertexArray(vao);
+    glUniform1i(u_use_mask, 0);
+}
+
+/* A quad of half_w x half_h at the screen distance straight ahead (turned with the head's yaw if
+ * follow_yaw), textured with texture t, or t + eye index when per_eye. */
+static void draw_quad_all_eyes(const XrFrame *f, float half_w, float half_h, bool follow_yaw, int t, bool per_eye)
+{
+    mat4 model = mat4_identity();
+    model.m[0] = half_w;
+    model.m[5] = half_h;
+    model.m[14] = -f->screen_dist;
+    if (follow_yaw)
+        model = mat4_mul(mat4_rot_y(f->yaw), model);
+    for (int i = 0; i < f->eyes; i++) {
+        const XrEye *e = &f->eye[i];
+        mat4 mvp = mat4_mul(e->proj, mat4_mul(e->view, model));
+        glUniformMatrix4fv(u_mvp, 1, GL_FALSE, mvp.m);
+        glBindTexture(GL_TEXTURE_2D, tex[per_eye ? t + e->index : t]);
+        glViewport(e->viewport[0], e->viewport[1], e->viewport[2], e->viewport[3]);
+        glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    }
+}
+
+/* The virtual screen: SCREEN_FILL of the view, at `aspect`. */
+static void panel_size(const XrFrame *f, float aspect, float *half_w, float *half_h)
+{
+    *half_h = SCREEN_FILL * SDL_min(f->screen_half_h, f->screen_half_w / aspect);
+    *half_w = *half_h * aspect;
+}
+
+/* Draws the bound texture letterboxed to `aspect` in the whole window. */
+static void draw_letterboxed(const XrFrame *f, float aspect)
+{
+    int vw = f->width, vh = (int)(f->width / aspect);
+    if (vh > f->height) {
+        vh = f->height;
+        vw = (int)(f->height * aspect);
+    }
+    mat4 id = mat4_identity();
+    glUniformMatrix4fv(u_mvp, 1, GL_FALSE, id.m);
+    glViewport((f->width - vw) / 2, (f->height - vh) / 2, vw, vh);
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 }
 
 void xr_present_indexed(const XrFrame *f, const unsigned char *pixels, int w, int h,
@@ -84,61 +156,60 @@ void xr_present_indexed_eyes(const XrFrame *f, const unsigned char *const pixels
                              const unsigned char *palette_rgba, bool palette_changed, float aspect,
                              bool follow_yaw)
 {
-    if (!program) {
-        init();
-        palette_changed = true;
-    }
-    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-
-    /* Texture 1 only when the eyes differ; otherwise both eyes use texture 0. */
+    begin(f, palette_rgba, palette_changed);
+    /* Texture EYE1 only when the eyes differ; otherwise both eyes use EYE0. */
     bool stereo = f->mode != XR_FLAT && pixels[1] != pixels[0];
-    glActiveTexture(GL_TEXTURE0);
-    upload(0, pixels[0], w, h);
+    upload(TEX_EYE0, pixels[0], w, h);
     if (stereo)
-        upload(1, pixels[1], w, h);
-    glActiveTexture(GL_TEXTURE1);
-    glBindTexture(GL_TEXTURE_2D, palette_tex);
-    if (palette_changed)
-        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 256, 1, GL_RGBA, GL_UNSIGNED_BYTE, palette_rgba);
-
-    glDisable(GL_DEPTH_TEST);
-    glViewport(0, 0, f->width, f->height);
-    glClearColor(0, 0, 0, 1);
-    glClear(GL_COLOR_BUFFER_BIT);
-    glUseProgram(program);
-    glBindVertexArray(vao);
+        upload(TEX_EYE1, pixels[1], w, h);
 
     if (f->mode == XR_FLAT) {
-        /* Letterbox to `aspect` so the picture keeps its proportions. */
-        int vw = f->width, vh = (int)(f->width / aspect);
-        if (vh > f->height) {
-            vh = f->height;
-            vw = (int)(f->height * aspect);
-        }
-        mat4 id = mat4_identity();
-        glUniformMatrix4fv(u_mvp, 1, GL_FALSE, id.m);
-        glViewport((f->width - vw) / 2, (f->height - vh) / 2, vw, vh);
-        glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+        glBindTexture(GL_TEXTURE_2D, tex[TEX_EYE0]);
+        draw_letterboxed(f, aspect);
         return;
     }
+    float half_w, half_h;
+    panel_size(f, aspect, &half_w, &half_h);
+    draw_quad_all_eyes(f, half_w, half_h, follow_yaw, TEX_EYE0, stereo);
+}
 
-    /* A quad at the screen distance, straight ahead of the recentered head; both eyes see it at
-     * zero disparity, so it looks like a flat screen hanging in space. */
-    float half_h = SCREEN_FILL * SDL_min(f->screen_half_h, f->screen_half_w / aspect);
-    float half_w = half_h * aspect;
-    mat4 model = mat4_identity();
-    model.m[0] = half_w;
-    model.m[5] = half_h;
-    model.m[14] = -f->screen_dist;
-    if (follow_yaw)
-        model = mat4_mul(mat4_rot_y(f->yaw), model);
-    for (int i = 0; i < f->eyes; i++) {
-        const XrEye *e = &f->eye[i];
-        mat4 mvp = mat4_mul(e->proj, mat4_mul(e->view, model));
-        glUniformMatrix4fv(u_mvp, 1, GL_FALSE, mvp.m);
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, index_tex[stereo ? e->index : 0]);
-        glViewport(e->viewport[0], e->viewport[1], e->viewport[2], e->viewport[3]);
-        glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+void xr_present_layers(const XrFrame *f, const XrLayers *l, const unsigned char *palette_rgba,
+                       bool palette_changed, bool follow_yaw)
+{
+    begin(f, palette_rgba, palette_changed);
+    if (l->panel && !l->reuse) {
+        if (l->panel_mask) {
+            glActiveTexture(GL_TEXTURE2);
+            upload(TEX_MASK, l->panel_mask, l->panel_w, l->panel_h);
+            glActiveTexture(GL_TEXTURE0);
+        }
+        upload(TEX_PANEL, l->panel, l->panel_w, l->panel_h);
+    }
+    if (f->mode == XR_FLAT) { /* no stereo view here: just the panel */
+        if (l->panel) {
+            glBindTexture(GL_TEXTURE_2D, tex[TEX_PANEL]);
+            draw_letterboxed(f, l->panel_aspect);
+        }
+        return;
+    }
+    if (l->view[0]) {
+        if (!l->reuse) {
+            upload(TEX_EYE0, l->view[0], l->view_w, l->view_h);
+            upload(TEX_EYE1, l->view[1], l->view_w, l->view_h);
+        }
+        /* Exactly the eye's frustum at the screen distance, so each pixel lies along the ray it was
+         * rendered for. */
+        draw_quad_all_eyes(f, f->screen_half_w, f->screen_half_h, follow_yaw, TEX_EYE0, true);
+    }
+    if (l->panel) {
+        float half_w, half_h;
+        panel_size(f, l->panel_aspect, &half_w, &half_h);
+        glUniform1i(u_use_mask, l->panel_mask != NULL);
+        if (l->panel_mask) {
+            glActiveTexture(GL_TEXTURE2);
+            glBindTexture(GL_TEXTURE_2D, tex[TEX_MASK]);
+            glActiveTexture(GL_TEXTURE0);
+        }
+        draw_quad_all_eyes(f, half_w, half_h, follow_yaw, TEX_PANEL, false);
     }
 }

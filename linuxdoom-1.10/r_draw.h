@@ -107,6 +107,13 @@ void R_DrawViewBorder (void);
 
 
 
+// DOOM 3D: the buffer the 3D view draws into (task 03.2): row pointers, column offsets, row stride
+// and row count. Vanilla points them at screens[0].
+extern byte*		ylookup[MAXHEIGHT];
+extern int		columnofs[MAXWIDTH];
+extern int		r_pitch;
+extern int		r_rows;
+
 #endif
 //-----------------------------------------------------------------------------
 //

@@ -69,7 +69,9 @@ Planned, introduced by the tasks in epic 01 and later:
 - Check the picture without looking at the screen: `DOOM3D_SCREENSHOT=out.png
   DOOM3D_SCREENSHOT_FRAME=400 ./build/doom3d -iwad wads/doom1.wad -headless`, then view the PNG
 - Check stereo without the glasses: add `-sbs` to a `-headless` screenshot run; the PNG then shows
-  both eyes side by side. `-eyesep <units>` exaggerates the eye separation (default 2 units = 63 mm)
+  both eyes' 3D views side by side (960×540 each, 42.2°, without the 2D layer). `-eyewidth <px>`
+  sets the eye resolution, `-fov <deg>` the field of view, `-eyesep <units>` exaggerates the eye
+  separation (default 2 units = 63 mm)
 - Play a demo as fast as possible: `-timedemo demo1` (ends with "timed N gametics", via I_Error)
 - Use a throwaway config in tests so the user's `~/.doomrc` stays untouched: `-config /tmp/x.cfg`
 - Run on the glasses: `./build/doom3d -iwad wads/doom1.wad -xr` (SBS when the glasses are in 3D

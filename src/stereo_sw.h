@@ -1,21 +1,30 @@
 #ifndef D3_STEREO_SW_H
 #define D3_STEREO_SW_H
 
-// Stereo with the original software renderer (task 03.1): the 3D view is rendered once per eye,
-// from two viewpoints an IPD apart, with the projection centres shifted so that objects at the
-// virtual screen distance have zero disparity. 2D (status bar, HUD, menu) is the same for both eyes.
+// Stereo with the original software renderer (tasks 03.1 and 03.2): on the glasses the 3D view is
+// rendered once per eye, at a higher resolution and with the glasses' field of view, from two
+// viewpoints an IPD apart, with the projection centres shifted so that objects at the virtual screen
+// distance have zero disparity. 2D (status bar, HUD, menu) is drawn as usual into screens[0] and
+// shown on top as a separate layer.
 
 #include "d_player.h"
 #include "doomtype.h"
 
-// Replaces R_RenderPlayerView in D_Display. Mono unless I_StereoEyes says otherwise.
+// Replaces R_RenderPlayerView in D_Display. Vanilla unless I_StereoEyes says otherwise.
 void D3_RenderPlayerView(player_t *player);
 
-// The wipe draws straight into screens[0]; its frames are shown mono.
+// The wipe draws straight into screens[0]; its frames are shown without a 3D layer.
 void D3_StereoCancel(void);
 
-// For I_FinishUpdate: if the frame just drawn is stereo, compose both eye frames (SCREENWIDTH x
-// SCREENHEIGHT, palette indices) and return true. The buffers stay valid until the next call.
-boolean D3_StereoFrame(const byte **left, const byte **right);
+typedef struct {
+    const byte *view[2];   // 3D view per eye (left, right), view_w x view_h palette indices
+    int view_w, view_h;
+    const byte *overlay;   // the 2D screen, SCREENWIDTH x SCREENHEIGHT
+    const byte *mask;      // per overlay pixel: 1 = drawn by 2D code, 0 = let the 3D view through
+} d3_stereo_frame_t;
+
+// For I_FinishUpdate: if the frame just drawn has a stereo 3D view, fill *f and return true. The
+// buffers stay valid until the next call.
+boolean D3_StereoFrame(d3_stereo_frame_t *f);
 
 #endif

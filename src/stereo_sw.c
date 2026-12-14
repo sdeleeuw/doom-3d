@@ -1,4 +1,4 @@
-// Stereo with the original software renderer (task 03.1); see stereo_sw.h.
+// Stereo with the original software renderer (tasks 03.1 and 03.2); see stereo_sw.h.
 //
 // Geometry (parallel cameras with a shifted projection centre, the software version of the
 // off-axis frustum in src/xr): the eyes sit e = ipd/2 to the left and right of the player's view
@@ -6,6 +6,12 @@
 // of that eye's centre. Moving the left eye's centre left by shift = focal * e / screen_dist (and
 // the right eye's centre right) gives zero disparity at the screen distance, uncrossed disparity
 // (behind the screen) further away and crossed disparity (in front) closer by.
+//
+// Resolution and field of view: each eye renders into its own buffer at view_w x view_h with square
+// pixels and the horizontal FOV of the glasses, so the picture can fill the eye's whole view (the
+// glasses show it at exactly that FOV). All renderer globals that depend on the view are swapped
+// as a set ("view context"): the 2D code (status bar, HUD, border, menu) keeps seeing the vanilla
+// 320x200 values.
 
 #include <math.h>
 #include <stdlib.h>
@@ -16,122 +22,213 @@
 #include "m_argv.h"
 #include "platform/platform.h"
 #include "r_local.h"
+#include "st_stuff.h"
 #include "stereo_sw.h"
 #include "v_video.h"
 
 void R_InitTextureMapping(void); // r_main.c, not in a header
 
+extern int viewwindowx, viewwindowy, scaledviewwidth;
+extern void (*transcolfunc)(void); // r_main.c, not in a header
+
+#define DISTMAP 2 // r_main.c: light distance step for the wall light table
+
 // Decision B5: 1 m = 32 map units (the player is 56 units, 1.75 m, tall).
 #define UNITS_PER_METER 32.0
+// Width of a vanilla full-width view: the reference for light levels and the wall scale clamp.
+#define VANILLA_FOCAL 160
+// Fills the 3D view window of screens[0] before 2D drawing; pixels still holding it afterwards
+// let the 3D layer through. Index 247 is the colour editors use for "transparent" and rare in art.
+#define KEY 247
 
-// The projection tables that depend on the projection centre.
+// Every renderer global that depends on the view size, field of view or projection centre.
 typedef struct {
-    int centerx;
-    fixed_t centerxfrac;
+    int viewwidth, viewheight, scaledviewwidth, viewwindowx, viewwindowy, detailshift;
+    int centerx, centery;
+    fixed_t centerxfrac, centeryfrac, projection;
+    void (*colfunc)(void), (*basecolfunc)(void), (*fuzzcolfunc)(void), (*transcolfunc)(void);
+    void (*spanfunc)(void);
+    int r_pitch, r_rows, r_fieldofview;
+    fixed_t r_lightscale, r_maxscale, pspritescale, pspriteiscale;
     angle_t clipangle;
+    byte *ylookup[MAXHEIGHT];
+    int columnofs[MAXWIDTH];
     int viewangletox[FINEANGLES / 2];
-    angle_t xtoviewangle[SCREENWIDTH + 1];
-    fixed_t distscale[SCREENWIDTH];
-} projection_t;
+    angle_t xtoviewangle[MAXWIDTH + 1];
+    fixed_t distscale[MAXWIDTH];
+    fixed_t yslope[MAXHEIGHT];
+    short screenheightarray[MAXWIDTH];
+    lighttable_t *scalelight[LIGHTLEVELS][MAXLIGHTSCALE];
+} view_context_t;
 
-enum { CENTER, LEFT, RIGHT };
-static projection_t proj[3];
-static int built_viewwidth = -1, built_viewheight, built_detail;
-static fixed_t built_shift;
+#define SWAP_SCALAR(dir, field) (dir ? (c->field = field) : (field = c->field))
+#define SWAP_ARRAY(dir, field) (dir ? memcpy(c->field, field, sizeof c->field) : memcpy(field, c->field, sizeof c->field))
 
-static byte view[2][SCREENWIDTH * SCREENHEIGHT]; // per eye, 3D view only (full-frame layout)
-static byte eye_frame[2][SCREENWIDTH * SCREENHEIGHT];
+// dir 1: globals -> context, dir 0: context -> globals.
+static void swap_context(view_context_t *c, int dir)
+{
+    SWAP_SCALAR(dir, viewwidth);
+    SWAP_SCALAR(dir, viewheight);
+    SWAP_SCALAR(dir, scaledviewwidth);
+    SWAP_SCALAR(dir, viewwindowx);
+    SWAP_SCALAR(dir, viewwindowy);
+    SWAP_SCALAR(dir, detailshift);
+    SWAP_SCALAR(dir, centerx);
+    SWAP_SCALAR(dir, centery);
+    SWAP_SCALAR(dir, centerxfrac);
+    SWAP_SCALAR(dir, centeryfrac);
+    SWAP_SCALAR(dir, projection);
+    SWAP_SCALAR(dir, colfunc);
+    SWAP_SCALAR(dir, basecolfunc);
+    SWAP_SCALAR(dir, fuzzcolfunc);
+    SWAP_SCALAR(dir, transcolfunc);
+    SWAP_SCALAR(dir, spanfunc);
+    SWAP_SCALAR(dir, r_pitch);
+    SWAP_SCALAR(dir, r_rows);
+    SWAP_SCALAR(dir, r_fieldofview);
+    SWAP_SCALAR(dir, r_lightscale);
+    SWAP_SCALAR(dir, r_maxscale);
+    SWAP_SCALAR(dir, pspritescale);
+    SWAP_SCALAR(dir, pspriteiscale);
+    SWAP_SCALAR(dir, clipangle);
+    SWAP_ARRAY(dir, ylookup);
+    SWAP_ARRAY(dir, columnofs);
+    SWAP_ARRAY(dir, viewangletox);
+    SWAP_ARRAY(dir, xtoviewangle);
+    SWAP_ARRAY(dir, distscale);
+    SWAP_ARRAY(dir, yslope);
+    SWAP_ARRAY(dir, screenheightarray);
+    SWAP_ARRAY(dir, scalelight);
+}
+
+static view_context_t vanilla_ctx, eye_ctx[2];
+static byte eye_buf[2][MAXWIDTH * MAXHEIGHT];
+static struct {
+    int w, h, fov;
+    fixed_t shift;
+} built = {-1, -1, -1, -1};
+
+static byte overlay[SCREENWIDTH * SCREENHEIGHT], mask[SCREENWIDTH * SCREENHEIGHT];
 static boolean frame_is_stereo;
+static int frame_w, frame_h;
 
-static void save_projection(projection_t *p)
+static fixed_t focal_for(int w, int fov)
 {
-    p->centerx = centerx;
-    p->centerxfrac = centerxfrac;
-    p->clipangle = clipangle;
-    memcpy(p->viewangletox, viewangletox, sizeof p->viewangletox);
-    memcpy(p->xtoviewangle, xtoviewangle, sizeof p->xtoviewangle);
-    memcpy(p->distscale, distscale, sizeof p->distscale);
+    return FixedDiv((w / 2) << FRACBITS, finetangent[FINEANGLES / 4 + fov / 2]);
 }
 
-static void load_projection(const projection_t *p)
+// R_ExecuteSetViewSize for one eye: own buffer, square pixels, field of view `fov` (fine angles)
+// and the projection centre moved `shift` (fixed-point pixels) to the right.
+static void setup_eye(byte *buf, int w, int h, int fov, fixed_t shift)
 {
-    centerx = p->centerx;
-    centerxfrac = p->centerxfrac;
-    clipangle = p->clipangle;
-    memcpy(viewangletox, p->viewangletox, sizeof viewangletox);
-    memcpy(xtoviewangle, p->xtoviewangle, sizeof xtoviewangle);
-    memcpy(distscale, p->distscale, sizeof distscale);
-}
+    scaledviewwidth = viewwidth = w;
+    viewheight = h;
+    viewwindowx = viewwindowy = 0;
+    detailshift = 0;
+    r_pitch = w;
+    r_rows = h;
+    for (int y = 0; y < h; y++)
+        ylookup[y] = buf + y * w;
+    for (int x = 0; x < w; x++)
+        columnofs[x] = x;
+    colfunc = basecolfunc = R_DrawColumn;
+    fuzzcolfunc = R_DrawFuzzColumn;
+    transcolfunc = R_DrawTranslatedColumn;
+    spanfunc = R_DrawSpan;
 
-static void build_eye(projection_t *p, fixed_t centre)
-{
-    centerxfrac = centre;
-    centerx = centre >> FRACBITS;
-    R_InitTextureMapping(); // ~1M steps: only when the view size or the shift changes
-    for (int i = 0; i < viewwidth; i++)
-        distscale[i] = FixedDiv(FRACUNIT, abs(finecosine[xtoviewangle[i] >> ANGLETOFINESHIFT]));
-    save_projection(p);
-}
+    r_fieldofview = fov;
+    projection = focal_for(w, fov);
+    centerxfrac = ((w / 2) << FRACBITS) + shift;
+    centerx = centerxfrac >> FRACBITS;
+    centery = h / 2;
+    centeryfrac = centery << FRACBITS;
+    R_InitTextureMapping();
 
-// Rebuilds the eye tables after a view size change (R_ExecuteSetViewSize leaves the centre
-// tables in the globals) or an IPD/distance change.
-static void update_projections(fixed_t shift)
-{
-    if (viewwidth != built_viewwidth || viewheight != built_viewheight || detailshift != built_detail) {
-        save_projection(&proj[CENTER]);
-        built_viewwidth = viewwidth;
-        built_viewheight = viewheight;
-        built_detail = detailshift;
-        built_shift = -1;
+    pspritescale = FRACUNIT * w / SCREENWIDTH;
+    pspriteiscale = FRACUNIT * SCREENWIDTH / w;
+    for (int x = 0; x < w; x++) {
+        screenheightarray[x] = h;
+        distscale[x] = FixedDiv(FRACUNIT, abs(finecosine[xtoviewangle[x] >> ANGLETOFINESHIFT]));
     }
-    if (shift == built_shift)
-        return;
-    build_eye(&proj[LEFT], proj[CENTER].centerxfrac - shift);
-    build_eye(&proj[RIGHT], proj[CENTER].centerxfrac + shift);
-    load_projection(&proj[CENTER]);
-    built_shift = shift;
+    // Square pixels: the vertical focal length equals the horizontal one.
+    for (int y = 0; y < h; y++)
+        yslope[y] = FixedDiv(projection, abs(((y - h / 2) << FRACBITS) + FRACUNIT / 2));
+
+    // Light and the wall scale clamp as in a vanilla full-width view at the same distance: the
+    // scale here is projection / VANILLA_FOCAL times larger.
+    r_lightscale = FixedDiv(VANILLA_FOCAL << FRACBITS, projection);
+    r_maxscale = FixedMul(64 * FRACUNIT, FixedDiv(projection, VANILLA_FOCAL << FRACBITS));
+    for (int i = 0; i < LIGHTLEVELS; i++) {
+        int startmap = ((LIGHTLEVELS - 1 - i) * 2) * NUMCOLORMAPS / LIGHTLEVELS;
+        for (int j = 0; j < MAXLIGHTSCALE; j++) {
+            int level = startmap - j / DISTMAP;
+            if (level < 0)
+                level = 0;
+            if (level >= NUMCOLORMAPS)
+                level = NUMCOLORMAPS - 1;
+            scalelight[i][j] = colormaps + level * 256;
+        }
+    }
 }
 
-static void copy_view(byte *dst)
+static int arg_int(const char *name, int def)
 {
-    for (int y = 0; y < viewheight; y++) {
-        int ofs = (viewwindowy + y) * SCREENWIDTH + viewwindowx;
-        memcpy(dst + ofs, screens[0] + ofs, scaledviewwidth);
-    }
+    int p = M_CheckParm((char *)name);
+    return (p && p < myargc - 1) ? atoi(myargv[p + 1]) : def;
 }
 
 void D3_RenderPlayerView(player_t *player)
 {
-    float ipd_m, dist_m;
+    float ipd_m, dist_m, fov_deg, aspect;
     frame_is_stereo = false;
-    if (!I_StereoEyes(&ipd_m, &dist_m)) {
+    if (!I_StereoEyes(&ipd_m, &dist_m, &fov_deg, &aspect)) {
         R_RenderPlayerView(player);
         return;
     }
+
+    // Eye resolution: -eyewidth (default 960) at the eye's aspect ratio, within MAXWIDTH x MAXHEIGHT.
+    int w = arg_int("-eyewidth", 960);
+    w = w < 64 ? 64 : w > MAXWIDTH ? MAXWIDTH : w;
+    int h = (int)lroundf(w / aspect);
+    if (h > MAXHEIGHT) {
+        h = MAXHEIGHT;
+        w = (int)lroundf(h * aspect);
+    }
+    w &= ~1;
+    h &= ~1;
+    int fov = (int)lroundf(fov_deg / 360.0f * FINEANGLES) & ~1;
 
     double half_ipd = ipd_m * UNITS_PER_METER / 2;
     int p = M_CheckParm("-eyesep"); // debug: exaggerate the separation (map units between the eyes)
     if (p && p < myargc - 1)
         half_ipd = atof(myargv[p + 1]) / 2;
-    double screen_units = dist_m * UNITS_PER_METER;
-    double focal = (double)projection / FRACUNIT; // pixels
-    fixed_t shift = (fixed_t)lround(focal * half_ipd / screen_units * FRACUNIT);
-    update_projections(shift);
+    double focal = (double)focal_for(w, fov) / FRACUNIT;
+    fixed_t shift = (fixed_t)lround(focal * half_ipd / (dist_m * UNITS_PER_METER) * FRACUNIT);
 
-    // Right eye first, so the left eye's render stays in screens[0] for the 2D drawing on top.
-    load_projection(&proj[RIGHT]);
-    r_eyeoffset = (fixed_t)lround(half_ipd * FRACUNIT);
-    R_RenderPlayerView(player);
-    copy_view(view[1]);
-
-    load_projection(&proj[LEFT]);
-    r_eyeoffset = -(fixed_t)lround(half_ipd * FRACUNIT);
-    R_RenderPlayerView(player);
-    copy_view(view[0]);
-
-    load_projection(&proj[CENTER]);
+    swap_context(&vanilla_ctx, 1);
+    if (w != built.w || h != built.h || fov != built.fov || shift != built.shift) {
+        for (int e = 0; e < 2; e++) {
+            setup_eye(eye_buf[e], w, h, fov, e ? shift : -shift);
+            swap_context(&eye_ctx[e], 1);
+        }
+        built.w = w;
+        built.h = h;
+        built.fov = fov;
+        built.shift = shift;
+    }
+    for (int e = 0; e < 2; e++) {
+        swap_context(&eye_ctx[e], 0);
+        r_eyeoffset = (fixed_t)lround((e ? half_ipd : -half_ipd) * FRACUNIT);
+        R_RenderPlayerView(player);
+    }
     r_eyeoffset = 0;
+    swap_context(&vanilla_ctx, 0);
+
+    for (int y = 0; y < viewheight; y++)
+        memset(screens[0] + (viewwindowy + y) * SCREENWIDTH + viewwindowx, KEY, scaledviewwidth);
     frame_is_stereo = true;
+    frame_w = w;
+    frame_h = h;
 }
 
 void D3_StereoCancel(void)
@@ -139,23 +236,33 @@ void D3_StereoCancel(void)
     frame_is_stereo = false;
 }
 
-boolean D3_StereoFrame(const byte **left, const byte **right)
+boolean D3_StereoFrame(d3_stereo_frame_t *f)
 {
     if (!frame_is_stereo)
         return false;
     frame_is_stereo = false;
 
-    // The left eye is screens[0] as drawn. For the right eye, every view pixel that 2D drawing
-    // (HUD messages, menu) did not change is replaced by the right eye's render.
-    memcpy(eye_frame[0], screens[0], sizeof eye_frame[0]);
-    memcpy(eye_frame[1], screens[0], sizeof eye_frame[1]);
-    for (int y = 0; y < viewheight; y++) {
-        int ofs = (viewwindowy + y) * SCREENWIDTH + viewwindowx;
-        for (int x = 0; x < scaledviewwidth; x++)
-            if (screens[0][ofs + x] == view[0][ofs + x])
-                eye_frame[1][ofs + x] = view[1][ofs + x];
+    // What 2D drawing left alone lets the 3D view through: the key in the view window, and the
+    // border around a reduced view where it still equals the back screen (screens[1]).
+    memcpy(overlay, screens[0], sizeof overlay);
+    int border_rows = scaledviewwidth != SCREENWIDTH ? SCREENHEIGHT - ST_HEIGHT : 0;
+    for (int y = 0; y < SCREENHEIGHT; y++) {
+        boolean in_rows = y >= viewwindowy && y < viewwindowy + viewheight;
+        for (int x = 0; x < SCREENWIDTH; x++) {
+            int i = y * SCREENWIDTH + x;
+            if (in_rows && x >= viewwindowx && x < viewwindowx + scaledviewwidth)
+                mask[i] = screens[0][i] != KEY;
+            else if (y < border_rows)
+                mask[i] = screens[0][i] != screens[1][i];
+            else
+                mask[i] = 1;
+        }
     }
-    *left = eye_frame[0];
-    *right = eye_frame[1];
+    f->view[0] = eye_buf[0];
+    f->view[1] = eye_buf[1];
+    f->view_w = frame_w;
+    f->view_h = frame_h;
+    f->overlay = overlay;
+    f->mask = mask;
     return true;
 }

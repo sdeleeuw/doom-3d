@@ -1,6 +1,6 @@
 # 03.2 — Higher resolution and correct FOV
 
-**Status:** open · **Size:** L · **Depends on:** 03.1
+**Status:** in progress · **Size:** L · **Depends on:** 03.1
 
 ## Goal
 Each eye is rendered at a resolution and field of view that fit the glasses: 16:9, 42.2° horizontal,
@@ -52,7 +52,7 @@ square pixels. Lighting and proportions stay the same as in the original.
       above.
 - [ ] Head-tracked rotation feels "fixed in the world": turning 30° moves the scene 30°, without the
       scene sliding.
-- [ ] Light falloff with distance matches vanilla (compare screenshots in flat mode at 90° with the
+- [x] Light falloff with distance matches vanilla (compare screenshots in flat mode at 90° with the
       original 320×200).
 - [ ] Two eyes at 960×540 sustain 60 fps on the Iris Xe (measure and record the numbers here).
 
@@ -62,3 +62,41 @@ square pixels. Lighting and proportions stay the same as in the original.
   1920 px wide that clamp may hit sooner. Check for wall "spikes" close to walls.
 - Visplane overflow (`MAXVISPLANES` 128, `MAXOPENINGS`): raise the limits; higher resolutions need
   more openings.
+
+## Progress
+- **Approach as implemented.** Only the stereo path (SBS, and `-headless -sbs`) renders at high
+  resolution; flat and mono keep the vanilla 320×200 path, byte-identical to before (checked with
+  screenshots at three view sizes, normal and low detail). The 3D view of each eye renders into its
+  own buffer (`eye_buf` in `src/stereo_sw.c`).
+- **View contexts instead of replacing every constant.** All renderer globals that depend on the
+  view (sizes, centres, `projection`, column/span functions, `ylookup`/`columnofs`, `viewangletox`,
+  `xtoviewangle`, `distscale`, `yslope`, `scalelight`, psprite scale, ...) are saved and loaded as one
+  set. Each eye has a context built once, like `R_ExecuteSetViewSize` but with its own buffer, square
+  pixels and the glasses' FOV; the vanilla context is restored after rendering, so the 2D code
+  (`d_main.c`, `hu_lib.c`, the border) keeps seeing 320×200 values.
+- Vanilla changes (all identical in vanilla mode): `MAXWIDTH`/`MAXHEIGHT` 1920×1080 in `doomdef.h`
+  for the static arrays; `r_pitch`/`r_rows` instead of `SCREENWIDTH` in the column drawers and fuzz
+  table; `visplane_t.top/bottom` as `unsigned short` (rows above 255) with sentinel 0xffff;
+  `r_fieldofview`, `r_lightscale` and `r_maxscale` instead of `FIELDOFVIEW`, the raw scale as light
+  index and the 64× clamp; `basexscale`/`baseyscale` from `projection`; the `xtoviewangle` scan runs
+  right to left so it is linear (same result).
+- **Light** is normalised to a vanilla full-width view: `index = scale · 160 / focal`, and the clamp
+  scales with the focal length. Rendering at 90° in high resolution and comparing the mean brightness
+  of the same view angles with vanilla: E1M1 34.5 vs 34.8, E1M3 49.7 vs 49.6.
+- **Resolution**: `-eyewidth <px>` (default 960) at the eye's aspect ratio (16:9 on the glasses).
+  Timedemo demo1, both eyes, one core: 960×540 818 fps, 1280×720 325 fps, 1920×1080 175 fps (mono
+  vanilla 3449 fps). Rendering happens once per tic, so even 1920 is cheap. Note: DOOM's fine angles
+  (0.044°) are about one pixel at 960 and two at 1920 at 42°, so wall edges do not get sharper above
+  960; sprites and textures do a little. Compared side by side, 960 and 1920 look almost the same.
+- **Presentation**: `xr_present_layers` draws each eye's view on a quad that exactly covers the eye's
+  frustum at the screen distance (so every pixel lies along the ray it was rendered for), then the
+  2D screen as the usual 90% panel with a mask. The mask (an early part of 03.5) marks what 2D code
+  drew: the view window is filled with palette index 247 before 2D drawing, and pixels that still
+  hold it (or, in the border around a reduced view, still equal the back screen) are transparent.
+  Re-presents between tics (`I_Idle`) skip the texture upload.
+- **Not done: `r_aspect_correct`** (step 4). Square pixels make the world about 17% lower than on a
+  4:3 monitor. Stretching only heights needs a separate vertical scale in walls, planes and sprites;
+  first judge on the glasses whether it is needed (together with B5).
+- `make test` (including demo1 rendered in stereo) passes, also under ASan/UBSan.
+- Still to do on the glasses: criteria 1, 2 and 4 (proportions, world-fixed rotation, 60 fps), and
+  whether 960 or a higher `-eyewidth` looks better.
