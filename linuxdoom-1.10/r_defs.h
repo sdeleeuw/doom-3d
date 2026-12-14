@@ -359,7 +359,7 @@ typedef struct
     short		height; 
     short		leftoffset;	// pixels to the left of origin 
     short		topoffset;	// pixels below the origin 
-    int			columnofs[8];	// only [width] used
+    int			columnofs[];	// [width]; was [8], a pre-C99 flexible array
     // the [0] is &columnofs[width] 
 } patch_t;
 

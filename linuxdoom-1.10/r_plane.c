@@ -364,6 +364,8 @@ R_MakeSpans
 // R_DrawPlanes
 // At the end of each frame.
 //
+// top[-1] and top[SCREENWIDTH] are intentional: visplane_t has pad bytes around top[] and bottom[].
+__attribute__((no_sanitize("bounds")))
 void R_DrawPlanes (void)
 {
     visplane_t*		pl;

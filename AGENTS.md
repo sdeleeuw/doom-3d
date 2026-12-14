@@ -60,14 +60,17 @@ Planned, introduced by the tasks in epic 01 and later:
 
 ## Commands
 
-The top-level build exists (task 01.1), but the engine does not compile and link yet; that happens
-in tasks 01.2–01.5.
-
 - Fetch game data (once): `tools/fetch-wads.sh` (add `--freedoom` for the Freedoom IWADs)
 - Build: `nix-shell --run make` (objects and binary in `build/`; `make -k` lists all errors)
-- Build with AddressSanitizer and UBSan: `nix-shell --run 'make debug'` (into `build/debug/`)
-- Run on the laptop screen: `./build/doom3d -iwad wads/doom1.wad -window`
-- Run on the glasses: `./build/doom3d -iwad wads/doom1.wad -xr`
+- Build with AddressSanitizer and UBSan: `nix-shell --run 'make debug'` (into `build/debug/`); run
+  it with `ASAN_OPTIONS=detect_leaks=0`, since vanilla frees nothing at exit
+- Run on the laptop screen: `./build/doom3d -iwad wads/doom1.wad` (`-fullscreen`, `-1`..`-6` scale)
+- Run without a window (tests, agents): add `-headless`
+- Check the picture without looking at the screen: `DOOM3D_SCREENSHOT=out.png
+  DOOM3D_SCREENSHOT_FRAME=400 ./build/doom3d -iwad wads/doom1.wad -headless`, then view the PNG
+- Play a demo as fast as possible: `-timedemo demo1` (ends with "timed N gametics", via I_Error)
+- Use a throwaway config in tests so the user's `~/.doomrc` stays untouched: `-config /tmp/x.cfg`
+- Run on the glasses (planned, epic 02): `./build/doom3d -iwad wads/doom1.wad -xr`
 - Regression check (deterministic demo playback): `nix-shell --run 'make test'`
 
 Keep these commands accurate when the build changes.

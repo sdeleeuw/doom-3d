@@ -71,9 +71,9 @@ Other warnings worth a look: `-Wsequence-point` (3), `-Wmaybe-uninitialized` (7)
 ## Acceptance criteria
 - [x] Builds without errors and without pointer↔int warnings, without `-fcommon` (compiles; linking
       waits for the platform layer in 01.4).
-- [ ] `default.cfg` is read and written correctly, including string settings.
+- [x] `default.cfg` is read and written correctly, including string settings.
 - [ ] Saving and loading a savegame works (E1M1, after killing a few monsters and opening doors).
-- [ ] The three demos from `DOOM1.WAD` play back without ASan/UBSan reports (apart from `-fwrapv`).
+- [x] The three demos from `DOOM1.WAD` play back without ASan/UBSan reports (apart from `-fwrapv`).
 
 ## Risks and notes
 - A demo desync after this task indicates a behavior change. Compare with Chocolate Doom
@@ -103,8 +103,13 @@ Done (compile-time part):
   `screens[1]`, which vanilla could overrun.
 - No multiple-definition link errors, so `-fcommon` is not needed.
 
-Still open, needs a running game (after 01.3 and 01.4):
-- zone size: `I_ZoneBase` moves into `src/platform/` in 01.4; give it a larger default and `-mb`;
-- run-time criteria below: `default.cfg`, savegames, demos under `make debug`.
+Run-time checks (after 01.3 and 01.4):
+- zone: `I_ZoneBase` in `src/platform/i_system_sdl.c`, 64 MiB by default, `-mb` to change it;
+- `-timedemo demo1..3` under `make debug`: no ASan or UBSan reports. UBSan alignment checks are
+  off (lumps are read as structs at any offset; fine on x86), and `R_DrawPlanes` is exempt from
+  bounds checks because it uses the pad bytes around `visplane_t.top[]` on purpose;
+  `patch_t.columnofs` is now a C99 flexible array;
+- `-config` round-trip with string settings works;
+- still open: saving and loading a game by hand.
 - Remaining harmless warnings: `-Wdangling-pointer` in `R_SortVisSprites` (the local list head is
   never used after sorting), `-Wformat-overflow` for map/level names, unchecked `read`/`fread`.

@@ -5,16 +5,16 @@ CC      ?= cc
 BUILD   ?= build
 TARGET  := $(BUILD)/doom3d
 
-# The 1997 X11 video, OSS sound and UDP network layers are replaced by src/platform/
-# (tasks 01.4 and 01.5), so they are not built.
-VANILLA_EXCLUDE := i_video.c i_sound.c i_net.c
+# The 1997 platform layer (X11 video, OSS sound, UDP network, Unix system) is replaced by
+# src/platform/, so it is not built.
+VANILLA_EXCLUDE := i_video.c i_sound.c i_net.c i_system.c
 VANILLA_SRCS := $(filter-out $(addprefix linuxdoom-1.10/,$(VANILLA_EXCLUDE)), \
                   $(wildcard linuxdoom-1.10/*.c))
 NEW_SRCS     := $(shell find src -name '*.c' 2>/dev/null)
 SRCS := $(VANILLA_SRCS) $(NEW_SRCS)
 OBJS := $(SRCS:%.c=$(BUILD)/%.o)
 
-PKGS     := sdl3 glesv2
+PKGS     := sdl3 glesv2 stb
 CPPFLAGS += -DNORMALUNIX -DLINUX -Ilinuxdoom-1.10 -Isrc $(shell pkg-config --cflags $(PKGS))
 OPTFLAGS ?= -O2 -g
 # -fwrapv: fixed-point math relies on signed overflow wrapping.
@@ -27,7 +27,8 @@ WARN_VANILLA := -Wall -Wno-unused -Wno-parentheses -Wno-misleading-indentation \
 LDFLAGS  += -pthread
 LDLIBS   += $(shell pkg-config --libs $(PKGS)) -lm
 
-SANITIZE := -fsanitize=address,undefined -fno-omit-frame-pointer
+# No alignment checks: lumps are read as structs at any offset, which is fine on x86.
+SANITIZE := -fsanitize=address,undefined -fno-sanitize=alignment -fno-omit-frame-pointer
 
 all: $(TARGET)
 
@@ -37,6 +38,11 @@ $(TARGET): $(OBJS)
 $(BUILD)/linuxdoom-1.10/%.o: linuxdoom-1.10/%.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(WARN_VANILLA) -c -o $@ $<
+
+# Third-party single-header implementations: not our code, so no warnings.
+$(BUILD)/src/third_party_impl.o: src/third_party_impl.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -w -c -o $@ $<
 
 $(BUILD)/src/%.o: src/%.c
 	@mkdir -p $(dir $@)

@@ -1,6 +1,6 @@
 # 01.4 — SDL3 platform layer: video, input, time
 
-**Status:** open · **Size:** M · **Depends on:** 01.2
+**Status:** in progress · **Size:** M · **Depends on:** 01.2
 
 ## Goal
 DOOM runs in an SDL3 window on Wayland: the 320×200 image scaled up with the correct palette,
@@ -41,13 +41,30 @@ The platform layer is the `i_*` interface. The rest of the engine only talks to 
 - removed from the build: `linuxdoom-1.10/i_video.c`, `i_system.c`, `i_net.c` (keep them in git)
 
 ## Acceptance criteria
-- [ ] `./build/doom3d -iwad wads/doom1.wad` shows the title screen and plays the attract demos.
+- [x] `./build/doom3d -iwad wads/doom1.wad` shows the title screen and plays the attract demos.
 - [ ] Menu, new game and E1M1 are controllable with keyboard and mouse.
 - [ ] Pain flashes (red) and bonus flashes (yellow) are visible.
 - [ ] Escape → Quit exits without crashing; `default.cfg` is saved.
-- [ ] A screenshot via `DOOM3D_SCREENSHOT` shows the title screen with correct colors.
+- [x] A screenshot via `DOOM3D_SCREENSHOT` shows the title screen with correct colors.
 
 ## Risks and notes
 - Using GLES from the start instead of `SDL_Renderer` is a bit more work, but epics 02 and 03
   need it anyway.
 - Mouse sensitivity: DOOM expects mouse deltas at ~35 Hz. Accumulate the deltas between two tics.
+
+## Progress
+- `src/platform/`: `i_video_sdl.c` (SDL3 window, GLES 3, palette shader, 4:3 letterbox, keyboard and
+  mouse, Alt+Enter fullscreen, mouse grabbed only while playing), `i_system_sdl.c` (35 Hz time from
+  `SDL_GetTicksNS`, `I_GetTimeFrac`, 64 MiB zone with `-mb`, error handling), `i_net_stub.c`
+  (single player), `i_sound_sdl.c` (silent stubs until 01.5).
+- Added `-headless` (no window) and `DOOM3D_SCREENSHOT`/`DOOM3D_SCREENSHOT_FRAME`. Screenshots are the
+  real GL framebuffer with a window, the 8-bit frame through the palette in headless mode.
+- Verified by an agent: title screen and demo frames as PNG (headless and windowed), the attract demos
+  play, `-config` file round-trip including string settings.
+- Bugs from the original code that showed up once it ran (fixed):
+  - `d_main.c:IdentifyVersion`: the IWAD path buffers were one byte too short (`doomu.wad` and
+    others). Harmless with `.` as directory, a heap overflow with `wads`.
+  - `info.c`: `sprnames[]` had no NULL terminator, but `R_InitSpriteDefs` counts up to one.
+  - `g_game.c`: demos from the IWAD are v1.9 (109) and were refused by this v1.10 build. Both versions
+    are now accepted; whether they stay in sync is checked in 01.6.
+- Still open: a person needs to try keyboard, mouse, menus and palette flashes interactively.
