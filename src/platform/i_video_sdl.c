@@ -21,6 +21,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 #include "d_main.h"
 #include "doomdef.h"
@@ -291,6 +293,41 @@ static void present(boolean reuse)
     palette_dirty = false;
 }
 
+// F12: save what the window shows right now (both eyes on the glasses) as screenshots/doom3d-NNN.png,
+// written from the back buffer just before the swap. F12 is only DOOM's spy key in multiplayer.
+static boolean shot_requested;
+
+static boolean shot_key(const SDL_Event *e)
+{
+    if ((e->type != SDL_EVENT_KEY_DOWN && e->type != SDL_EVENT_KEY_UP) || e->key.key != SDLK_F12)
+        return false;
+    if (e->type == SDL_EVENT_KEY_DOWN && !e->key.repeat)
+        shot_requested = true;
+    return true;
+}
+
+static void take_requested_shot(void)
+{
+    static char msg[80];
+    if (!shot_requested)
+        return;
+    shot_requested = false;
+    mkdir("screenshots", 0755);
+    char path[64];
+    for (int n = 0; n < 1000; n++) {
+        snprintf(path, sizeof path, "screenshots/doom3d-%03d.png", n);
+        if (access(path, F_OK) != 0)
+            break;
+    }
+    boolean ok = xr_write_screenshot(path);
+    XrConfig c = xr_current_config();
+    printf("%s %s | IPD %.0f mm | screen %.2f m | FOV %.1f | world scale %d\n", ok ? "Saved" : "FAILED to save", path,
+           c.ipd_m * 1000.0f, c.screen_dist_m, c.fov_deg, world_scale);
+    fflush(stdout);
+    snprintf(msg, sizeof msg, ok ? "SAVED %s" : "SCREENSHOT FAILED", path);
+    players[consoleplayer].message = msg;
+}
+
 void I_FinishUpdate(void)
 {
     frame_count++;
@@ -307,6 +344,7 @@ void I_FinishUpdate(void)
     have_frame = true;
     if (shot_path && frame_count == shot_frame)
         write_screenshot();
+    take_requested_shot();
     xr_end_frame();
 }
 
@@ -315,6 +353,7 @@ void I_Idle(void)
     // Swapping waits for the next vblank, so this paces itself to the display.
     if (!headless && have_frame && xr_mode != XR_FLAT) {
         present(true);
+        take_requested_shot();
         xr_end_frame();
         return;
     }
@@ -518,7 +557,7 @@ void I_StartTic(void)
 
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
-        if (world_scale_key(&e))
+        if (world_scale_key(&e) || shot_key(&e))
             continue;
         if (xr_handle_event(&e)) {
             xr_hotkey_used(e.key.key);

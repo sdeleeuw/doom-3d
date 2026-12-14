@@ -16,3 +16,6 @@ default.cfg
 doomsav*.dsg
 
 __pycache__/
+
+# Screenshots taken with F12
+/screenshots/
