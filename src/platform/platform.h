@@ -1,6 +1,7 @@
 #ifndef D3_PLATFORM_H
 #define D3_PLATFORM_H
 
+#include "doomtype.h"
 #include "m_fixed.h"
 
 // Fraction of the current 35 Hz tic that has elapsed, 0..FRACUNIT-1. Lets the renderer
@@ -14,5 +15,9 @@ int I_HeadTurn(void);
 // Called while the game waits for the next tic. In stereo it shows the last frame again with a
 // fresh head pose (the glasses run at 60 Hz, the game at 35); otherwise it sleeps briefly.
 void I_Idle(void);
+
+// Whether the 3D view should be rendered per eye (stereo_sw.c), and with which IPD and virtual
+// screen distance (metres). True on the glasses in SBS mode, and with -headless -sbs for tests.
+boolean I_StereoEyes(float *ipd_m, float *dist_m);
 
 #endif

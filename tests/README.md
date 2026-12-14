@@ -24,6 +24,12 @@ tests/run-demos.sh --update                            # only after an intended 
 
 The expected files contain only numbers and hashes, no game data, so they may be committed.
 
+### Stereo rendering keeps the game unchanged (`demo1 (stereo)`)
+
+demo1 is played once more with both eyes rendered (`-headless -sbs -eyesep 16`) and must end in the
+same state as `tests/expected/demo1.txt`. That proves rendering per eye (task 03.1) has no effect on
+the game.
+
 ### Head tracking through the ticcmd (`headtrack`)
 
 The last check in `make test` records a short E1M1 demo (`-record`) while a simulated head turns at

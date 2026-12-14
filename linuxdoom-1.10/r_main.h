@@ -52,6 +52,9 @@ extern fixed_t		centerxfrac;
 extern fixed_t		centeryfrac;
 extern fixed_t		projection;
 
+// DOOM 3D: stereo eye offset in map units (fixed_t) along the view's right vector.
+extern fixed_t		r_eyeoffset;
+
 extern int		validcount;
 
 extern int		linecount;

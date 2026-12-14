@@ -1,6 +1,6 @@
 # 03.1 — Per-eye rendering
 
-**Status:** open · **Size:** M · **Depends on:** 02.2
+**Status:** in progress · **Size:** M · **Depends on:** 02.2
 
 ## Goal
 The original software renderer draws the 3D view twice per frame, once for each eye, from two
@@ -49,8 +49,8 @@ glasses.
 - [ ] On the glasses, E1M1 shows clear depth: pillars and the imp in the start room stand in front of
       the walls.
 - [ ] Swapping the eyes (`S`) makes the depth clearly wrong, which proves the sign is correct.
-- [ ] A screenshot of an SBS frame shows a horizontal shift between the eyes, larger for near objects.
-- [ ] `make test` still passes (game state unchanged).
+- [x] A screenshot of an SBS frame shows a horizontal shift between the eyes, larger for near objects.
+- [x] `make test` still passes (game state unchanged).
 
 ## Risks and notes
 - In 320×200 the disparity of distant objects is less than one pixel, so depth looks "cardboard"
@@ -58,3 +58,36 @@ glasses.
 - Sprites use `R_PointToAngle` relative to `viewx`/`viewy`. With an offset each eye may pick a
   different rotation frame for things right on a 45° boundary. Accept it for now; the GPU renderer
   uses one shared frame selection (04.6).
+
+## Progress
+- Implemented in `src/stereo_sw.c`, with small hooks in vanilla code:
+  - `r_main.c`: `r_eyeoffset` (render-only offset along the right vector in `R_SetupFrame`);
+    `R_InitTextureMapping` takes the focal length from `projection` instead of `centerxfrac` (same
+    value in mono), and with a shifted centre `clipangle` uses the wider side;
+  - `d_main.c`: `D_Display` calls `D3_RenderPlayerView` and `D3_StereoCancel` (wipe frames are mono).
+- **Sign correction.** The formula in step 2 has the sign the wrong way round. With the left eye at
+  `-e`, an object straight ahead at distance `d` lands `focal·e/d` pixels *right* of that eye's
+  centre, so the left eye's centre must move *left*: `centerx = viewwidth/2 + eye_sign·shift`, with
+  `eye_sign` −1 for the left eye. Then far objects get uncrossed disparity, as required.
+- The tables that depend on the projection centre (`viewangletox`, `xtoviewangle`, `distscale`,
+  `clipangle`, `centerx[frac]`) are built once per eye and copied in per eye (~20 KB): building them
+  takes about a million steps. They are rebuilt when the view size, detail level, IPD or distance
+  changes.
+- Frame flow: right eye, copy of its view window; left eye, copy; then the normal 2D drawing on top
+  of the left eye in `screens[0]`. `I_FinishUpdate` asks `D3_StereoFrame` for the two eye frames: the
+  left one is `screens[0]`, the right one is `screens[0]` with every view pixel that 2D drawing did
+  not change replaced by the right eye's render. HUD messages and the menu are therefore mono.
+- `xr_present_indexed_eyes` uploads a texture per eye. Stereo only in SBS mode; MONO and FLAT are
+  unchanged.
+- Units: B5 (32 units per metre), so the default IPD is 2 units and the screen distance 96 units.
+  `-eyesep <units>` overrides the eye separation for debugging.
+- Testing without the glasses: `-headless -sbs` renders stereo and makes `DOOM3D_SCREENSHOT` write
+  both eyes side by side (640×200). With `-eyesep 16` at the E1M1 start, measured disparity is +21 px
+  for the far room, +14/+15 px for the pillars (closer, so smaller) and 0 for the status bar.
+- `make test` also plays demo1 rendered in stereo (`-headless -sbs -eyesep 16`) and requires the
+  same end state; it passes, also under ASan/UBSan. Full screen, low detail and small view sizes
+  render without sanitizer reports. Mono output is byte-identical to before.
+- The weapon (psprite) is drawn with the eye's shifted centre, so it sits at the screen distance,
+  like a mono picture. It gets proper depth in 03.5/04.7.
+- Still to check on the glasses: criteria 1 and 2. At 320×200 the depth is small (far objects about
+  3 px disparity), as the risks section predicts; 03.2 raises the resolution.

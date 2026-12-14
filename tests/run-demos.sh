@@ -47,6 +47,20 @@ for demo in demo1 demo2 demo3; do
     fi
 done
 
+# Rendering per eye (task 03.1) must not change the game: demo1 rendered in stereo has to end in the
+# same state. -timedemo renders every tic, so both eyes are drawn thousands of times.
+if ! $update; then
+    "$bin" -iwad "$iwad" -headless -sbs -eyesep 16 -config "$tmp/test.cfg" -timedemo demo1 \
+        -statdump "$tmp/stereo.txt" > "$tmp/stereo.log" 2>&1 || true
+    if diff -u "$expected/demo1.txt" "$tmp/stereo.txt" > "$tmp/stereo.diff"; then
+        echo "PASS demo1 (stereo)"
+    else
+        echo "FAIL demo1 (stereo): rendering per eye changed the game state"
+        head -n 20 "$tmp/stereo.diff"
+        failed=1
+    fi
+fi
+
 # Head tracking must reach the game only through the ticcmd (task 02.3): record a short demo while a
 # simulated head turns steadily, then play it back without one. Both runs must end in the same state.
 # Runs in real time (about 4 s); no expected file, since the recording depends on wall-clock timing.

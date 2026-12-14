@@ -78,6 +78,7 @@ static const char rcsid[] = "$Id: d_main.c,v 1.8 1997/02/03 22:45:09 b1 Exp $";
 #include "d_main.h"
 
 #include "iwad.h"
+#include "stereo_sw.h"
 
 //
 // D-DoomLoop()
@@ -267,7 +268,7 @@ void D_Display (void)
     
     // draw the view directly
     if (gamestate == GS_LEVEL && !automapactive && gametic)
-	R_RenderPlayerView (&players[displayplayer]);
+	D3_RenderPlayerView (&players[displayplayer]);	// DOOM 3D: once per eye in stereo
 
     if (gamestate == GS_LEVEL && gametic)
 	HU_Drawer ();
@@ -324,6 +325,7 @@ void D_Display (void)
 	I_FinishUpdate ();              // page flip or blit buffer
 	return;
     }
+    D3_StereoCancel ();	// DOOM 3D: wipe frames are mono
     
     // wipe update
     wipe_EndScreen(0, 0, SCREENWIDTH, SCREENHEIGHT);

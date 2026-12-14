@@ -88,3 +88,7 @@ bool xr_write_screenshot(const char *path);
 void xr_present_indexed(const XrFrame *f, const unsigned char *pixels, int w, int h,
                         const unsigned char *palette_rgba, bool palette_changed, float aspect,
                         bool follow_yaw);
+/* Same with a separate image per eye (pixels[0] left, pixels[1] right); FLAT shows the left one. */
+void xr_present_indexed_eyes(const XrFrame *f, const unsigned char *const pixels[2], int w, int h,
+                             const unsigned char *palette_rgba, bool palette_changed, float aspect,
+                             bool follow_yaw);

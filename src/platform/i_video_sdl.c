@@ -29,6 +29,7 @@
 #include "m_argv.h"
 #include "v_video.h"
 #include "platform/platform.h"
+#include "stereo_sw.h"
 
 // After the DOOM headers: <stdbool.h> (via SDL) then redefines true/false as macros with the
 // same values as DOOM's boolean enum, instead of breaking the enum definition.
@@ -58,6 +59,8 @@ static float mouse_dx, mouse_dy;
 static const char *shot_path;
 static int shot_frame = 60, frame_count;
 static boolean have_frame;
+static const byte *eye_px[2]; // what the last frame showed per eye (screens[0] when mono)
+static boolean stereo_shot;   // headless -sbs: screenshots show both eyes side by side
 static boolean head_aim;
 static float fake_head_rate; // DOOM3D_FAKE_HEAD_YAW=<deg/s>: a head turning steadily (tests)
 
@@ -113,8 +116,10 @@ void I_InitGraphics(void)
         head_aim = true;
 
     headless = M_CheckParm("-headless") != 0;
-    if (headless)
+    if (headless) {
+        stereo_shot = M_CheckParm("-sbs") != 0;
         return;
+    }
 
     int scale = 3;
     for (int s = 1; s <= 6; s++) {
@@ -181,10 +186,14 @@ static void write_screenshot(void)
 {
     boolean ok;
     if (headless) {
-        byte *rgb = malloc(SCREENWIDTH * SCREENHEIGHT * 3);
-        for (int i = 0; i < SCREENWIDTH * SCREENHEIGHT; i++)
-            memcpy(rgb + i * 3, palette_rgba + screens[0][i] * 4, 3);
-        ok = stbi_write_png(shot_path, SCREENWIDTH, SCREENHEIGHT, 3, rgb, SCREENWIDTH * 3);
+        int eyes = stereo_shot ? 2 : 1, w = SCREENWIDTH * eyes;
+        byte *rgb = malloc((size_t)w * SCREENHEIGHT * 3);
+        for (int e = 0; e < eyes; e++)
+            for (int y = 0; y < SCREENHEIGHT; y++)
+                for (int x = 0; x < SCREENWIDTH; x++)
+                    memcpy(rgb + ((size_t)y * w + e * SCREENWIDTH + x) * 3,
+                           palette_rgba + eye_px[e][y * SCREENWIDTH + x] * 4, 3);
+        ok = stbi_write_png(shot_path, w, SCREENHEIGHT, 3, rgb, w * 3);
         free(rgb);
     } else {
         ok = xr_write_screenshot(shot_path);
@@ -209,14 +218,16 @@ static void present(void)
     XrFrame f;
     xr_begin_frame(&f);
     xr_mode = f.mode;
-    xr_present_indexed(&f, screens[0], SCREENWIDTH, SCREENHEIGHT, palette_rgba, palette_dirty, DISPLAY_ASPECT,
-                       head_aim && f.tracking);
+    xr_present_indexed_eyes(&f, eye_px, SCREENWIDTH, SCREENHEIGHT, palette_rgba, palette_dirty, DISPLAY_ASPECT,
+                            head_aim && f.tracking);
     palette_dirty = false;
 }
 
 void I_FinishUpdate(void)
 {
     frame_count++;
+    if (!D3_StereoFrame(&eye_px[0], &eye_px[1]))
+        eye_px[0] = eye_px[1] = screens[0];
     if (headless) {
         if (shot_path && frame_count == shot_frame)
             write_screenshot();
@@ -241,6 +252,23 @@ void I_Idle(void)
         return;
     }
     SDL_DelayNS(SDL_NS_PER_MS);
+}
+
+boolean I_StereoEyes(float *ipd_m, float *dist_m)
+{
+    if (headless) {
+        if (!stereo_shot)
+            return false;
+        *ipd_m = arg_float("-ipd", (float)xr_cfg_ipd_mm) / 1000.0f;
+        *dist_m = arg_float("-dist", xr_cfg_screen_dist_cm / 100.0f);
+        return true;
+    }
+    if (xr_mode != XR_SBS)
+        return false;
+    XrConfig c = xr_current_config();
+    *ipd_m = c.ipd_m;
+    *dist_m = c.screen_dist_m;
+    return true;
 }
 
 static boolean head_yaw(float *yaw, unsigned *epoch)

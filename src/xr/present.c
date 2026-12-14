@@ -8,9 +8,9 @@
 /* Fraction of the per-eye view (height, or width if narrower) the virtual screen fills. */
 #define SCREEN_FILL 0.9f
 
-static GLuint program, vao, index_tex, palette_tex;
+static GLuint program, vao, index_tex[2], palette_tex;
 static GLint u_mvp;
-static int tex_w, tex_h;
+static int tex_w[2], tex_h[2];
 
 static const char *vertex_src =
     "#version 300 es\n"
@@ -45,11 +45,12 @@ static void init(void)
     u_mvp = glGetUniformLocation(program, "mvp");
     glGenVertexArrays(1, &vao);
 
-    GLuint tex[2];
-    glGenTextures(2, tex);
-    index_tex = tex[0];
-    palette_tex = tex[1];
-    for (int i = 0; i < 2; i++) {
+    GLuint tex[3];
+    glGenTextures(3, tex);
+    index_tex[0] = tex[0];
+    index_tex[1] = tex[1];
+    palette_tex = tex[2];
+    for (int i = 0; i < 3; i++) {
         glBindTexture(GL_TEXTURE_2D, tex[i]);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -59,9 +60,29 @@ static void init(void)
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 256, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
 }
 
+static void upload(int t, const unsigned char *pixels, int w, int h)
+{
+    glBindTexture(GL_TEXTURE_2D, index_tex[t]);
+    if (w != tex_w[t] || h != tex_h[t]) {
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_R8UI, w, h, 0, GL_RED_INTEGER, GL_UNSIGNED_BYTE, pixels);
+        tex_w[t] = w;
+        tex_h[t] = h;
+    } else {
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RED_INTEGER, GL_UNSIGNED_BYTE, pixels);
+    }
+}
+
 void xr_present_indexed(const XrFrame *f, const unsigned char *pixels, int w, int h,
                         const unsigned char *palette_rgba, bool palette_changed, float aspect,
                         bool follow_yaw)
+{
+    const unsigned char *both[2] = {pixels, pixels};
+    xr_present_indexed_eyes(f, both, w, h, palette_rgba, palette_changed, aspect, follow_yaw);
+}
+
+void xr_present_indexed_eyes(const XrFrame *f, const unsigned char *const pixels[2], int w, int h,
+                             const unsigned char *palette_rgba, bool palette_changed, float aspect,
+                             bool follow_yaw)
 {
     if (!program) {
         init();
@@ -69,15 +90,12 @@ void xr_present_indexed(const XrFrame *f, const unsigned char *pixels, int w, in
     }
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 
+    /* Texture 1 only when the eyes differ; otherwise both eyes use texture 0. */
+    bool stereo = f->mode != XR_FLAT && pixels[1] != pixels[0];
     glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, index_tex);
-    if (w != tex_w || h != tex_h) {
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_R8UI, w, h, 0, GL_RED_INTEGER, GL_UNSIGNED_BYTE, pixels);
-        tex_w = w;
-        tex_h = h;
-    } else {
-        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RED_INTEGER, GL_UNSIGNED_BYTE, pixels);
-    }
+    upload(0, pixels[0], w, h);
+    if (stereo)
+        upload(1, pixels[1], w, h);
     glActiveTexture(GL_TEXTURE1);
     glBindTexture(GL_TEXTURE_2D, palette_tex);
     if (palette_changed)
@@ -118,6 +136,8 @@ void xr_present_indexed(const XrFrame *f, const unsigned char *pixels, int w, in
         const XrEye *e = &f->eye[i];
         mat4 mvp = mat4_mul(e->proj, mat4_mul(e->view, model));
         glUniformMatrix4fv(u_mvp, 1, GL_FALSE, mvp.m);
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, index_tex[stereo ? e->index : 0]);
         glViewport(e->viewport[0], e->viewport[1], e->viewport[2], e->viewport[3]);
         glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     }

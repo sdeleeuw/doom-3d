@@ -51,6 +51,9 @@ static const char rcsid[] = "$Id: r_main.c,v 1.5 1997/02/03 22:45:12 b1 Exp $";
 
 int			viewangleoffset;
 
+// DOOM 3D: render-only sideways eye offset for stereo (src/stereo_sw.c); 0 = mono.
+fixed_t			r_eyeoffset;
+
 // increment every time a check is made
 int			validcount = 1;		
 
@@ -554,7 +557,9 @@ void R_InitTextureMapping (void)
     //
     // Calc focallength
     //  so FIELDOFVIEW angles covers SCREENWIDTH.
-    focallength = FixedDiv (centerxfrac,
+    // DOOM 3D: from projection, not centerxfrac, so a stereo eye can shift its projection centre
+    // (centerxfrac) without changing the focal length. Identical in mono: projection == centerxfrac.
+    focallength = FixedDiv (projection,
 			    finetangent[FINEANGLES/4+FIELDOFVIEW/2] );
 	
     for (i=0 ; i<FINEANGLES/2 ; i++)
@@ -600,6 +605,9 @@ void R_InitTextureMapping (void)
     }
 	
     clipangle = xtoviewangle[0];
+    // DOOM 3D: a shifted centre makes the view asymmetric; clip to the wider side.
+    if (centerxfrac != projection && -xtoviewangle[viewwidth] > clipangle)
+	clipangle = -xtoviewangle[viewwidth];
 }
 
 
@@ -836,6 +844,13 @@ void R_SetupFrame (player_t* player)
     viewy = player->mo->y;
     viewangle = player->mo->angle + viewangleoffset;
     extralight = player->extralight;
+
+    // DOOM 3D: stereo eye, r_eyeoffset map units along the view's right vector (sin a, -cos a).
+    if (r_eyeoffset)
+    {
+	viewx += FixedMul (r_eyeoffset, finesine[viewangle>>ANGLETOFINESHIFT]);
+	viewy -= FixedMul (r_eyeoffset, finecosine[viewangle>>ANGLETOFINESHIFT]);
+    }
 
     viewz = player->viewz;
     
