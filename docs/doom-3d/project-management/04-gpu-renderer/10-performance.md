@@ -32,7 +32,7 @@ and a measurable, low motion-to-photon latency.
 
 ## Acceptance criteria
 - [ ] 60 fps without dropped frames in all shareware maps with MSAA 4× (or the measured best setting).
-- [ ] GPU load below 70% at the default settings in E1M1.
+- [x] GPU load below 70% at the default settings in E1M1.
 - [x] Measured latency (sample → swap) below 20 ms.
 
 ## Risks and notes
@@ -67,4 +67,9 @@ and a measurable, low motion-to-photon latency.
   the menu) up to 33 ms. As expected: rendering is fast and the swap waits for the next vsync, so
   the sample is about one refresh old when the frame goes out. Criterion met. Possible improvement
   later: sample later (sleep after the swap, keeping a few ms margin, adaptively), which could
-  bring it down to about 5 ms at the risk of more missed vsyncs. GPU load not measured yet.
+  bring it down to about 5 ms at the risk of more missed vsyncs.- 2026-12-15, GPU load on the glasses (user, `intel_gpu_top` via
+  `nix-shell -p intel-gpu-tools --run 'sudo $(command -v intel_gpu_top)'`, default settings with
+  4× MSAA): Render/3D 40% for the whole system, compositor included, with the GPU at 254 of the
+  requested 629 MHz (Iris Xe goes to about 1.3 GHz) and 36% RC6 (idle). The same as the reference
+  code's simple test scene (41% with MSAA 4×), and the GPU doesn't even clock up: plenty of headroom
+  for epic 05. Criterion met.
