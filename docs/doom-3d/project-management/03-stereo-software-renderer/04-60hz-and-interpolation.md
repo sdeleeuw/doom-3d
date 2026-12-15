@@ -37,7 +37,7 @@ are interpolated between tics so motion is smooth. Head motion always uses the n
 - new: `src/interp.c`, `src/interp.h`
 
 ## Acceptance criteria
-- [ ] `STEREO_STATS` (or equivalent) shows 60 fps while the game runs at 35 tics/s.
+- [x] `STEREO_STATS` (or equivalent) shows 60 fps while the game runs at 35 tics/s.
 - [ ] Moving lifts, doors and monsters look smooth (no judder) on the glasses.
 - [ ] Teleporting doesn't show a "flying" interpolation.
 - [ ] `make test` passes: interpolation never changes game state.
@@ -77,5 +77,8 @@ are interpolated between tics so motion is smooth. Head motion always uses the n
   5.58 between 0 and 1). Flat window on the laptop, demo1 in real time: 90 fps (the panel's rate)
   instead of 35 with `-tics35`.
 - Not done: a menu setting for `-tics35` (step 6); 06 has a settings menu.
-- **Still to do on the glasses**: 60 fps in `DOOM3D_STATS`, smooth doors/lifts/monsters, no
-  "flying" teleports.
+- 2026-12-15, on the glasses (`-xr`, 90° FOV, 960 per eye): `DOOM3D_STATS` shows a steady 60.0 fps
+  after the first seconds (46–56 fps while starting up and calibrating). The slowest frame per 2 s is
+  usually 20–26 ms with the frame rate still at 60.0, so no frame is lost: the swap returns with some
+  jitter (compositor). Now and then 34–37 ms, one missed vsync.
+- **Still to do on the glasses**: smooth doors/lifts/monsters, no "flying" teleports.
