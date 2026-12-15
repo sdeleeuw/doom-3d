@@ -34,7 +34,7 @@ walls. The level geometry itself stays static.
 - [ ] Doors, lifts and the stairs in E1M1–E1M3 move smoothly and identically to the software renderer.
 - [ ] Flickering lights in E1M1 flicker; switches change texture when used.
 - [ ] Nukage animates; scrolling walls (if present in the shareware maps) scroll.
-- [ ] No per-frame vertex buffer uploads (check with a debug counter).
+- [x] No per-frame vertex buffer uploads (check with a debug counter).
 
 ## Risks and notes
 - Texture coordinates depend on heights (pegging). Compute them in the vertex shader from the same
@@ -50,3 +50,8 @@ walls. The level geometry itself stays static.
 - Still to check on the glasses: doors, lifts and stairs, flickering lights, switches, nukage.
 - 2026-12-15, on the glasses: doors and switches work smoothly. Lifts, stairs, flickering lights
   and nukage not reported yet.
+- 2026-12-15, upload counter: `DOOM3D_STATS=1` now ends the stats line with the uploads of the last
+  2 s. In a flat window at 90 fps on E1M1: `world 1` at level start and 0 after it; tables and
+  sprites 180 per 2 s, i.e. once per capture. The tables were uploaded on every `GL_DrawWorld`
+  (per eye, and again for I_Idle frames); now once per capture, with `glTexSubImage2D` when the
+  size stays the same.

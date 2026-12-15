@@ -7,6 +7,7 @@
 // original.
 
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -65,6 +66,8 @@ static boolean dirty = true;
 static wall_vertex_t *walls;
 static int num_walls, walls_alloc;
 static boolean walls_uploaded;
+static unsigned capture_serial, tables_serial; // the tables are uploaded once per capture
+gl_upload_stats_t gl_uploads;
 
 // Captured per frame.
 static float *sector_data; // 8 floats per sector
@@ -235,6 +238,15 @@ void GL_SetFlatView(boolean on)
 boolean GL_FlatView(void)
 {
     return flat_view;
+}
+
+const char *GL_StatsText(void)
+{
+    static char text[96];
+    snprintf(text, sizeof text, "uploads: world %d, tables %d, sprites %d", gl_uploads.world, gl_uploads.tables,
+             gl_uploads.sprites);
+    gl_uploads = (gl_upload_stats_t){0};
+    return text;
 }
 
 static void add_vertex(wall_vertex_t v)
@@ -535,6 +547,7 @@ void GL_CaptureView(player_t *player, fixed_t frac)
     cam.units_per_m = I_WorldScale();
     cam.aim_angle = (float)(player->mo->angle * (2.0 * M_PI / 4294967296.0));
     cam.valid = true;
+    capture_serial++;
     GL_CaptureSprites(player, a);
 }
 
@@ -578,9 +591,10 @@ static void init(void)
     }
 }
 
-// Uploads `count` texels of `texel_size` bytes as a table texture (TABLE_W per row, padded).
-static void upload_table(GLuint tex, int unit, GLenum internal, GLenum format, GLenum type, const void *data,
-                         int count, int texel_size)
+// Uploads `count` texels of `texel_size` bytes as a table texture (TABLE_W per row, padded);
+// *rows_now is the texture's current height, so an unchanged size only replaces the contents.
+static void upload_table(GLuint tex, int *rows_now, int unit, GLenum internal, GLenum format, GLenum type,
+                         const void *data, int count, int texel_size)
 {
     static unsigned char *padded;
     static size_t padded_size;
@@ -596,7 +610,12 @@ static void upload_table(GLuint tex, int unit, GLenum internal, GLenum format, G
     memcpy(padded, data, (size_t)count * (size_t)texel_size);
     glActiveTexture(GL_TEXTURE0 + unit);
     glBindTexture(GL_TEXTURE_2D, tex);
-    glTexImage2D(GL_TEXTURE_2D, 0, internal, TABLE_W, rows, 0, format, type, padded);
+    if (rows == *rows_now) {
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, TABLE_W, rows, format, type, padded);
+    } else {
+        glTexImage2D(GL_TEXTURE_2D, 0, internal, TABLE_W, rows, 0, format, type, padded);
+        *rows_now = rows;
+    }
     glActiveTexture(GL_TEXTURE0);
 }
 
@@ -649,12 +668,19 @@ void GL_DrawWorld(const XrEye *eye, float brightness)
         glBindBuffer(GL_ARRAY_BUFFER, vbo);
         glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)num_walls * (GLsizeiptr)sizeof *walls, walls, GL_STATIC_DRAW);
         walls_uploaded = true;
+        gl_uploads.world++;
     }
 
-    upload_table(sector_tex, GL_UNIT_SECTORS, GL_RGBA32F, GL_RGBA, GL_FLOAT, sector_data, num_captured_sectors * 2,
-                 4 * sizeof(float));
-    upload_table(side_tex, GL_UNIT_SIDES, GL_RGBA16I, GL_RGBA_INTEGER, GL_SHORT, side_data, num_captured_sides,
-                 4 * sizeof(short));
+    // The same capture is drawn for both eyes (and again by I_Idle): upload the tables once.
+    if (tables_serial != capture_serial) {
+        static int sector_rows, side_rows;
+        upload_table(sector_tex, &sector_rows, GL_UNIT_SECTORS, GL_RGBA32F, GL_RGBA, GL_FLOAT, sector_data,
+                     num_captured_sectors * 2, 4 * sizeof(float));
+        upload_table(side_tex, &side_rows, GL_UNIT_SIDES, GL_RGBA16I, GL_RGBA_INTEGER, GL_SHORT, side_data,
+                     num_captured_sides, 4 * sizeof(short));
+        tables_serial = capture_serial;
+        gl_uploads.tables++;
+    }
     GL_BindTextures();
 
     // Map units -> metres, the eye point to the origin, and the map turned so that the direction

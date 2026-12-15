@@ -277,6 +277,7 @@ void GL_DrawSprites(const mat4 *mvp, float brightness, float eye_x, float eye_y,
         glBindBuffer(GL_ARRAY_BUFFER, vbo);
         glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)num_verts * (GLsizeiptr)sizeof *verts, verts, GL_STREAM_DRAW);
         uploaded_serial = capture_serial;
+        gl_uploads.sprites++;
     }
     glUseProgram(program);
     glUniformMatrix4fv(u_mvp, 1, GL_FALSE, mvp->m);

@@ -80,6 +80,8 @@ bool xr_head_angles(float *yaw, float *pitch, float *roll, unsigned *epoch);
 void xr_begin_frame(XrFrame *f);
 /* Swaps buffers and prints stats (DOOM3D_STATS=1). */
 void xr_end_frame(void);
+/* Extra text for the stats line, asked for each time it is printed. */
+void xr_set_stats_hook(const char *(*hook)(void));
 /* Writes the current back buffer as PNG. */
 bool xr_write_screenshot(const char *path);
 

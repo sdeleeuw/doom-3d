@@ -51,3 +51,10 @@ and a measurable, low motion-to-photon latency.
   the glasses, GPU renderer, 4× MSAA): 59.9–60.0 fps with the slowest frame 17.6–18.0 ms; 58.0 in
   the first 2 s (start-up), once 59.0 with a 38.9 ms frame. A short sample; MSAA looks affordable.
 - F12 screenshots work with 4× MSAA on the glasses (the resolve path), checked by the user.
+- 2026-12-15, the stats line (`DOOM3D_STATS=1`) now also shows the time from reading the head
+  orientation (`xr_begin_frame`) to the return of the swap, average and maximum per 2 s, and the
+  GPU renderer's uploads (04.5). In a flat window at 90 Hz: 10.8 ms on average, about one frame:
+  the swap waits for the vsync. On the glasses at 60 Hz expect about 16 ms. If that turns out too
+  much, sleeping before the sample (rendering just in time for the vsync) would shorten it.
+  To measure on the glasses: fps, slowest frame and latency at the E1M1 start, the E1M1 outdoor
+  area and a large room in E1M7, and GPU load with `intel_gpu_top`.

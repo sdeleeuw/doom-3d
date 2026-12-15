@@ -24,6 +24,8 @@ static struct {
     bool stats;
     Uint64 stats_t0, prev_frame, worst;
     int stats_frames;
+    /* Latency from reading the head orientation (xr_begin_frame) to the return of the swap. */
+    Uint64 sample_t, latency_sum, latency_max;
     float yaw, pitch, roll; /* last frame, for the stats line */
     bool frame_tracking;
 } xr;
@@ -316,6 +318,7 @@ void xr_begin_frame(XrFrame *f)
     f->tracking = xr.imu && xr.tracking && imu_ready(xr.imu);
     if (f->tracking)
         imu_get_orientation(xr.imu, f->head_q);
+    xr.sample_t = SDL_GetTicksNS();
     mat4 head = mat4_from_quat(f->head_q, false);
     mat4 head_inv = mat4_from_quat(f->head_q, true);
     head_angles(&head, &f->yaw, &f->pitch, &f->roll);
@@ -361,12 +364,23 @@ void xr_begin_frame(XrFrame *f)
     }
 }
 
+static const char *(*stats_hook)(void);
+
+void xr_set_stats_hook(const char *(*hook)(void))
+{
+    stats_hook = hook;
+}
+
 void xr_end_frame(void)
 {
     SDL_GL_SwapWindow(xr.win);
     if (!xr.stats)
         return;
     Uint64 now = SDL_GetTicksNS();
+    Uint64 latency = now - xr.sample_t;
+    xr.latency_sum += latency;
+    if (latency > xr.latency_max)
+        xr.latency_max = latency;
     if (now - xr.prev_frame > xr.worst)
         xr.worst = now - xr.prev_frame;
     xr.prev_frame = now;
@@ -374,14 +388,18 @@ void xr_end_frame(void)
     if (now - xr.stats_t0 >= 2 * SDL_NS_PER_SECOND) {
         double secs = (double)(now - xr.stats_t0) / 1e9;
         const float r2d = 180.0f / (float)M_PI;
-        printf("stats: %.1f fps | slowest frame %.1f ms", xr.stats_frames / secs, xr.worst / 1e6);
+        printf("stats: %.1f fps | slowest frame %.1f ms | sample to swap %.1f ms (max %.1f)", xr.stats_frames / secs,
+               xr.worst / 1e6, xr.latency_sum / 1e6 / SDL_max(xr.stats_frames, 1), xr.latency_max / 1e6);
         if (xr.frame_tracking)
             printf(" | head yaw %+6.1f° pitch %+6.1f° roll %+6.1f°", xr.yaw * r2d, xr.pitch * r2d, xr.roll * r2d);
+        if (stats_hook)
+            printf(" | %s", stats_hook());
         printf("\n");
         fflush(stdout);
         xr.stats_t0 = now;
         xr.stats_frames = 0;
         xr.worst = 0;
+        xr.latency_sum = xr.latency_max = 0;
     }
 }
 

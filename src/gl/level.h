@@ -30,6 +30,16 @@ void GL_LevelChanged(void);
 void GL_SetFlatView(boolean on);
 boolean GL_FlatView(void);
 
+// Buffer and texture uploads since the last GL_StatsText (task 04.5: the level geometry is
+// uploaded once per level, the tables and sprites once per capture).
+typedef struct {
+    int world, tables, sprites;
+} gl_upload_stats_t;
+extern gl_upload_stats_t gl_uploads;
+
+// The upload counts as text for the stats line (DOOM3D_STATS=1); resets them.
+const char *GL_StatsText(void);
+
 // Copies the view of `player` (interpolated by `frac`, see interp.h) for the next GL_DrawWorld.
 void GL_CaptureView(player_t *player, fixed_t frac);
 

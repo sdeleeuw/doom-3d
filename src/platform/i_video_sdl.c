@@ -200,6 +200,8 @@ void I_InitGraphics(void)
     if (!xr_init(&cfg))
         I_Error("Video initialisation failed: %s", SDL_GetError());
     window = xr_window();
+    if (I_WorldGL())
+        xr_set_stats_hook(GL_StatsText);
 }
 
 void I_ShutdownGraphics(void)
