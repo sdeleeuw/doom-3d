@@ -64,7 +64,9 @@ Planned, introduced by the tasks in epic 01 and later:
 - Build: `nix-shell --run make` (objects and binary in `build/`; `make -k` lists all errors)
 - Build with AddressSanitizer and UBSan: `nix-shell --run 'make debug'` (into `build/debug/`); run
   it with `ASAN_OPTIONS=detect_leaks=0`, since vanilla frees nothing at exit
-- Run on the laptop screen: `./build/doom3d -iwad wads/doom1.wad` (`-fullscreen`, `-1`..`-6` scale)
+- Run: `./build/doom3d -iwad wads/doom1.wad`. By default (`xr_mode "auto"`) that is the glasses
+  when they are connected and in 3D mode, otherwise a window on the laptop screen (`-flat` forces
+  the window; `-fullscreen`, `-1`..`-6` scale)
 - Run without a window (tests, agents): add `-headless`
 - Check the picture without looking at the screen: `DOOM3D_SCREENSHOT=out.png
   DOOM3D_SCREENSHOT_FRAME=400 ./build/doom3d -iwad wads/doom1.wad -headless`, then view the PNG
@@ -74,8 +76,8 @@ Planned, introduced by the tasks in epic 01 and later:
   separation (default 2 units = 63 mm)
 - Play a demo as fast as possible: `-timedemo demo1` (ends with "timed N gametics", via I_Error)
 - Use a throwaway config in tests so the user's `~/.doomrc` stays untouched: `-config /tmp/x.cfg`
-- Run on the glasses: `./build/doom3d -iwad wads/doom1.wad -xr` (SBS when the glasses are in 3D
-  mode, otherwise a window). The `xr_*` lines in the config hold the defaults (see task 02.4);
+- On the glasses (`-xr`, the default `auto`: SBS when the glasses are in 3D mode, otherwise a
+  window). The `xr_*` lines in the config hold the defaults (see task 02.4);
   options override them. Agents: never test with `-xr`, `-sbs` or `-mono` while the user may be
   wearing the glasses, and always use `-flat` with a throwaway `-config`. Force with `-sbs` / `-mono`; also `-noimu`, `-ipd <mm>`, `-dist <m>`,
   `-fov <deg>`, `-display <n>`, `-headaim` (turning your head turns the player), `-scale <units per m>`
@@ -93,9 +95,10 @@ Planned, introduced by the tasks in epic 01 and later:
   `-headless -sbs` screenshots show y-shearing and overscan)
 - Test the glasses module without DOOM: `nix-shell --run 'make xr-test'`, then `./build/xr_test`
   (coloured squares at 1, 3 and 8 m; same options and screenshot variable)
-- GPU renderer (epic 04, work in progress): add `-gl`. Needs a window, so test it with
-  `-flat -noimu` and `DOOM3D_SCREENSHOT` (without `-headless`); the software renderer stays the
-  default and is what `-headless` and the tests use
+- The 3D view comes from the GPU renderer (epic 04, `xr_renderer "gpu"`, the default) or the
+  original software renderer (`-software`, `xr_renderer "software"`). The GPU renderer needs a
+  window, so test it with `-flat -noimu` and `DOOM3D_SCREENSHOT` (without `-headless`);
+  `-headless`, and so the tests, always use the software renderer
 - Regression check (deterministic demo playback): `nix-shell --run 'make test'`
 
 Keep these commands accurate when the build changes.

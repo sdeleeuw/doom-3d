@@ -211,6 +211,7 @@ extern char*	chat_macros[];
 
 // DOOM 3D: glasses settings (src/platform/i_video_sdl.c, task 02.4)
 extern char*	xr_cfg_mode;
+extern char*	xr_cfg_renderer;
 extern int	xr_cfg_ipd_mm;
 extern int	xr_cfg_screen_dist_cm;
 extern int	xr_cfg_fov_tenths;
@@ -289,7 +290,8 @@ default_t	defaults[] =
     {"chatmacro9", .strlocation = &chat_macros[9], .strdefault = HUSTR_CHATMACRO9 },
 
     // DOOM 3D: glasses. Integers in mm, cm and tenths of a degree, like the rest of the file.
-    {"xr_mode", .strlocation = &xr_cfg_mode, .strdefault = "flat" },	// flat, auto, sbs, mono
+    {"xr_mode", .strlocation = &xr_cfg_mode, .strdefault = "auto" },	// auto (the glasses if in 3D mode, else a window), flat, sbs, mono
+    {"xr_renderer", .strlocation = &xr_cfg_renderer, .strdefault = "gpu" },	// gpu (epic 04) or software
     {"xr_ipd_mm",&xr_cfg_ipd_mm, 63},
     {"xr_screen_dist_cm",&xr_cfg_screen_dist_cm, 300},
     {"xr_fov_tenths",&xr_cfg_fov_tenths, 900},	// 90°: the user's choice; the optics show 42.2° (B3)

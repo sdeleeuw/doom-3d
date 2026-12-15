@@ -3,8 +3,11 @@
 // into colour with a palette lookup in the shader, so palette flashes (I_SetPalette) cost nothing.
 //
 // Options (they override the xr_* settings in default.cfg, which hotkey changes are saved to):
-//   -flat, -fullscreen, -1 .. -6 (window scale)   ordinary window (xr_mode "flat", the default)
-//   -xr                 on the glasses in SBS if they are in 3D mode, otherwise a window ("auto")
+//   -xr                 on the glasses in SBS if they are in 3D mode, otherwise a window (xr_mode
+//                       "auto", the default)
+//   -flat, -fullscreen, -1 .. -6 (window scale)   ordinary window ("flat")
+//   -gpu, -software     3D view from the GPU renderer (epic 04, xr_renderer "gpu", the default) or
+//                       the original software renderer ("software"); -headless is always software
 //   -sbs, -mono         force stereo / same image for both eyes on the glasses
 //   -noimu              no head tracking (xr_imu)
 //   -headaim, -noheadaim  turning your head turns the player (xr_head_aim; task 02.3, variant A)
@@ -54,6 +57,7 @@ static XrMode xr_mode;
 // Settings in default.cfg (see defaults[] in m_misc.c).
 char *xr_cfg_mode;
 int xr_cfg_ipd_mm, xr_cfg_screen_dist_cm, xr_cfg_fov_tenths, xr_cfg_imu, xr_cfg_head_aim;
+char *xr_cfg_renderer; // "gpu" or "software"
 int xr_cfg_world_scale; // map units per metre (decision B5): sets the eye separation in the map
 int xr_cfg_depth_tenths; // stereo strength: the eyes are rendered this many tenths of the IPD apart
 char *xr_cfg_imu_axes;
@@ -503,8 +507,15 @@ boolean I_DisplayPaced(void)
 boolean I_WorldGL(void)
 {
     static int gl = -1;
-    if (gl < 0)
-        gl = !headless && M_CheckParm("-gl");
+    if (gl < 0) {
+        if (M_CheckParm("-software"))
+            gl = 0;
+        else if (M_CheckParm("-gpu") || M_CheckParm("-gl"))
+            gl = 1;
+        else
+            gl = !xr_cfg_renderer || strcasecmp(xr_cfg_renderer, "software") != 0;
+        gl = gl && !M_CheckParm("-headless"); // may be asked before I_InitGraphics
+    }
     return gl;
 }
 
