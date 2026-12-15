@@ -30,7 +30,7 @@ This document is the overview. Each task has its own file:
 | [02 Glasses integration](02-glasses-integration/) | XR module, SBS output, head tracking, settings | — (basis for 03 and 04) |
 | [03 Stereo software renderer](03-stereo-software-renderer/) | original renderer per eye, high resolution, head motion, 60 Hz | **M2 — "DOOM on the glasses"**: first real 3D experience |
 | [04 GPU renderer](04-gpu-renderer/) | level as real 3D geometry in OpenGL ES 3 | **M3 — "A real 3D world"**: look around freely, correct depth |
-| [05 3D models from sprites](05-3d-models-from-sprites/) | convert sprites to voxel/mesh models | **M4 — "Monsters in 3D"** |
+| [05 3D models from sprites](05-3d-models-from-sprites/) | convert sprites to voxel/mesh models | ~~M4 — "Monsters in 3D"~~ dropped: sprites stay flat (B7) |
 | [06 Finishing](06-finishing/) | music, controls, comfort, documentation | **M5 — "Done"** |
 
 ### Order and dependencies
@@ -111,7 +111,7 @@ Until then, the plan assumes the recommendation.
 | B5 | Scale | **1 m = 32 map units**, configurable | The player is 56 units tall, so 1.75 m. Validated in epic 03. |
 | B5b | Stereo strength | **1× the real IPD** (`xr_depth_tenths`, `-depth`, 1× to 8×) | At the real IPD DOOM's large rooms show little depth, so a multiplier was added. On the glasses (2026-12-14) the user tried 1× to 8×: 1× felt best, 8× made them squint (task 03.3). |
 | B6 | GPU renderer lighting | **authentic via COLORMAP in the shader** (8-bit look with light bands), with an option for smooth lighting | Preserves the atmosphere of the original. |
-| B7 | Sprites in 3D | **billboards** first, then **depth sprites**: the original sprite images with a depth per pixel taken from automatically generated voxel models (task 05.4) | Billboards are quick to do. 2026-12-15 the voxel models themselves (05.2, 05.3) were tried in the engine; the user found them ugly ("ziet er niet heel mooi uit"): carving from 8 small silhouettes gives a bulky shape and scrambled colours. Depth sprites keep the pixel art exactly and still show real depth on the glasses, with far fewer triangles. |
+| B7 | Sprites in 3D | **billboards** first, then **depth sprites**: the original sprite images with a depth per pixel taken from automatically generated voxel models (task 05.4) | Billboards are quick to do. 2026-12-15 the voxel models themselves (05.2, 05.3) were tried in the engine; the user found them ugly ("ziet er niet heel mooi uit"): carving from 8 small silhouettes gives a bulky shape and scrambled colours. Depth sprites keep the pixel art exactly and still show real depth on the glasses, with far fewer triangles. On the glasses that was "not a very good improvement" either, so the user chose **flat sprites** and to move on to epic 06; depth sprites stay in the code, off by default. |
 | B8 | Languages | everything in English: code, comments, commit messages and docs | So others can contribute. See `AGENTS.md`. |
 | B9 | Graphics API | **OpenGL ES 3** via SDL3 (as in the reference code) | Proven on this hardware; code is reusable. |
 

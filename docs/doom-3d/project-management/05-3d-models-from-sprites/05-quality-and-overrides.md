@@ -1,6 +1,6 @@
 # 05.5 — Quality and overrides
 
-**Status:** open · **Size:** M · **Depends on:** 05.4
+**Status:** dropped (2026-12-15: sprites stay flat, see 05.4 Outcome) · **Size:** M · **Depends on:** 05.4
 
 ## Goal
 Make the model quality measurable and controllable per sprite and frame, so bad models can be fixed

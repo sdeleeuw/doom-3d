@@ -115,8 +115,8 @@ Planned, introduced by the tasks in epic 01 and later:
   `python3 -I tools/mesh_voxels.py [SPRITE ...]` writes `cache/models/` (GLB per frame). Check the
   models with `nix-shell --run 'make glb-check' && build/glb_check cache/models/*/*.glb`.
   `python3 -I tools/depth_sprites.py [SPRITE ...]` writes `cache/depth_sprites/` (a depth image per
-  sprite lump, from the voxels), which the GPU renderer draws as sprites with depth (task 05.4;
-  `-nodepthsprites` or Delete to compare with flat sprites)
+  sprite lump, from the voxels), which the GPU renderer can draw as sprites with depth (task 05.4;
+  off by default since the user preferred flat sprites: `-depthsprites` or Delete to compare)
 
 Keep these commands accurate when the build changes.
 

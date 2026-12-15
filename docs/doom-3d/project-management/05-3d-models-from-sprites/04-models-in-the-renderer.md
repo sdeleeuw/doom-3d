@@ -1,6 +1,6 @@
 # 05.4 — Depth sprites in the renderer
 
-**Status:** in progress (direction to be decided, see Progress) · **Size:** L · **Depends on:** 05.3, 04.6
+**Status:** done, not adopted: off by default (see Outcome) · **Size:** L · **Depends on:** 05.3, 04.6
 
 ## Goal
 The GPU renderer gives things real depth on the glasses, with the right animation frame, rotation
@@ -63,6 +63,17 @@ voxel model. From the front it looks exactly like the sprite; on the glasses the
   60 fps, but finds it "not a very good improvement" over flat sprites.
 - `make test`: 7/7 PASS (the line-of-sight test changes only `validcount` and the sight globals, as
   the game's own checks do).
+
+## Outcome (2026-12-15)
+The user chose to keep sprites flat, as in the original, and to move on to epic 06. Depth sprites
+stay in the code but are **off by default** (`xr_depth_sprites 0`); `-depthsprites` or Delete turns
+them on for anyone who wants to compare. Milestone M4 ("monsters in 3D") is dropped. What was
+learned:
+- Silhouette carving from 8 small rotations gives bulky, noisy models (05.2: IoU about 0.8).
+- Depth taken from those models keeps the pixel art, costs little and runs at 60 fps, but the depth
+  of a monster at a few metres is too small to change the experience much.
+- Untried: a stronger depth (a multiplier), a depth from the silhouette alone, or a learned depth
+  estimate per image.
 
 ## Risks and notes
 - A relief only has a front: seen far from the side it is a sheet. On the glasses the eyes see it

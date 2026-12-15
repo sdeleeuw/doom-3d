@@ -17,8 +17,9 @@
 //   -display <n>        display index for the glasses (default: found automatically)
 //   -msaa <samples>     anti-aliasing in stereo modes (default 4 with the GPU renderer, else 0)
 //   -crosshair, -nocrosshair   xr_crosshair: a dot where shots go (GPU renderer)
-//   -depthsprites, -nodepthsprites   xr_depth_sprites: sprites with depth from cache/depth_sprites
-//                       (GPU renderer; Delete toggles); -depthdir <dir> to load them from elsewhere
+//   -depthsprites, -nodepthsprites   xr_depth_sprites (default off): sprites with depth from
+//                       cache/depth_sprites (GPU renderer; Delete toggles); -depthdir <dir> to load
+//                       them from elsewhere
 //   -flash <percent>    xr_flash_percent: strength of the red and yellow flashes on the glasses
 //   -headless           no window at all (tests)
 // DOOM3D_SCREENSHOT=file.png writes frame DOOM3D_SCREENSHOT_FRAME (default 60) as PNG and quits,
