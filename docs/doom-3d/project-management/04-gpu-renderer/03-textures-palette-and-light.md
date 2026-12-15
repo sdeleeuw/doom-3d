@@ -1,6 +1,6 @@
 # 04.3 — Textures, palette and light
 
-**Status:** open · **Size:** L · **Depends on:** 04.1, 04.2
+**Status:** in progress · **Size:** L · **Depends on:** 04.1, 04.2
 
 ## Goal
 The GPU renderer looks like DOOM: 8-bit palette colours, light in 32 bands that fall off with
@@ -55,3 +55,21 @@ distance (decision B6), fake contrast on walls, and the same textures as the sof
   shimmering at 1920 px per eye) the atlas needs padding; consider a texture array instead.
 - Nearest filtering plus the high per-eye resolution shows shimmer at a distance. Evaluate on the
   glasses; the 8-bit look is a goal, not a constraint.
+
+## Progress
+- 2026-12-15, first version (`src/gl/textures.c`, shaders in `src/gl/level.c`):
+  - one `GL_RG8UI` atlas (index, coverage) with all wall textures and flats, shelf-packed, 4096
+    wide; textures composed by `R_ComposeTexture` (r_data.c), which keeps the gaps between posts as
+    coverage 0 (discarded in the shader). A rectangle table per texture id (`RGBA16I`) gives the
+    place; the shader wraps with `mod` within it and uses `texelFetch`, so no filtering;
+  - COLORMAP as `R8UI` 256×34, the palette from the presenter (texture unit 1, so damage and pickup
+    tints and gamma come along for free);
+  - light per fragment with the vanilla tables' formulas for a 320-wide view: walls
+    `startmap − min(2560/dist, 47)/2`, flats `startmap − (160/(dist/16 + 1))/2`, with fake contrast,
+    `extralight` and `fixedcolormap`. The distance is horizontal from the eye instead of along the
+    view direction, so light doesn't change when the head turns (vanilla's view-plane distance
+    would make walls brighten at the edges of a turned head);
+  - texture ids per side and per sector are copied at every capture after `texturetranslation` /
+    `flattranslation`, so animated textures, flats and switches change without a rebuild.
+- Flat window at the E1M1 start: looks like the software renderer (textures, nukage, light bands).
+  A pixel comparison (`tools/compare.py`) is still to do.

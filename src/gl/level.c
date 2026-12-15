@@ -12,6 +12,7 @@
 
 #include "doomstat.h"
 #include "gl/level.h"
+#include "gl/textures.h"
 #include "platform/platform.h"
 #include "r_local.h"
 #include "xr/gl_util.h"
@@ -27,6 +28,10 @@
 #define VF_LIGHTER 2 // wall along the y axis
 #define VF_CLAMP_MAX 4 // z = min(z, height(clamp)); otherwise max (when clamp is set)
 #define VF_FLAT 8 // floor or ceiling: texture aligned to the map grid (u = x, v = -y)
+#define VF_TOP 16    // wall part, for the texture from the side table: upper,
+#define VF_MID 32    // middle,
+#define VF_BOTTOM 48 // lower (bits 4-5)
+#define VF_CEILING 64 // flat: the sector's ceiling texture (otherwise its floor's)
 
 typedef struct {
     float x, y;      // map units
@@ -36,12 +41,16 @@ typedef struct {
     short v_ref;     // height selector of the texture's reference row
     short clamp;     // height selector to clamp z against, or NO_CLAMP
     short flags;
-    short sector;    // light comes from this sector
-    short texture;   // wall texture (04.3)
+    short sector;    // light (and a flat's texture) come from this sector
+    short side;      // a wall's sidedef: its texture comes from the side table
     short pad[2];
 } wall_vertex_t;
 
-#define SECTOR_TEX_W 1024 // sector table: one RGBA32F texel per sector (floor, ceiling, light, -)
+// Tables copied at every capture, as textures of TABLE_W texels per row:
+// - sectors, two RGBA32F texels each: (floor, ceiling, light, floor texture), (ceiling texture, -, -, -);
+// - sides, one RGBA16I texel each: texture ids of the upper, middle and lower part.
+// Texture ids are after texturetranslation / flattranslation, so animations and switches show.
+#define TABLE_W 1024
 
 static boolean dirty = true;
 
@@ -51,8 +60,10 @@ static int num_walls, walls_alloc;
 static boolean walls_uploaded;
 
 // Captured per frame.
-static float *sector_data; // 4 floats per sector
-static int sector_alloc, num_captured_sectors;
+static float *sector_data; // 8 floats per sector
+static short *side_data;   // 4 shorts per side
+static int sector_alloc, side_alloc, num_captured_sectors, num_captured_sides;
+static int extra_light, fixed_map; // player->extralight; colormap for every pixel, or -1
 static struct {
     float x, y, z;     // eye point in map units
     float angle;       // radians, the direction the head looked when captured
@@ -62,47 +73,97 @@ static struct {
 } cam;
 
 // GL objects.
-static GLuint program, vao, vbo, sector_tex;
-static GLint u_mvp, u_sectors, u_brightness;
-static int sector_tex_h;
+static GLuint program, vao, vbo, sector_tex, side_tex;
+static GLint u_mvp, u_brightness, u_eye, u_extralight, u_fixedmap;
 
 static const char *vertex_src =
     "#version 300 es\n"
+    "precision highp float;\n"
+    "precision highp int;\n"
     "layout(location = 0) in vec4 a_pos;  // x, y, u, v_offset\n"
     "layout(location = 1) in ivec4 a_ref; // z_ref, v_ref, clamp, flags\n"
-    "layout(location = 2) in ivec2 a_mat; // sector, texture\n"
+    "layout(location = 2) in ivec2 a_mat; // sector, side\n"
     "uniform mat4 mvp;\n"
+    "uniform int extralight;\n"
     "uniform highp sampler2D sectors;\n"
-    "out float light;\n"
+    "uniform highp isampler2D sides;\n"
     "out vec2 uv;\n"
-    "vec4 sector_row(int s) { return texelFetch(sectors, ivec2(s & 1023, s >> 10), 0); }\n"
-    "float height(int sel) { vec4 d = sector_row(sel >> 1); return (sel & 1) == 1 ? d.g : d.r; }\n"
+    "out vec2 world;\n"
+    "flat out int tex;\n"
+    "flat out int lightnum;\n"
+    "flat out int is_flat;\n"
+    "vec4 sector_texel(int s, int k) { int i = s * 2 + k; return texelFetch(sectors, ivec2(i & 1023, i >> 10), 0); }\n"
+    "float height(int sel) { vec4 d = sector_texel(sel >> 1, 0); return (sel & 1) == 1 ? d.g : d.r; }\n"
     "void main() {\n"
+    "    int flags = a_ref.w;\n"
     "    float z = height(a_ref.x);\n"
     "    if (a_ref.z >= 0) {\n"
     "        float c = height(a_ref.z);\n"
-    "        z = (a_ref.w & 4) != 0 ? min(z, c) : max(z, c);\n"
+    "        z = (flags & 4) != 0 ? min(z, c) : max(z, c);\n"
     "    }\n"
-    "    uv = (a_ref.w & 8) != 0 ? vec2(a_pos.x, -a_pos.y) : vec2(a_pos.z, height(a_ref.y) + a_pos.w - z);\n"
-    "    float l = sector_row(a_mat.x).b;\n"
-    "    if ((a_ref.w & 1) != 0) l -= 16.0;\n"
-    "    if ((a_ref.w & 2) != 0) l += 16.0;\n"
-    "    light = clamp(l, 0.0, 255.0) / 255.0;\n"
+    "    vec4 sec = sector_texel(a_mat.x, 0);\n"
+    "    is_flat = flags & 8;\n"
+    "    // Light as in R_StoreWallRange / R_DrawPlanes: 16 levels, fake contrast on walls.\n"
+    "    int l = (int(sec.b) >> 4) + extralight;\n"
+    "    if (is_flat != 0) {\n"
+    "        uv = vec2(a_pos.x, -a_pos.y);\n"
+    "        tex = int((flags & 64) != 0 ? sector_texel(a_mat.x, 1).r : sec.a);\n"
+    "    } else {\n"
+    "        uv = vec2(a_pos.z, height(a_ref.y) + a_pos.w - z);\n"
+    "        ivec4 sd = texelFetch(sides, ivec2(a_mat.y & 1023, a_mat.y >> 10), 0);\n"
+    "        int part = (flags >> 4) & 3;\n"
+    "        tex = part == 1 ? sd.r : part == 2 ? sd.g : sd.b;\n"
+    "        if ((flags & 1) != 0) l -= 1;\n"
+    "        if ((flags & 2) != 0) l += 1;\n"
+    "    }\n"
+    "    lightnum = clamp(l, 0, 15);\n"
+    "    world = a_pos.xy;\n"
     "    gl_Position = mvp * vec4(a_pos.x, z, -a_pos.y, 1.0);\n"
     "}\n";
 
+// Colour as the software renderer picks it: the texel's palette index through the COLORMAP of the
+// light level, which falls off with distance (zlight for flats, scalelight for walls, computed for
+// the original 320-pixel-wide view so it doesn't depend on our FOV or resolution). The distance is
+// measured horizontally from the eye rather than along the view direction, so light doesn't change
+// when you turn your head.
 static const char *fragment_src =
     "#version 300 es\n"
     "precision highp float;\n"
+    "precision highp int;\n"
     "uniform float brightness;\n"
-    "in float light;\n"
+    "uniform vec2 eye;\n"
+    "uniform int fixedmap;\n"
+    "uniform highp usampler2D atlas;\n"
+    "uniform highp isampler2D rects;\n"
+    "uniform highp usampler2D colormap;\n"
+    "uniform highp sampler2D palette;\n"
     "in vec2 uv;\n"
+    "in vec2 world;\n"
+    "flat in int tex;\n"
+    "flat in int lightnum;\n"
+    "flat in int is_flat;\n"
     "out vec4 color;\n"
     "void main() {\n"
-    "    // Until textures (04.3): a checker of 64 map units shows alignment and motion.\n"
-    "    vec2 c = floor(uv / 64.0);\n"
-    "    float k = mod(c.x + c.y, 2.0) == 0.0 ? 1.0 : 0.8;\n"
-    "    color = vec4(vec3(light * k * brightness), 1.0);\n"
+    "    ivec4 r = texelFetch(rects, ivec2(tex & 1023, tex >> 10), 0);\n"
+    "    ivec2 t = ivec2(mod(floor(uv), vec2(r.zw)));\n"
+    "    uvec2 p = texelFetch(atlas, r.xy + t, 0).rg;\n"
+    "    if (p.g == 0u)\n"
+    "        discard;\n"
+    "    int level = fixedmap;\n"
+    "    if (level < 0) {\n"
+    "        float dist = max(length(world - eye), 1.0);\n"
+    "        int startmap = (15 - lightnum) * 4;\n"
+    "        if (is_flat != 0) {\n"
+    "            int j = min(int(dist) >> 4, 127);\n"
+    "            level = startmap - (655360 / (j + 1) >> 12) / 2;\n"
+    "        } else {\n"
+    "            int j = min(int(2560.0 / dist), 47);\n"
+    "            level = startmap - j / 2;\n"
+    "        }\n"
+    "        level = clamp(level, 0, 31);\n"
+    "    }\n"
+    "    uint index = texelFetch(colormap, ivec2(int(p.r), level), 0).r;\n"
+    "    color = vec4(texelFetch(palette, ivec2(int(index), 0), 0).rgb * brightness, 1.0);\n"
     "}\n";
 
 void GL_LevelChanged(void)
@@ -129,7 +190,7 @@ static float to_f(fixed_t f)
 // One wall quad along a seg, from z = bottom to z = top (selectors, each with an optional clamp),
 // facing the seg's front side: v1 left, v2 right as seen from there.
 static void add_quad(const seg_t *seg, short bottom, short bottom_clamp, short top, short top_clamp,
-                     short v_ref, float v_offset, short texture)
+                     short v_ref, float v_offset, short part)
 {
     const side_t *side = seg->sidedef;
     float x1 = to_f(seg->v1->x), y1 = to_f(seg->v1->y), x2 = to_f(seg->v2->x), y2 = to_f(seg->v2->y);
@@ -140,9 +201,10 @@ static void add_quad(const seg_t *seg, short bottom, short bottom_clamp, short t
     // The bottom edge never rises above the clamp (upper parts: the lower of both ceilings), the
     // top edge never drops below it (lower parts: the higher of both floors).
     wall_vertex_t b = {.v_ref = v_ref, .v_offset = v_offset, .z_ref = bottom, .clamp = bottom_clamp,
-                       .flags = (short)(flags | VF_CLAMP_MAX), .sector = sector, .texture = texture};
+                       .flags = (short)(flags | part | VF_CLAMP_MAX), .sector = sector,
+                       .side = (short)(side - sides)};
     wall_vertex_t t = {.v_ref = v_ref, .v_offset = v_offset, .z_ref = top, .clamp = top_clamp,
-                       .flags = flags, .sector = sector, .texture = texture};
+                       .flags = (short)(flags | part), .sector = sector, .side = (short)(side - sides)};
     wall_vertex_t b1 = b, b2 = b, t1 = t, t2 = t;
     b1.x = t1.x = x1;
     b1.y = t1.y = y1;
@@ -177,10 +239,9 @@ static void build_walls(void)
             // "lower unpegged" its bottom at the floor.
             if (line->flags & ML_DONTPEGBOTTOM)
                 add_quad(seg, FLOOR_OF(f), NO_CLAMP, CEILING_OF(f), NO_CLAMP, FLOOR_OF(f),
-                         texture_height(side->midtexture) + row, side->midtexture);
+                         texture_height(side->midtexture) + row, VF_MID);
             else
-                add_quad(seg, FLOOR_OF(f), NO_CLAMP, CEILING_OF(f), NO_CLAMP, CEILING_OF(f), row,
-                         side->midtexture);
+                add_quad(seg, FLOOR_OF(f), NO_CLAMP, CEILING_OF(f), NO_CLAMP, CEILING_OF(f), row, VF_MID);
             continue;
         }
         int b = (int)(seg->backsector - sectors);
@@ -189,20 +250,17 @@ static void build_walls(void)
         boolean both_sky = seg->frontsector->ceilingpic == skyflatnum && seg->backsector->ceilingpic == skyflatnum;
         if (side->toptexture && !both_sky) {
             if (line->flags & ML_DONTPEGTOP) // top of the texture at the front ceiling
-                add_quad(seg, CEILING_OF(b), CEILING_OF(f), CEILING_OF(f), NO_CLAMP, CEILING_OF(f), row,
-                         side->toptexture);
+                add_quad(seg, CEILING_OF(b), CEILING_OF(f), CEILING_OF(f), NO_CLAMP, CEILING_OF(f), row, VF_TOP);
             else // bottom of the texture at the back ceiling: it moves with a door
                 add_quad(seg, CEILING_OF(b), CEILING_OF(f), CEILING_OF(f), NO_CLAMP, CEILING_OF(b),
-                         texture_height(side->toptexture) + row, side->toptexture);
+                         texture_height(side->toptexture) + row, VF_TOP);
         }
         // Lower part, from the front floor up to the back floor.
         if (side->bottomtexture) {
             if (line->flags & ML_DONTPEGBOTTOM) // aligned as if it started at the front ceiling
-                add_quad(seg, FLOOR_OF(f), NO_CLAMP, FLOOR_OF(b), FLOOR_OF(f), CEILING_OF(f), row,
-                         side->bottomtexture);
+                add_quad(seg, FLOOR_OF(f), NO_CLAMP, FLOOR_OF(b), FLOOR_OF(f), CEILING_OF(f), row, VF_BOTTOM);
             else // top of the texture at the back floor
-                add_quad(seg, FLOOR_OF(f), NO_CLAMP, FLOOR_OF(b), FLOOR_OF(f), FLOOR_OF(b), row,
-                         side->bottomtexture);
+                add_quad(seg, FLOOR_OF(f), NO_CLAMP, FLOOR_OF(b), FLOOR_OF(f), FLOOR_OF(b), row, VF_BOTTOM);
         }
     }
     walls_uploaded = false;
@@ -242,8 +300,7 @@ static int clip(pt_t *poly, int n, double ox, double oy, double dx, double dy, i
 static void add_flat(const pt_t *poly, int n, int sector, boolean ceiling)
 {
     wall_vertex_t v = {.z_ref = ceiling ? CEILING_OF(sector) : FLOOR_OF(sector), .clamp = NO_CLAMP,
-                       .flags = VF_FLAT, .sector = (short)sector,
-                       .texture = ceiling ? sectors[sector].ceilingpic : sectors[sector].floorpic};
+                       .flags = (short)(VF_FLAT | (ceiling ? VF_CEILING : 0)), .sector = (short)sector};
     // Fan; counter-clockwise seen from above for floors, the other way round for ceilings.
     for (int i = 1; i + 1 < n; i++) {
         int k[3] = {0, ceiling ? i + 1 : i, ceiling ? i : i + 1};
@@ -322,17 +379,36 @@ void GL_CaptureView(player_t *player, fixed_t frac)
     }
     if (sector_alloc < numsectors) {
         sector_alloc = numsectors;
-        sector_data = realloc(sector_data, (size_t)sector_alloc * 4 * sizeof *sector_data);
+        sector_data = realloc(sector_data, (size_t)sector_alloc * 8 * sizeof *sector_data);
         if (!sector_data)
             abort();
     }
     for (int i = 0; i < numsectors; i++) {
-        sector_data[i * 4 + 0] = to_f(sectors[i].floorheight);
-        sector_data[i * 4 + 1] = to_f(sectors[i].ceilingheight);
-        sector_data[i * 4 + 2] = (float)sectors[i].lightlevel;
-        sector_data[i * 4 + 3] = 0;
+        float *d = &sector_data[i * 8];
+        d[0] = to_f(sectors[i].floorheight);
+        d[1] = to_f(sectors[i].ceilingheight);
+        d[2] = (float)sectors[i].lightlevel;
+        d[3] = (float)GL_FLAT_ID(flattranslation[sectors[i].floorpic]);
+        d[4] = (float)GL_FLAT_ID(flattranslation[sectors[i].ceilingpic]);
+        d[5] = d[6] = d[7] = 0;
     }
     num_captured_sectors = numsectors;
+    if (side_alloc < numsides) {
+        side_alloc = numsides;
+        side_data = realloc(side_data, (size_t)side_alloc * 4 * sizeof *side_data);
+        if (!side_data)
+            abort();
+    }
+    for (int i = 0; i < numsides; i++) {
+        short *d = &side_data[i * 4];
+        d[0] = (short)texturetranslation[sides[i].toptexture];
+        d[1] = (short)texturetranslation[sides[i].midtexture];
+        d[2] = (short)texturetranslation[sides[i].bottomtexture];
+        d[3] = 0;
+    }
+    num_captured_sides = numsides;
+    extra_light = player->extralight;
+    fixed_map = player->fixedcolormap ? player->fixedcolormap : -1;
 
     // The camera (task 04.8). The head looks along the player's angle plus the part of the head's
     // yaw that hasn't reached the player yet (I_HeadView); with the head's yaw then, that fixes
@@ -355,8 +431,17 @@ static void init(void)
 {
     program = gl_program(vertex_src, fragment_src);
     u_mvp = glGetUniformLocation(program, "mvp");
-    u_sectors = glGetUniformLocation(program, "sectors");
     u_brightness = glGetUniformLocation(program, "brightness");
+    u_eye = glGetUniformLocation(program, "eye");
+    u_extralight = glGetUniformLocation(program, "extralight");
+    u_fixedmap = glGetUniformLocation(program, "fixedmap");
+    glUseProgram(program);
+    glUniform1i(glGetUniformLocation(program, "sectors"), GL_UNIT_SECTORS);
+    glUniform1i(glGetUniformLocation(program, "sides"), GL_UNIT_SIDES);
+    glUniform1i(glGetUniformLocation(program, "atlas"), GL_UNIT_ATLAS);
+    glUniform1i(glGetUniformLocation(program, "rects"), GL_UNIT_RECTS);
+    glUniform1i(glGetUniformLocation(program, "colormap"), GL_UNIT_COLORMAP);
+    glUniform1i(glGetUniformLocation(program, "palette"), GL_UNIT_PALETTE);
     glGenVertexArrays(1, &vao);
     glGenBuffers(1, &vbo);
     glBindVertexArray(vao);
@@ -369,10 +454,35 @@ static void init(void)
     glEnableVertexAttribArray(2);
     glVertexAttribIPointer(2, 2, GL_SHORT, stride, (void *)offsetof(wall_vertex_t, sector));
     glBindVertexArray(0);
-    glGenTextures(1, &sector_tex);
-    glBindTexture(GL_TEXTURE_2D, sector_tex);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    GLuint *tables[2] = {&sector_tex, &side_tex};
+    for (int i = 0; i < 2; i++) {
+        glGenTextures(1, tables[i]);
+        glBindTexture(GL_TEXTURE_2D, *tables[i]);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    }
+}
+
+// Uploads `count` texels of `texel_size` bytes as a table texture (TABLE_W per row, padded).
+static void upload_table(GLuint tex, int unit, GLenum internal, GLenum format, GLenum type, const void *data,
+                         int count, int texel_size)
+{
+    static unsigned char *padded;
+    static size_t padded_size;
+    int rows = (count + TABLE_W - 1) / TABLE_W;
+    rows = rows ? rows : 1;
+    size_t size = (size_t)rows * TABLE_W * (size_t)texel_size;
+    if (size > padded_size) {
+        padded = realloc(padded, size);
+        if (!padded)
+            abort();
+        padded_size = size;
+    }
+    memcpy(padded, data, (size_t)count * (size_t)texel_size);
+    glActiveTexture(GL_TEXTURE0 + unit);
+    glBindTexture(GL_TEXTURE_2D, tex);
+    glTexImage2D(GL_TEXTURE_2D, 0, internal, TABLE_W, rows, 0, format, type, padded);
+    glActiveTexture(GL_TEXTURE0);
 }
 
 void GL_DrawWorld(const XrEye *eye, float brightness)
@@ -389,26 +499,11 @@ void GL_DrawWorld(const XrEye *eye, float brightness)
         walls_uploaded = true;
     }
 
-    // Sector table, padded to whole rows.
-    glActiveTexture(GL_TEXTURE3);
-    glBindTexture(GL_TEXTURE_2D, sector_tex);
-    int rows = (num_captured_sectors + SECTOR_TEX_W - 1) / SECTOR_TEX_W;
-    static float *padded;
-    static int padded_rows;
-    if (rows > padded_rows) {
-        padded = realloc(padded, (size_t)rows * SECTOR_TEX_W * 4 * sizeof *padded);
-        if (!padded)
-            abort();
-        padded_rows = rows;
-    }
-    memcpy(padded, sector_data, (size_t)num_captured_sectors * 4 * sizeof *padded);
-    if (rows != sector_tex_h) {
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, SECTOR_TEX_W, rows, 0, GL_RGBA, GL_FLOAT, padded);
-        sector_tex_h = rows;
-    } else {
-        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, SECTOR_TEX_W, rows, GL_RGBA, GL_FLOAT, padded);
-    }
-    glActiveTexture(GL_TEXTURE0);
+    upload_table(sector_tex, GL_UNIT_SECTORS, GL_RGBA32F, GL_RGBA, GL_FLOAT, sector_data, num_captured_sectors * 2,
+                 4 * sizeof(float));
+    upload_table(side_tex, GL_UNIT_SIDES, GL_RGBA16I, GL_RGBA_INTEGER, GL_SHORT, side_data, num_captured_sides,
+                 4 * sizeof(short));
+    GL_BindTextures();
 
     // Map units -> metres, the eye point to the origin, and the map turned so that the direction
     // the head looked at capture lies at the head's yaw then (GL yaw = map angle - 90°).
@@ -419,8 +514,10 @@ void GL_DrawWorld(const XrEye *eye, float brightness)
 
     glUseProgram(program);
     glUniformMatrix4fv(u_mvp, 1, GL_FALSE, mvp.m);
-    glUniform1i(u_sectors, 3);
     glUniform1f(u_brightness, brightness);
+    glUniform2f(u_eye, cam.x, cam.y);
+    glUniform1i(u_extralight, extra_light);
+    glUniform1i(u_fixedmap, fixed_map);
     glDisable(GL_BLEND);
     glEnable(GL_DEPTH_TEST);
     glDepthFunc(GL_LESS);

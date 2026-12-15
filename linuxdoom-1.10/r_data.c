@@ -733,6 +733,62 @@ int	R_TextureNumForName (char* name)
 
 
 //
+// R_ComposeTexture
+// DOOM 3D (task 04.3), see r_data.h. Patches are drawn in order, like R_GenerateComposite, but
+// with the gaps between posts kept as gaps.
+//
+void R_ComposeTexture (int texnum, byte* index, byte* coverage)
+{
+    texture_t*	texture = textures[texnum];
+    int		w = texture->width;
+    int		h = texture->height;
+    int		i, x, y;
+
+    memset (index, 0, w*h);
+    memset (coverage, 0, w*h);
+    for (i=0 ; i<texture->patchcount ; i++)
+    {
+	texpatch_t*	tp = &texture->patches[i];
+	patch_t*	patch = W_CacheLumpNum (tp->patch, PU_CACHE);
+	int		pw = SHORT(patch->width);
+
+	for (x=0 ; x<pw ; x++)
+	{
+	    int		tx = tp->originx + x;
+	    column_t*	col;
+
+	    if (tx < 0 || tx >= w)
+		continue;
+	    col = (column_t *)((byte *)patch + LONG(patch->columnofs[x]));
+	    while (col->topdelta != 0xff)
+	    {
+		byte*	src = (byte *)col + 3;
+		for (y=0 ; y<col->length ; y++)
+		{
+		    int	ty = tp->originy + col->topdelta + y;
+		    if (ty >= 0 && ty < h)
+		    {
+			index[ty*w+tx] = src[y];
+			coverage[ty*w+tx] = 255;
+		    }
+		}
+		col = (column_t *)((byte *)col + col->length + 4);
+	    }
+	}
+    }
+}
+
+
+
+void R_TextureSize (int texnum, int* width, int* height)
+{
+    *width = textures[texnum]->width;
+    *height = textures[texnum]->height;
+}
+
+
+
+//
 // R_PrecacheLevel
 // Preloads all relevant graphics for the level.
 //

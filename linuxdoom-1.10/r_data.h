@@ -42,6 +42,11 @@ R_GetColumn
 void R_InitData (void);
 void R_PrecacheLevel (void);
 
+// DOOM 3D (task 04.3): texture texnum's pixels for the GPU renderer, width x height row-major:
+// palette indices, and coverage (255 where a patch has a pixel, 0 in its gaps).
+void R_ComposeTexture (int texnum, byte* index, byte* coverage);
+void R_TextureSize (int texnum, int* width, int* height);
+
 
 // Retrieval.
 // Floor/ceiling opaque texture tiles,
