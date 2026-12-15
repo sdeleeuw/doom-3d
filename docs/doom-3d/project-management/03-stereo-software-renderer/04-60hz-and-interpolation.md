@@ -82,5 +82,5 @@ are interpolated between tics so motion is smooth. Head motion always uses the n
   usually 20–26 ms with the frame rate still at 60.0, so no frame is lost: the swap returns with some
   jitter (compositor). Now and then 34–37 ms, one missed vsync.
 - 2026-12-15: the user confirmed doors, lifts and monsters look right ("everything works fine").
-  Teleports are still untested on the glasses (E1M1 has none; the first is in E1M2). Headless, the
+  Teleports are still untested on the glasses (the first teleporter of the shareware episode is in E1M5; none of the demos uses one). Headless, the
   jump threshold keeps teleported things from being interpolated (code path, not yet seen).
