@@ -8,10 +8,13 @@
 #include "xr/mat4.h"
 
 // In the interpolated state: the things around `viewer` (not its own), each with the rotation
-// frame seen from the viewer's eye point, facing it.
-void GL_CaptureSprites(const player_t *viewer);
+// frame seen from the viewer's eye point, facing it; in a flat window (GL_FlatView) parallel to
+// the view plane of `view_angle`, like R_ProjectSprite.
+void GL_CaptureSprites(const player_t *viewer, angle_t view_angle);
 
-// Draws the captured sprites with the world's transform; depth test on. Uniforms as for the walls.
-void GL_DrawSprites(const mat4 *mvp, float brightness, float eye_x, float eye_y, int extralight, int fixedmap);
+// Draws the captured sprites with the world's transform; depth test on. Uniforms as for the walls
+// (dir: the light direction of GL_SetDepthLight, or 0, 0).
+void GL_DrawSprites(const mat4 *mvp, float brightness, float eye_x, float eye_y, float dir_x, float dir_y,
+                    int extralight, int fixedmap);
 
 #endif

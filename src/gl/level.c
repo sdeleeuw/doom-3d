@@ -82,7 +82,7 @@ static struct {
 
 // GL objects.
 static GLuint program, vao, vbo, sector_tex, side_tex;
-static GLint u_mvp, u_brightness, u_eye, u_eye3, u_extralight, u_fixedmap, u_sky_tex, u_sky_fill;
+static GLint u_mvp, u_brightness, u_eye, u_light_dir, u_eye3, u_extralight, u_fixedmap, u_sky_tex, u_sky_fill;
 static int sky_fill; // palette index above the sky texture
 
 static const char *vertex_src =
@@ -149,15 +149,17 @@ static const char *vertex_src =
 
 // Colour as the software renderer picks it: the texel's palette index through the COLORMAP of the
 // light level, which falls off with distance (zlight for flats, scalelight for walls, computed for
-// the original 320-pixel-wide view so it doesn't depend on our FOV or resolution). The distance is
-// measured horizontally from the eye rather than along the view direction, so light doesn't change
-// when you turn your head.
+// the original 320-pixel-wide view so it doesn't depend on our FOV or resolution). In stereo the
+// distance is measured horizontally from the eye rather than along the view direction, so light
+// doesn't change when you turn your head; in a flat window (GL_SetFlatView, light_dir set) it is
+// the depth along the view direction, as in the software renderer.
 static const char *fragment_src =
     "#version 300 es\n"
     "precision highp float;\n"
     "precision highp int;\n"
     "uniform float brightness;\n"
     "uniform vec2 eye;\n"
+    "uniform vec2 light_dir;\n"
     "uniform vec3 eye3;\n"
     "uniform int fixedmap;\n"
     "uniform int sky_tex;\n"
@@ -204,7 +206,7 @@ static const char *fragment_src =
     "        discard;\n"
     "    int level = fixedmap;\n"
     "    if (level < 0) {\n"
-    "        float dist = max(length(world - eye), 1.0);\n"
+    "        float dist = max(light_dir == vec2(0.0) ? length(world - eye) : dot(world - eye, light_dir), 1.0);\n"
     "        int startmap = (15 - lightnum) * 4;\n"
     "        if (is_flat != 0) {\n"
     "            int j = min(int(dist) >> 4, 127);\n"
@@ -221,6 +223,18 @@ static const char *fragment_src =
 void GL_LevelChanged(void)
 {
     dirty = true;
+}
+
+static boolean flat_view;
+
+void GL_SetFlatView(boolean on)
+{
+    flat_view = on;
+}
+
+boolean GL_FlatView(void)
+{
+    return flat_view;
 }
 
 static void add_vertex(wall_vertex_t v)
@@ -503,7 +517,6 @@ void GL_CaptureView(player_t *player, fixed_t frac)
         fill_for = skytexture;
     }
     extra_light = player->extralight;
-    GL_CaptureSprites(player);
     fixed_map = player->fixedcolormap ? player->fixedcolormap : -1;
 
     // The camera (task 04.8). The head looks along the player's angle plus the part of the head's
@@ -522,6 +535,7 @@ void GL_CaptureView(player_t *player, fixed_t frac)
     cam.units_per_m = I_WorldScale();
     cam.aim_angle = (float)(player->mo->angle * (2.0 * M_PI / 4294967296.0));
     cam.valid = true;
+    GL_CaptureSprites(player, a);
 }
 
 static void init(void)
@@ -530,6 +544,7 @@ static void init(void)
     u_mvp = glGetUniformLocation(program, "mvp");
     u_brightness = glGetUniformLocation(program, "brightness");
     u_eye = glGetUniformLocation(program, "eye");
+    u_light_dir = glGetUniformLocation(program, "light_dir");
     u_eye3 = glGetUniformLocation(program, "eye3");
     u_sky_tex = glGetUniformLocation(program, "sky_tex");
     u_sky_fill = glGetUniformLocation(program, "sky_fill");
@@ -653,6 +668,8 @@ void GL_DrawWorld(const XrEye *eye, float brightness)
     glUniformMatrix4fv(u_mvp, 1, GL_FALSE, mvp.m);
     glUniform1f(u_brightness, brightness);
     glUniform2f(u_eye, cam.x, cam.y);
+    float dir_x = flat_view ? cosf(cam.angle) : 0.0f, dir_y = flat_view ? sinf(cam.angle) : 0.0f;
+    glUniform2f(u_light_dir, dir_x, dir_y);
     // This eye in map units, for the sky: the eye's position in tracking space taken back through
     // the model transform.
     {
@@ -673,7 +690,7 @@ void GL_DrawWorld(const XrEye *eye, float brightness)
     glEnable(GL_CULL_FACE);
     glCullFace(GL_BACK);
     glDrawArrays(GL_TRIANGLES, 0, num_walls);
-    GL_DrawSprites(&mvp, brightness, cam.x, cam.y, extra_light, fixed_map);
+    GL_DrawSprites(&mvp, brightness, cam.x, cam.y, dir_x, dir_y, extra_light, fixed_map);
     if (I_Crosshair())
         draw_crosshair(&mvp, brightness);
     glDisable(GL_CULL_FACE);

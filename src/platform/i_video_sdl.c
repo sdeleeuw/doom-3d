@@ -20,8 +20,9 @@
 //   -flash <percent>    xr_flash_percent: strength of the red and yellow flashes on the glasses
 //   -headless           no window at all (tests)
 // DOOM3D_SCREENSHOT=file.png writes frame DOOM3D_SCREENSHOT_FRAME (default 60) as PNG and quits,
-// so output can be checked without looking at the screen. Alt+Enter toggles fullscreen (window
-// mode). The xr hotkeys (Home, End, PgUp/PgDn, Insert) are described in src/xr/xr.h.
+// so output can be checked without looking at the screen. DOOM3D_SCREENSHOT_TIC=n takes the first
+// frame of game tic n instead: the same game state whatever the frame rate. Alt+Enter toggles
+// fullscreen (window mode). The xr hotkeys (Home, End, PgUp/PgDn, Insert) are described in src/xr/xr.h.
 
 #include <math.h>
 #include <stdio.h>
@@ -37,6 +38,7 @@
 #include "i_system.h"
 #include "i_video.h"
 #include "m_argv.h"
+#include "r_main.h"
 #include "v_video.h"
 #include "w_wad.h"
 #include "z_zone.h"
@@ -76,6 +78,7 @@ static int mouse_buttons;
 static float mouse_dx, mouse_dy;
 static const char *shot_path;
 static int shot_frame = 60, frame_count;
+static int shot_tic = -1; // DOOM3D_SCREENSHOT_TIC: at the first frame of this game tic instead
 static boolean have_frame;
 static boolean have_stereo;      // the last frame has a stereo 3D view (stereo_sw.c)
 static d3_stereo_frame_t stereo; // ... and this is it
@@ -139,6 +142,9 @@ void I_InitGraphics(void)
     const char *frame = getenv("DOOM3D_SCREENSHOT_FRAME");
     if (frame)
         shot_frame = atoi(frame);
+    const char *tic = getenv("DOOM3D_SCREENSHOT_TIC");
+    if (tic)
+        shot_tic = atoi(tic);
 
     const char *fake_yaw = getenv("DOOM3D_FAKE_HEAD_YAW");
     const char *fake_pitch = getenv("DOOM3D_FAKE_HEAD_PITCH");
@@ -274,6 +280,31 @@ static void update_mouse_grab(void)
     }
 }
 
+// The GPU world in a flat window gets vanilla's projection, so it looks like DOOM on a monitor and
+// like the software renderer (tools/compare-renderers.sh): only inside the view window of the
+// letterboxed 320x200 screen, 90 degrees across its width, rows 1.2 times taller than columns and
+// the horizon in the middle of the view window rather than of the whole window.
+static void vanilla_projection(XrFrame *f)
+{
+    int lw = f->width, lh = (int)(f->width / DISPLAY_ASPECT);
+    if (lh > f->height) {
+        lh = f->height;
+        lw = (int)(f->height * DISPLAY_ASPECT);
+    }
+    int lx = (f->width - lw) / 2, ly = (f->height - lh) / 2;
+    XrEye *e = &f->eye[0];
+    e->viewport[0] = lx + viewwindowx * lw / SCREENWIDTH;
+    e->viewport[1] = ly + (SCREENHEIGHT - viewwindowy - viewheight) * lh / SCREENHEIGHT;
+    e->viewport[2] = scaledviewwidth * lw / SCREENWIDTH;
+    e->viewport[3] = viewheight * lh / SCREENHEIGHT;
+    // Symmetric frustum with tangents ±1 horizontally and ±viewheight/scaledviewwidth vertically
+    // (one row is as tall as one column in DOOM's projection); near and far stay as they are.
+    e->proj.m[0] = 1.0f;
+    e->proj.m[8] = 0.0f;
+    e->proj.m[5] = (float)scaledviewwidth / (float)viewheight;
+    e->proj.m[9] = 0.0f;
+}
+
 // reuse: same frame as last time (I_Idle), only the head pose is new.
 static void present(boolean reuse)
 {
@@ -305,6 +336,9 @@ static void present(boolean reuse)
             l.posed = true;
             l.pose_yaw = f.yaw;
             l.pose_pitch = f.pitch;
+            if (f.mode == XR_FLAT)
+                vanilla_projection(&f);
+            GL_SetFlatView(f.mode == XR_FLAT);
         }
         xr_present_layers(&f, &l, palette_rgba, palette_dirty, follow_yaw);
     } else {
@@ -350,12 +384,19 @@ static void take_requested_shot(void)
     players[consoleplayer].message = msg;
 }
 
+static boolean shot_due(void)
+{
+    if (!shot_path)
+        return false;
+    return shot_tic >= 0 ? gametic >= shot_tic : frame_count == shot_frame;
+}
+
 void I_FinishUpdate(void)
 {
     frame_count++;
     have_stereo = D3_StereoFrame(&stereo);
     if (headless) {
-        if (shot_path && frame_count == shot_frame)
+        if (shot_due())
             write_screenshot();
         return;
     }
@@ -364,7 +405,7 @@ void I_FinishUpdate(void)
 
     present(false);
     have_frame = true;
-    if (shot_path && frame_count == shot_frame)
+    if (shot_due())
         write_screenshot();
     take_requested_shot();
     xr_end_frame();

@@ -68,3 +68,6 @@ completes milestone **M3** together with 04.7.
   window by temporarily giving every sprite the flag; spectres themselves still to see.
 - Flat window, E1M1 and E1M3 starts: items, barrels and corpses where the software renderer shows
   them. Still to check: rotations of a monster, full-bright frames, spectres, sprites against walls.
+- 2026-12-15, pixel comparison (04.3): in a flat window sprites are now parallel to the view plane,
+  as in `R_ProjectSprite`, with light by depth; in stereo they keep facing the eye point. The only
+  sprite difference left at the map starts is the lift of corpses onto the floor.

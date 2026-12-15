@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "doomstat.h"
+#include "gl/level.h"
 #include "gl/sprites.h"
 #include "gl/textures.h"
 #include "m_swap.h"
@@ -39,7 +40,7 @@ static short *patch_height; // per sprite lump
 static unsigned capture_serial, uploaded_serial;
 
 static GLuint program, vao, vbo;
-static GLint u_mvp, u_brightness, u_eye, u_extralight, u_fixedmap, u_frame;
+static GLint u_mvp, u_brightness, u_eye, u_light_dir, u_extralight, u_fixedmap, u_frame;
 
 static const char *vertex_src =
     "#version 300 es\n"
@@ -76,6 +77,7 @@ static const char *fragment_src =
     "precision highp int;\n"
     "uniform float brightness;\n"
     "uniform vec2 eye;\n"
+    "uniform vec2 light_dir;\n"
     "uniform int fixedmap;\n"
     "uniform int frame;\n"
     "uniform highp usampler2D atlas;\n"
@@ -106,7 +108,7 @@ static const char *fragment_src =
     "    if (level < 0 && (flags & 1) != 0)\n"
     "        level = 0;\n"
     "    if (level < 0) {\n"
-    "        float dist = max(length(world - eye), 1.0);\n"
+    "        float dist = max(light_dir == vec2(0.0) ? length(world - eye) : dot(world - eye, light_dir), 1.0);\n"
     "        int j = min(int(2560.0 / dist), 47);\n"
     "        level = clamp((15 - lightnum) * 4 - j / 2, 0, 31);\n"
     "    }\n"
@@ -138,7 +140,8 @@ static float to_f(fixed_t f)
     return (float)f / FRACUNIT;
 }
 
-static void add_thing(const mobj_t *thing, fixed_t view_x, fixed_t view_y)
+// right_x, right_y: the view plane's right-hand direction, or 0, 0 to face the eye point.
+static void add_thing(const mobj_t *thing, fixed_t view_x, fixed_t view_y, float right_x, float right_y)
 {
     const spritedef_t *sprdef = &sprites[thing->sprite];
     if ((thing->frame & FF_FRAMEMASK) >= sprdef->numframes)
@@ -163,6 +166,10 @@ static void add_thing(const mobj_t *thing, fixed_t view_x, fixed_t view_y)
     if (len < 1.0f)
         return;
     float rx = dy / len, ry = -dx / len;
+    if (right_x != 0.0f || right_y != 0.0f) {
+        rx = right_x;
+        ry = right_y;
+    }
 
     float width = to_f(spritewidth[lump]), left = to_f(spriteoffset[lump]);
     float top = to_f(thing->z + spritetopoffset[lump]);
@@ -196,7 +203,7 @@ static void add_thing(const mobj_t *thing, fixed_t view_x, fixed_t view_y)
     add(tl);
 }
 
-void GL_CaptureSprites(const player_t *viewer)
+void GL_CaptureSprites(const player_t *viewer, angle_t view_angle)
 {
     if (!patch_height) {
         patch_height = malloc((size_t)numspritelumps * sizeof *patch_height);
@@ -209,13 +216,19 @@ void GL_CaptureSprites(const player_t *viewer)
     }
     num_verts = num_fuzz = 0;
     capture_serial++;
+    float right_x = 0.0f, right_y = 0.0f;
+    if (GL_FlatView()) {
+        double a = view_angle * (2.0 * M_PI / 4294967296.0);
+        right_x = (float)sin(a);
+        right_y = (float)-cos(a);
+    }
     for (thinker_t *th = thinkercap.next; th != &thinkercap; th = th->next) {
         if (th->function.acp1 != (actionf_p1)P_MobjThinker)
             continue;
         const mobj_t *mo = (const mobj_t *)th;
         if (mo == viewer->mo || (mo->flags & MF_NOSECTOR))
             continue;
-        add_thing(mo, viewer->mo->x, viewer->mo->y);
+        add_thing(mo, viewer->mo->x, viewer->mo->y, right_x, right_y);
     }
     num_opaque = num_verts;
     for (int i = 0; i < num_fuzz; i++)
@@ -228,6 +241,7 @@ static void init(void)
     u_mvp = glGetUniformLocation(program, "mvp");
     u_brightness = glGetUniformLocation(program, "brightness");
     u_eye = glGetUniformLocation(program, "eye");
+    u_light_dir = glGetUniformLocation(program, "light_dir");
     u_extralight = glGetUniformLocation(program, "extralight");
     u_fixedmap = glGetUniformLocation(program, "fixedmap");
     u_frame = glGetUniformLocation(program, "frame");
@@ -250,7 +264,8 @@ static void init(void)
     glBindVertexArray(0);
 }
 
-void GL_DrawSprites(const mat4 *mvp, float brightness, float eye_x, float eye_y, int extralight, int fixedmap)
+void GL_DrawSprites(const mat4 *mvp, float brightness, float eye_x, float eye_y, float dir_x, float dir_y,
+                    int extralight, int fixedmap)
 {
     if (!num_verts)
         return;
@@ -267,6 +282,7 @@ void GL_DrawSprites(const mat4 *mvp, float brightness, float eye_x, float eye_y,
     glUniformMatrix4fv(u_mvp, 1, GL_FALSE, mvp->m);
     glUniform1f(u_brightness, brightness);
     glUniform2f(u_eye, eye_x, eye_y);
+    glUniform2f(u_light_dir, dir_x, dir_y);
     glUniform1i(u_extralight, extralight);
     glUniform1i(u_fixedmap, fixedmap);
     glUniform1i(u_frame, (int)(capture_serial & 0x7fffffff));

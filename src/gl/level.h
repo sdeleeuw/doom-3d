@@ -23,6 +23,13 @@
 // P_SetupLevel: geometry is rebuilt at the next capture.
 void GL_LevelChanged(void);
 
+// A flat window (no head to turn): draw as the software renderer does, with light falling off by
+// depth along the view direction and sprites parallel to the view plane. In stereo light falls
+// off with the distance from the eye and sprites face the eye point, so neither changes when you
+// turn your head. Takes effect from the next capture.
+void GL_SetFlatView(boolean on);
+boolean GL_FlatView(void);
+
 // Copies the view of `player` (interpolated by `frac`, see interp.h) for the next GL_DrawWorld.
 void GL_CaptureView(player_t *player, fixed_t frac);
 

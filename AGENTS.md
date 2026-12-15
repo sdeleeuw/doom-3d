@@ -70,6 +70,7 @@ Planned, introduced by the tasks in epic 01 and later:
 - Run without a window (tests, agents): add `-headless`
 - Check the picture without looking at the screen: `DOOM3D_SCREENSHOT=out.png
   DOOM3D_SCREENSHOT_FRAME=400 ./build/doom3d -iwad wads/doom1.wad -headless`, then view the PNG
+  (`DOOM3D_SCREENSHOT_TIC=<n>` instead: at game tic n, the same game state at any frame rate)
 - Check stereo without the glasses: add `-sbs` to a `-headless` screenshot run; the PNG then shows
   both eyes' 3D views side by side (960×540 each, 90° (`xr_fov_tenths`), without the 2D layer). `-eyewidth <px>`
   sets the eye resolution, `-fov <deg>` the field of view, `-eyesep <units>` exaggerates the eye
@@ -100,7 +101,11 @@ Planned, introduced by the tasks in epic 01 and later:
 - The 3D view comes from the GPU renderer (epic 04, `xr_renderer "gpu"`, the default) or the
   original software renderer (`-software`, `xr_renderer "software"`). The GPU renderer needs a
   window, so test it with `-flat -noimu` and `DOOM3D_SCREENSHOT` (without `-headless`);
-  `-headless`, and so the tests, always use the software renderer
+  `-headless`, and so the tests, always use the software renderer. In a flat window the GPU
+  renderer draws as vanilla does (projection, light by depth, sprites parallel to the screen)
+- Compare the two renderers: `nix-shell --run 'make all compare'`, then
+  `tools/compare-renderers.sh [outdir] [maps...]` (opens a flat window per shot; percentages per
+  map plus diff images, see task 04.3)
 - Regression check (deterministic demo playback): `nix-shell --run 'make test'`
 
 Keep these commands accurate when the build changes.

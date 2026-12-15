@@ -60,6 +60,12 @@ xr-test: $(BUILD)/xr_test
 $(BUILD)/xr_test: $(BUILD)/tools/xr_test.o $(XR_OBJS)
 	$(CC) $(LDFLAGS) -o $@ $^ $(LDLIBS)
 
+# Screenshot comparison of the two renderers (tools/compare-renderers.sh).
+compare: $(BUILD)/compare
+
+$(BUILD)/compare: $(BUILD)/tools/compare.o $(BUILD)/src/third_party_impl.o
+	$(CC) $(LDFLAGS) -o $@ $^ -lm
+
 $(BUILD)/tools/%.o: tools/%.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(WARN_NEW) -c -o $@ $<
@@ -71,6 +77,6 @@ test: $(TARGET)
 clean:
 	rm -rf build
 
-.PHONY: all debug test clean xr-test
+.PHONY: all debug test clean xr-test compare
 
 -include $(OBJS:.o=.d)

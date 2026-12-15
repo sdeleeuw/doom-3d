@@ -735,7 +735,9 @@ int	R_TextureNumForName (char* name)
 //
 // R_ComposeTexture
 // DOOM 3D (task 04.3), see r_data.h. Patches are drawn in order, like R_GenerateComposite, but
-// with the gaps between posts kept as gaps.
+// with the gaps between posts kept as gaps. Like R_GenerateLookup, a column covered by a single
+// patch comes straight from that patch, so its originy is ignored (SKY1, TEKWALL5, the DIRT
+// switches and a few more rely on that).
 //
 void R_ComposeTexture (int texnum, byte* index, byte* coverage)
 {
@@ -743,6 +745,20 @@ void R_ComposeTexture (int texnum, byte* index, byte* coverage)
     int		w = texture->width;
     int		h = texture->height;
     int		i, x, y;
+    byte*	patchcount = Z_Malloc (w, PU_STATIC, 0);
+
+    memset (patchcount, 0, w);
+    for (i=0 ; i<texture->patchcount ; i++)
+    {
+	texpatch_t*	tp = &texture->patches[i];
+	patch_t*	patch = W_CacheLumpNum (tp->patch, PU_CACHE);
+	int		x1 = tp->originx < 0 ? 0 : tp->originx;
+	int		x2 = tp->originx + SHORT(patch->width);
+
+	for (x=x1 ; x<x2 && x<w ; x++)
+	    if (patchcount[x] < 255)
+		patchcount[x]++;
+    }
 
     memset (index, 0, w*h);
     memset (coverage, 0, w*h);
@@ -765,7 +781,7 @@ void R_ComposeTexture (int texnum, byte* index, byte* coverage)
 		byte*	src = (byte *)col + 3;
 		for (y=0 ; y<col->length ; y++)
 		{
-		    int	ty = tp->originy + col->topdelta + y;
+		    int	ty = (patchcount[tx] == 1 ? 0 : tp->originy) + col->topdelta + y;
 		    if (ty >= 0 && ty < h)
 		    {
 			index[ty*w+tx] = src[y];
@@ -776,6 +792,7 @@ void R_ComposeTexture (int texnum, byte* index, byte* coverage)
 	    }
 	}
     }
+    Z_Free (patchcount);
 }
 
 

@@ -37,17 +37,17 @@ distance (decision B6), fake contrast on walls, and the same textures as the sof
 5. **Extra light** (`extralight` from muzzle flashes) and `fixedcolormap` (light amp, invulnerability)
    as uniforms; see 04.9.
 6. Validation: render the same view with both renderers in flat mode and compute the pixel difference
-   (`tools/compare.py`). Expect small differences at edges, none in the colours.
+   (`tools/compare.c`, `tools/compare-renderers.sh`). Expect small differences at edges, none in the colours.
 
 ## Files
 - new: `src/gl/textures.c`, `src/gl/textures.h`, `src/gl/shaders/common.glsl`
 - `src/gl/level.c`
-- new: `tools/compare.py`
+- new: `tools/compare.c`, `tools/compare-renderers.sh` (`make compare`)
 
 ## Acceptance criteria
-- [ ] Screenshots of both renderers in flat mode at 90° at the start of E1M1 look the same, including
+- [x] Screenshots of both renderers in flat mode at 90° at the start of E1M1 look the same, including
       light bands on the floor in the dark room.
-- [ ] Fake contrast is visible on walls (vertical and horizontal walls differ in brightness).
+- [x] Fake contrast is visible on walls (vertical and horizontal walls differ in brightness).
 - [ ] Transparent parts of patches (grates, sprite edges) are exactly transparent; no colour fringes.
 
 ## Risks and notes
@@ -73,3 +73,39 @@ distance (decision B6), fake contrast on walls, and the same textures as the sof
     `flattranslation`, so animated textures, flats and switches change without a rebuild.
 - Flat window at the E1M1 start: looks like the software renderer (textures, nukage, light bands).
   A pixel comparison (`tools/compare.py`) is still to do.
+- 2026-12-15, pixel comparison: `make compare` builds `build/compare` (stb_image, C rather than
+  the planned Python: no PIL or numpy in the shell). `tools/compare-renderers.sh` takes the start of
+  E1M1–E1M9 with both renderers in a flat window (`-nomonsters`, `screenblocks 10`, the shot at game
+  tic 105 via the new `DOOM3D_SCREENSHOT_TIC`, so both runs show the same game state) and compares
+  one pixel per 320×200 pixel (`-g 320x200`, at the left edge of a column like `xtoviewangle`, the
+  centre of a row like `yslope`). Classes: exact, shifted (same colour one pixel away), close
+  (within a sum of 48, about one light level) and differs. The comparison found and fixed:
+  - the GPU world in a flat window used square pixels and the window's centre as horizon; it now
+    gets vanilla's projection (only the view window of the letterboxed 320x200 screen, 90° across,
+    rows 1.2× taller, horizon at the view window's centre; `vanilla_projection` in i_video_sdl.c);
+  - light by distance from the eye differs from vanilla's depth; a flat window
+    (`GL_SetFlatView`) now uses the depth along the view direction for walls, flats and sprites,
+    and sprites parallel to the view plane like `R_ProjectSprite`. Stereo keeps distance and
+    eye-facing billboards (unchanged when you turn your head);
+  - `R_ComposeTexture` applied a patch's `originy` in columns covered by a single patch, where
+    vanilla (`R_GenerateLookup`) takes the patch column as is. Affects SKY1 (8 rows), TEKWALL5,
+    BROWN144, AASTINKY and the DIRT switches.
+
+  Result (percent of the 320×200 pixels):
+
+  | map | exact | shifted | close | differs |
+  |---|---|---|---|---|
+  | E1M1 | 74.9 | 19.5 | 5.2 | 0.5 |
+  | E1M2 | 73.8 | 18.2 | 7.2 | 0.7 |
+  | E1M3 | 78.0 | 19.7 | 1.0 | 1.3 |
+  | E1M4 | 81.5 | 16.2 | 2.1 | 0.2 |
+  | E1M5 | 79.7 | 17.3 | 3.0 | 0.0 |
+  | E1M6 | 70.8 | 24.5 | 4.2 | 0.5 |
+  | E1M7 | 61.6 | 30.1 | 7.9 | 0.4 |
+  | E1M8 | 89.5 | 10.4 | 0.1 | 0.0 |
+  | E1M9 | 77.6 | 17.9 | 4.3 | 0.1 |
+
+  What remains is understood: "shifted" and "close" are texel edges (vanilla's fixed-point
+  texture steps against exact interpolation; high-contrast or distant textures show it most),
+  "differs" is almost entirely corpses lying partly below the floor, which the GPU renderer lifts
+  onto it on purpose (04.6). Colours and light levels match.
