@@ -15,7 +15,7 @@ SRCS := $(VANILLA_SRCS) $(NEW_SRCS)
 OBJS := $(SRCS:%.c=$(BUILD)/%.o)
 
 PKGS     := sdl3 glesv2 stb
-CPPFLAGS += -DNORMALUNIX -DLINUX -Ilinuxdoom-1.10 -Isrc $(shell pkg-config --cflags $(PKGS))
+CPPFLAGS += -DNORMALUNIX -DLINUX -Ilinuxdoom-1.10 -Isrc -Ithird_party/cgltf $(shell pkg-config --cflags $(PKGS))
 OPTFLAGS ?= -O2 -g
 # -fwrapv: fixed-point math relies on signed overflow wrapping.
 # -fno-strict-aliasing: the engine type-puns through pointers (lumps, zone blocks).
@@ -60,6 +60,12 @@ xr-test: $(BUILD)/xr_test
 $(BUILD)/xr_test: $(BUILD)/tools/xr_test.o $(XR_OBJS)
 	$(CC) $(LDFLAGS) -o $@ $^ $(LDLIBS)
 
+# Checks the generated GLB models (task 05.3): build/glb_check cache/models/*/*.glb
+glb-check: $(BUILD)/glb_check
+
+$(BUILD)/glb_check: $(BUILD)/tools/glb_check.o $(BUILD)/src/third_party_impl.o
+	$(CC) $(LDFLAGS) -o $@ $^ -lm
+
 # Screenshot comparison of the two renderers (tools/compare-renderers.sh).
 compare: $(BUILD)/compare
 
@@ -77,6 +83,6 @@ test: $(TARGET)
 clean:
 	rm -rf build
 
-.PHONY: all debug test clean xr-test compare
+.PHONY: all debug test clean xr-test compare glb-check
 
 -include $(OBJS:.o=.d)

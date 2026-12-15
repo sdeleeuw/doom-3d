@@ -1,6 +1,6 @@
 # 05.3 — Meshes and GLB export
 
-**Status:** open · **Size:** M · **Depends on:** 05.2
+**Status:** done · **Size:** M · **Depends on:** 05.2
 
 ## Goal
 Convert voxel models into compact triangle meshes and store them as GLB files the engine can load
@@ -30,9 +30,24 @@ quickly and standard viewers can open.
 - new: `tools/mesh_voxels.py`, `tools/glb_check.c`
 
 ## Acceptance criteria
-- [ ] All voxel models are exported; the imp's walking frame stays under ~20k triangles.
-- [ ] The GLB files open in a standard glTF viewer with correct colours.
-- [ ] `tools/glb_check` reads all files without errors and finds `_PALINDEX`.
+- [x] All voxel models are exported; the imp's walking frame stays under ~20k triangles.
+- [x] The GLB files open in a standard glTF viewer with correct colours.
+- [x] `tools/glb_check` reads all files without errors and finds `_PALINDEX`.
+
+## Progress
+- `tools/mesh_voxels.py [SPRITE ...]` writes `cache/models/<NAME>/<F>.glb` and
+  `cache/models/index.json`. Greedy meshing merges faces per axis direction and palette index; the
+  vertices are in map units with the feet at the origin, mapped to glTF as (x, z, −y), the same
+  transform as the level.
+- Attributes: `POSITION`, `NORMAL`, `COLOR_0` (normalized unsigned bytes) and `_PALINDEX` (unsigned
+  byte); one material "palette"; mesh extras hold sprite, frame, kind, full-bright flag, IoU and units.
+- Result: 93 models (all frames of 61 sprites), 884,716 triangles in total, about 60 MB, in 5 s. The
+  imp's frames have 9,966–12,338 triangles.
+- cgltf v1.15 is vendored in `third_party/cgltf/` (MIT, with its LICENSE). `make glb-check`, then
+  `build/glb_check cache/models/*/*.glb`, reports "93 of 93 files ok".
+- f3d 4.0.1 (`nix-shell -p f3d`) opens `TROO/A.glb` upright and with the palette colours.
+- The triangle count is high for many monsters at once; 05.4 measures the frame rate, and 05.5 can
+  reduce detail if needed.
 
 ## Risks and notes
 - Greedy meshing creates T-junctions, which can show tiny cracks. Usually invisible at this size; if
