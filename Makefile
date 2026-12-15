@@ -15,7 +15,7 @@ SRCS := $(VANILLA_SRCS) $(NEW_SRCS)
 OBJS := $(SRCS:%.c=$(BUILD)/%.o)
 
 PKGS     := sdl3 glesv2 stb
-CPPFLAGS += -DNORMALUNIX -DLINUX -Ilinuxdoom-1.10 -Isrc -Ithird_party/cgltf $(shell pkg-config --cflags $(PKGS))
+CPPFLAGS += -DNORMALUNIX -DLINUX -Ilinuxdoom-1.10 -Isrc -Ithird_party/cgltf -Ithird_party/nuked-opl3 $(shell pkg-config --cflags $(PKGS))
 OPTFLAGS ?= -O2 -g
 # -fwrapv: fixed-point math relies on signed overflow wrapping.
 # -fno-strict-aliasing: the engine type-puns through pointers (lumps, zone blocks).
@@ -66,6 +66,12 @@ glb-check: $(BUILD)/glb_check
 $(BUILD)/glb_check: $(BUILD)/tools/glb_check.o $(BUILD)/src/third_party_impl.o
 	$(CC) $(LDFLAGS) -o $@ $^ -lm
 
+# Renders a song to WAV through the OPL player (task 06.1): build/mus_render WAD LUMP out.wav [s]
+mus-render: $(BUILD)/mus_render
+
+$(BUILD)/mus_render: $(BUILD)/tools/mus_render.o $(BUILD)/src/music/opl_music.o $(BUILD)/src/third_party_impl.o
+	$(CC) $(LDFLAGS) -o $@ $^ -lm
+
 # Screenshot comparison of the two renderers (tools/compare-renderers.sh).
 compare: $(BUILD)/compare
 
@@ -83,6 +89,6 @@ test: $(TARGET)
 clean:
 	rm -rf build
 
-.PHONY: all debug test clean xr-test compare glb-check
+.PHONY: all debug test clean xr-test compare glb-check mus-render
 
 -include $(OBJS:.o=.d)

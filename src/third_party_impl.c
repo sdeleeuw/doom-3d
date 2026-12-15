@@ -6,3 +6,4 @@
 #include "stb_image.h"
 #define CGLTF_IMPLEMENTATION
 #include "cgltf.h"
+#include "opl3.c" // Nuked-OPL3 (task 06.1)

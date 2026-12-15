@@ -1,6 +1,6 @@
 # 06.1 — Music
 
-**Status:** open · **Size:** M · **Depends on:** 01.5 (can run in parallel from M1)
+**Status:** in progress (waiting for the user's listening test) · **Size:** M · **Depends on:** 01.5 (can run in parallel from M1)
 
 ## Goal
 DOOM's music plays with the sound of the original DOS version: OPL (AdLib/Sound Blaster) FM synthesis
@@ -37,6 +37,23 @@ using the game's own instrument bank.
 - [ ] Title music and E1M1 ("At Doom's Gate") play recognizably, in tempo, looping.
 - [ ] Music volume in the menu works; pause stops the music.
 - [ ] No audio dropouts with music and 8 sound effects together.
+
+## Progress
+- `src/music/opl_music.c`: MUS sequencer (140 ticks/s, looping), GENMIDI bank, 18 OPL3 voices
+  (oldest stolen first), double-voice instruments with the second voice's detune, percussion on MUS
+  channel 15 (notes 35–81, fixed pitch), pitch bend (±1 semitone), channel volume, pause.
+- Nuked-OPL3 1.8 vendored in `third_party/nuked-opl3/` (LGPL 2.1, commit 267ec68 of
+  https://github.com/nukeykt/Nuked-OPL3; the project has no release tags), compiled through
+  `src/third_party_impl.c`. Music is mixed into the sound-effects stream in `i_sound_sdl.c`; menu
+  volume 0–15 is the gain. `-nomusic` turns it off.
+- Pitch: DMX's frequency table lies an octave above MIDI tuning, and GENMIDI is made for that (72 of
+  the 128 melodic instruments have carrier multiplier 0, ×0.5). With MIDI tuning the E1M1 riff
+  sounded at 41 Hz; with the octave it is at 82 Hz (E2), as it should.
+- `make mus-render`, then `build/mus_render wads/doom1.wad D_E1M1 out.wav 30` renders a song to WAV
+  without the game (30 s in 0.56 s, so about 2% of a core). E1M1: about 146 bpm, peak 0.33 at full
+  volume, no clipping.
+- Not done (yet): DMX's exact volume table and voice priorities, stereo pan, `snd_musicdevice`
+  (FluidSynth).
 
 ## Risks and notes
 - Faithful DMX behaviour (voice stealing, the OPL2 "double voice" instruments) takes time to get

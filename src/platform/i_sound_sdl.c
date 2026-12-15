@@ -1,6 +1,6 @@
 // Sound interface (replaces linuxdoom-1.10/i_sound.c and the sndserv process): sound effects are
-// mixed in software into an SDL3 audio stream. Music follows in task 06.1; its functions are
-// silent stubs for now.
+// mixed in software into an SDL3 audio stream, together with the music (task 06.1, OPL emulation
+// in src/music/; -nomusic turns it off).
 //
 // Options: -nosound / -nosfx (no output; -headless implies it), -pitchshift (random pitch variation
 // as in this source release; the DOS v1.9 executable didn't do it), -sndnearest (nearest-neighbour
@@ -12,6 +12,7 @@
 #include "i_sound.h"
 #include "i_system.h"
 #include "m_argv.h"
+#include "music/opl_music.h"
 #include "w_wad.h"
 #include "z_zone.h"
 
@@ -109,6 +110,7 @@ static void SDLCALL mix(void *userdata, SDL_AudioStream *as, int additional, int
                 ch->pos += ch->step;
             }
         }
+        OPL_MusicRender(buf, n); // task 06.1
         for (int i = 0; i < 2 * n; i++)
             buf[i] = buf[i] > 1.0f ? 1.0f : buf[i] < -1.0f ? -1.0f : buf[i];
         SDL_PutAudioStreamData(as, buf, (int)(sizeof(float) * 2 * n));
@@ -135,6 +137,8 @@ void I_InitSound(void)
         fprintf(stderr, "I_InitSound: cannot open audio device (%s)\n", SDL_GetError());
         return;
     }
+    if (!M_CheckParm("-nomusic") && !OPL_MusicInit(MIX_RATE))
+        fprintf(stderr, "I_InitSound: no GENMIDI lump, no music\n");
     SDL_ResumeAudioStreamDevice(stream);
 }
 
@@ -239,13 +243,75 @@ void I_UpdateSoundParams(int handle, int vol, int sep, int pitch)
     SDL_UnlockAudioStream(stream);
 }
 
-// Music: task 06.1.
+// Music (task 06.1): one song at a time, on the emulated OPL3 (src/music/opl_music.c), mixed in
+// with the sound effects.
+static void *song_data;
+
 void I_InitMusic(void) {}
-void I_ShutdownMusic(void) {}
-void I_SetMusicVolume(int volume) { (void)volume; }
-void I_PauseSong(int handle) { (void)handle; }
-void I_ResumeSong(int handle) { (void)handle; }
-int I_RegisterSong(void *data) { (void)data; return 1; }
-void I_PlaySong(int handle, int looping) { (void)handle, (void)looping; }
-void I_StopSong(int handle) { (void)handle; }
-void I_UnRegisterSong(int handle) { (void)handle; }
+
+void I_ShutdownMusic(void)
+{
+    I_StopSong(1);
+}
+
+void I_SetMusicVolume(int volume)
+{
+    if (!stream)
+        return;
+    SDL_LockAudioStream(stream);
+    OPL_MusicVolume(volume);
+    SDL_UnlockAudioStream(stream);
+}
+
+static void pause_song(boolean paused)
+{
+    if (!stream)
+        return;
+    SDL_LockAudioStream(stream);
+    OPL_MusicPause(paused);
+    SDL_UnlockAudioStream(stream);
+}
+
+void I_PauseSong(int handle)
+{
+    (void)handle;
+    pause_song(true);
+}
+
+void I_ResumeSong(int handle)
+{
+    (void)handle;
+    pause_song(false);
+}
+
+int I_RegisterSong(void *data)
+{
+    song_data = data;
+    return 1;
+}
+
+void I_PlaySong(int handle, int looping)
+{
+    (void)handle;
+    if (!stream || !song_data)
+        return;
+    SDL_LockAudioStream(stream);
+    OPL_MusicStart(song_data, looping != 0);
+    SDL_UnlockAudioStream(stream);
+}
+
+void I_StopSong(int handle)
+{
+    (void)handle;
+    if (!stream)
+        return;
+    SDL_LockAudioStream(stream);
+    OPL_MusicStop();
+    SDL_UnlockAudioStream(stream);
+}
+
+void I_UnRegisterSong(int handle)
+{
+    I_StopSong(handle); // the lump may be freed after this
+    song_data = NULL;
+}
