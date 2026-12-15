@@ -107,6 +107,10 @@ Planned, introduced by the tasks in epic 01 and later:
   `tools/compare-renderers.sh [outdir] [maps...]` (opens a flat window per shot; percentages per
   map plus diff images, see task 04.3)
 - Regression check (deterministic demo playback): `nix-shell --run 'make test'`
+- Model tools (epic 05, Python with numpy and Pillow from `shell.nix`, output in `cache/`, never
+  committed): `nix-shell --run 'python3 -I tools/states_from_info.py && python3 -I
+  tools/extract_sprites.py'` writes `cache/states.json` and `cache/sprites/` (images, JSON and a
+  contact sheet per sprite)
 
 Keep these commands accurate when the build changes.
 
