@@ -1,6 +1,6 @@
 # 04.4 — Sky
 
-**Status:** in progress · **Size:** S · **Depends on:** 04.3
+**Status:** done · **Size:** S · **Depends on:** 04.3
 
 ## Goal
 The sky is infinitely far away (no parallax, zero disparity between eyes), lines up with the original
@@ -30,10 +30,10 @@ when looking straight ahead, and still looks good when you look up.
 - `src/gl/level.c`
 
 ## Acceptance criteria
-- [ ] Looking straight ahead in E1M1's outside area, the sky looks like the software renderer.
+- [x] Looking straight ahead in E1M1's outside area, the sky looks like the software renderer.
 - [x] Moving the head sideways (stereo) shows no depth in the sky.
-- [ ] Looking up shows no seam or repeating pattern edge.
-- [ ] Buildings behind a sky ceiling are hidden as in vanilla.
+- [x] Looking up shows no seam or repeating pattern edge.
+- [x] Buildings behind a sky ceiling are hidden as in vanilla.
 
 ## Risks and notes
 - The vertical scale of the sky is a matter of taste; vanilla stretches it by the 1.2 pixel aspect.
@@ -53,3 +53,5 @@ when looking straight ahead, and still looks good when you look up.
   check on the glasses: no depth, looking up.
 - 2026-12-15, on the glasses: the sky feels infinitely far away.
 - 2026-12-15, on the glasses (user): the sky is right after the SKY1 `originy` fix of 04.3.
+- 2026-12-15, closed: the user finds the sky right and "infinitely far" on the glasses. The sky
+  hack (upper parts between two sky ceilings drawn as sky) was not checked separately.

@@ -1,6 +1,6 @@
 # 04.7 — Weapon and HUD
 
-**Status:** in progress · **Size:** M · **Depends on:** 04.6, 03.5
+**Status:** done · **Size:** M · **Depends on:** 04.6, 03.5
 
 ## Goal
 The weapon is held "in your hands" at a comfortable stereo depth, the status bar and messages are
@@ -31,9 +31,9 @@ readable, and you can see where you are aiming.
 - `src/xr/present.c` (2D layer), `src/gl/shaders/sprite.*`
 
 ## Acceptance criteria
-- [ ] The weapon is visible and comfortable to look at on the glasses (no double image).
-- [ ] Firing, switching weapons and bobbing work as in vanilla.
-- [ ] The status bar is readable during play.
+- [x] The weapon is visible and comfortable to look at on the glasses (no double image).
+- [x] Firing, switching weapons and bobbing work as in vanilla.
+- [x] The status bar is readable during play.
 - [x] With the crosshair on, shots land where it points (test against a wall: bullet puffs).
 
 ## Risks and notes
@@ -60,3 +60,6 @@ readable, and you can see where you are aiming.
 - 2026-12-15, on the glasses (user): shots land on the dot. With head-aim the dot stays about in
   the middle horizontally; looking up or down moves it on the screen, since it stays at eye height
   where the shots go (vanilla aims vertically by itself). Works as intended.
+- 2026-12-15, closed with the weapon on the head-locked 2D panel (vanilla's own drawing): the
+  user finds it good on the glasses, so the weapon as a quad in 3D (step 1) is not built. Revisit
+  if the flat weapon looks out of place next to the 3D models of epic 05.

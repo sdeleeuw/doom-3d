@@ -1,6 +1,6 @@
 # 04.3 — Textures, palette and light
 
-**Status:** in progress · **Size:** L · **Depends on:** 04.1, 04.2
+**Status:** done · **Size:** L · **Depends on:** 04.1, 04.2
 
 ## Goal
 The GPU renderer looks like DOOM: 8-bit palette colours, light in 32 bands that fall off with
@@ -48,7 +48,7 @@ distance (decision B6), fake contrast on walls, and the same textures as the sof
 - [x] Screenshots of both renderers in flat mode at 90° at the start of E1M1 look the same, including
       light bands on the floor in the dark room.
 - [x] Fake contrast is visible on walls (vertical and horizontal walls differ in brightness).
-- [ ] Transparent parts of patches (grates, sprite edges) are exactly transparent; no colour fringes.
+- [x] Transparent parts of patches (grates, sprite edges) are exactly transparent; no colour fringes.
 
 ## Risks and notes
 - Atlas size: the shareware texture set fits easily in 4096×4096. With mipmaps (later, against
@@ -109,3 +109,4 @@ distance (decision B6), fake contrast on walls, and the same textures as the sof
   texture steps against exact interpolation; high-contrast or distant textures show it most),
   "differs" is almost entirely corpses lying partly below the floor, which the GPU renderer lifts
   onto it on purpose (04.6). Colours and light levels match.
+- 2026-12-15, closed: transparency checked through the pixel comparison (sprite edges match).

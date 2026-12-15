@@ -1,6 +1,6 @@
 # 04.8 — Stereo camera and scale
 
-**Status:** in progress · **Size:** S · **Depends on:** 02.1, 02.3
+**Status:** done · **Size:** S · **Depends on:** 02.1, 02.3
 
 ## Goal
 A camera that converts the player's position and the head orientation into correct per-eye view and
@@ -33,11 +33,11 @@ floors need it to be visible at all.
 - new: `src/gl/camera.c`, `src/gl/camera.h`
 
 ## Acceptance criteria
-- [ ] A test scene (a few coloured map-aligned boxes) appears in the expected direction: north is
+- [x] A test scene (a few coloured map-aligned boxes) appears in the expected direction: north is
       in front at angle 90°.
-- [ ] Turning the head moves the world in the opposite direction; with tracking off, the view equals
+- [x] Turning the head moves the world in the opposite direction; with tracking off, the view equals
       vanilla's at a 42.2° FOV.
-- [ ] Doors (128 units wide) and corridors feel plausible on the glasses; scale choice documented.
+- [x] Doors (128 units wide) and corridors feel plausible on the glasses; scale choice documented.
 
 ## Risks and notes
 - DOOM's world is not to scale: a player is 32 units wide and doors are often huge. A single scale
@@ -56,3 +56,6 @@ floors need it to be visible at all.
   head-locked; the panel's key colour lets the world through, also in flat mode.
 - Checked in a flat window at the E1M1 start: the walls appear where the software renderer shows
   them, north ahead at angle 90°.
+- 2026-12-15, closed: instead of a separate test scene the level itself was the check (the flat
+  window matches the software renderer, so north and the axes are right); head motion and scale
+  feel right on the glasses.

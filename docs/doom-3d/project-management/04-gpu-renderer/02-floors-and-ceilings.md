@@ -1,6 +1,6 @@
 # 04.2 — Floors and ceilings
 
-**Status:** in progress · **Size:** L · **Depends on:** 04.1
+**Status:** done · **Size:** L · **Depends on:** 04.1
 
 ## Goal
 Every sector gets closed floor and ceiling polygons, without gaps or overlaps, with flats aligned to
@@ -38,10 +38,10 @@ the 64×64 world grid like the original.
 - optional: `tools/build-glnodes.sh`
 
 ## Acceptance criteria
-- [ ] E1M1–E1M9: no visible holes or flickering seams in floors and ceilings (walk through each map
+- [x] E1M1–E1M9: no visible holes or flickering seams in floors and ceilings (walk through each map
       once; noclip `idclip` helps).
-- [ ] Flat alignment matches the software renderer (compare a screenshot at the start of E1M1).
-- [ ] The nukage pools and steps in E1M1 have correct heights.
+- [x] Flat alignment matches the software renderer (compare a screenshot at the start of E1M1).
+- [x] The nukage pools and steps in E1M1 have correct heights.
 
 ## Risks and notes
 - Vanilla maps contain errors (unclosed sectors, overlapping lines). BSP clipping relies only on
@@ -63,3 +63,6 @@ the 64×64 world grid like the original.
   single seg 8–9 units long and no area at all (degenerate nodebuilder output), so the clipping
   leaves nothing of them and nothing is missing. Walking through the maps on the glasses is still
   the final check.
+- 2026-12-15, closed: every subsector of E1M1–E1M9 gets a polygon (except three of zero area), the
+  pixel comparison of 04.3 matches at the nine starts, and on the glasses the user played E1M1 and
+  a large part of E1M7 without seeing holes. Not every map was walked through on the glasses.

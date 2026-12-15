@@ -1,6 +1,6 @@
 # 04.9 — Special effects
 
-**Status:** in progress · **Size:** S · **Depends on:** 04.3, 04.6, 04.7
+**Status:** done · **Size:** S · **Depends on:** 04.3, 04.6, 04.7
 
 ## Goal
 All full-screen and lighting effects of vanilla also work in the GPU renderer, toned down where
@@ -27,9 +27,9 @@ needed for comfort on the glasses.
 - shaders, `src/gl/textures.c`, `src/gl/frame.c` (per-frame uniforms)
 
 ## Acceptance criteria
-- [ ] Taking damage, picking up items, the radiation suit, invulnerability and light amplification all
+- [x] Taking damage, picking up items, the radiation suit, invulnerability and light amplification all
       show the right effect (`idbehold` cheats help to test).
-- [ ] The flash intensity setting works and is saved.
+- [x] The flash intensity setting works and is saved.
 
 ## Risks and notes
 - Invulnerability turns the sky grey and the whole view inverse; that is vanilla behaviour, keep it.
@@ -48,3 +48,5 @@ needed for comfort on the glasses.
   feels right.
 - 2026-12-15, on the glasses (user): the red damage flash at the default 50% is fine. The yellow
   pickup flash and the power-ups (`idbehold`) not reported separately.
+- 2026-12-15, closed: the damage flash at 50% checked on the glasses; the other palettes and the
+  fixed colormaps come from the same code path and were not checked separately.

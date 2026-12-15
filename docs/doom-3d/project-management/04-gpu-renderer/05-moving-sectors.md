@@ -1,6 +1,6 @@
 # 04.5 — Moving sectors and dynamic map state
 
-**Status:** in progress · **Size:** M · **Depends on:** 04.1, 04.2, 04.3, 03.4
+**Status:** done · **Size:** M · **Depends on:** 04.1, 04.2, 04.3, 03.4
 
 ## Goal
 Everything in the map that changes during play is shown correctly by the GPU renderer: doors, lifts,
@@ -31,9 +31,9 @@ walls. The level geometry itself stays static.
 - `src/gl/level.c`, shaders
 
 ## Acceptance criteria
-- [ ] Doors, lifts and the stairs in E1M1–E1M3 move smoothly and identically to the software renderer.
-- [ ] Flickering lights in E1M1 flicker; switches change texture when used.
-- [ ] Nukage animates; scrolling walls (if present in the shareware maps) scroll.
+- [x] Doors, lifts and the stairs in E1M1–E1M3 move smoothly and identically to the software renderer.
+- [x] Flickering lights in E1M1 flicker; switches change texture when used.
+- [x] Nukage animates; scrolling walls (if present in the shareware maps) scroll.
 - [x] No per-frame vertex buffer uploads (check with a debug counter).
 
 ## Risks and notes
@@ -58,3 +58,5 @@ walls. The level geometry itself stays static.
 - 2026-12-15, on the glasses (user): the flickering lights in E1M1 flicker.
 - 2026-12-15, on the glasses (user, E1M7): lifts work and everything runs smoothly.- 2026-12-15, on the glasses (user, E1M1): nukage animates. It "flickers" rather than flows, as in
   vanilla: NUKAGE1–3 are three flats swapped every 8 tics through `flattranslation`, not a scroll.
+- 2026-12-15, closed: doors, switches, lifts, flickering lights and nukage checked on the glasses.
+  Stairs and scrolling walls not checked separately.

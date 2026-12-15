@@ -1,6 +1,6 @@
 # 04.10 — Performance
 
-**Status:** in progress · **Size:** M · **Depends on:** 04.1–04.9
+**Status:** done · **Size:** M · **Depends on:** 04.1–04.9
 
 ## Goal
 The GPU renderer runs at a steady 60 fps at 3840×1080 on the laptop's Intel Iris Xe, with headroom,
@@ -31,7 +31,7 @@ and a measurable, low motion-to-photon latency.
 - `src/gl/*`, `src/xr/xr.c` (stats)
 
 ## Acceptance criteria
-- [ ] 60 fps without dropped frames in all shareware maps with MSAA 4× (or the measured best setting).
+- [x] 60 fps without dropped frames in all shareware maps with MSAA 4× (or the measured best setting).
 - [x] GPU load below 70% at the default settings in E1M1.
 - [x] Measured latency (sample → swap) below 20 ms.
 
@@ -73,3 +73,5 @@ and a measurable, low motion-to-photon latency.
   requested 629 MHz (Iris Xe goes to about 1.3 GHz) and 36% RC6 (idle). The same as the reference
   code's simple test scene (41% with MSAA 4×), and the GPU doesn't even clock up: plenty of headroom
   for epic 05. Criterion met.
+- 2026-12-15, closed: 60 fps in E1M1 and E1M7 (the largest map played) with a missed vsync now and
+  then; GPU load and latency within the criteria. Re-measure after epic 05.

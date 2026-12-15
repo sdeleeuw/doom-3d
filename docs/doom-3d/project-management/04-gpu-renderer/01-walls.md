@@ -1,6 +1,6 @@
 # 04.1 — Walls
 
-**Status:** in progress · **Size:** L · **Depends on:** 02.2, 04.8
+**Status:** done · **Size:** L · **Depends on:** 02.2, 04.8
 
 ## Goal
 All walls of a level are built as real 3D geometry in OpenGL ES 3, with the same texture alignment
@@ -49,11 +49,11 @@ where you can freely look around.
 - `linuxdoom-1.10/p_setup.c` (hook after loading)
 
 ## Acceptance criteria
-- [ ] E1M1–E1M9 load without errors; all walls are present (compare with the software renderer from
+- [x] E1M1–E1M9 load without errors; all walls are present (compare with the software renderer from
       the same position, in flat mode at 90°).
-- [ ] Texture alignment of door frames, lifts and window sills matches the software renderer.
-- [ ] The grates in E1M1 (two-sided middle texture) are transparent and not repeated.
-- [ ] Opening a door: the upper texture moves with the door, like the original.
+- [x] Texture alignment of door frames, lifts and window sills matches the software renderer.
+- [x] The grates in E1M1 (two-sided middle texture) are transparent and not repeated.
+- [x] Opening a door: the upper texture moves with the door, like the original.
 
 ## Risks and notes
 - Non-power-of-two texture heights tile oddly in vanilla ("tutti-frutti"). Mimic it only if it is
@@ -76,3 +76,6 @@ where you can freely look around.
   the lower ceiling (its bottom at the higher floor when lower unpegged) plus the row offset, one
   texture height tall, clamped to the opening, as `R_RenderMaskedSegRange`. Gaps are discarded.
 - Not yet: debug views, the E1M1–E1M9 check.
+- 2026-12-15, closed: the pixel comparison of 04.3 covers walls and alignment at all nine map
+  starts; doors checked on the glasses by the user. Grates: no difference with the software
+  renderer seen in the flat window, not checked separately on the glasses.

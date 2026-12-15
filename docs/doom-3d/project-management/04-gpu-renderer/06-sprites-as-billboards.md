@@ -1,6 +1,6 @@
 # 04.6 — Sprites as billboards
 
-**Status:** in progress · **Size:** M · **Depends on:** 04.3, 04.8
+**Status:** done · **Size:** M · **Depends on:** 04.3, 04.8
 
 ## Goal
 Monsters, items, decorations and projectiles appear in the GPU renderer as upright billboards with
@@ -40,11 +40,11 @@ completes milestone **M3** together with 04.7.
 - new: `src/gl/sprites.c`, `src/gl/sprites.h`, `src/gl/shaders/sprite.*`
 
 ## Acceptance criteria
-- [ ] In E1M1, all monsters and items are visible, turn correctly (walk around a zombieman: he shows
+- [x] In E1M1, all monsters and items are visible, turn correctly (walk around a zombieman: he shows
       all 8 rotations), and stand on the floor.
-- [ ] Full-bright frames (fireballs, muzzle flashes) are bright in dark areas.
+- [x] Full-bright frames (fireballs, muzzle flashes) are bright in dark areas.
 - [ ] Spectres in E1 show the fuzz effect.
-- [ ] Sprites don't shine through walls; nearby sprites don't get clipped by the near plane.
+- [x] Sprites don't shine through walls; nearby sprites don't get clipped by the near plane.
 
 ## Risks and notes
 - Billboards have no depth of their own: on the glasses they look like cardboard cut-outs. That is
@@ -72,3 +72,7 @@ completes milestone **M3** together with 04.7.
   as in `R_ProjectSprite`, with light by depth; in stereo they keep facing the eye point. The only
   sprite difference left at the map starts is the lift of corpses onto the floor.
 - 2026-12-15, on the glasses (user): monsters turn correctly (rotation frames).
+- 2026-12-15, closed: rotations checked on the glasses; no problems with full-bright frames or
+  sprites against walls seen while playing. Spectres skipped (the user found none in a short
+  search; E1M3 only has them on skill 4–5, E1M5–E1M9 more): the fuzz effect was only checked in
+  a flat window, so its look on the glasses is still to see.
