@@ -16,6 +16,7 @@
 #include "gl/textures.h"
 #include "platform/platform.h"
 #include "r_local.h"
+#include "r_sky.h"
 #include "xr/gl_util.h"
 #include "xr/mat4.h"
 
@@ -33,6 +34,10 @@
 #define VF_MID 32    // middle,
 #define VF_BOTTOM 48 // lower (bits 4-5)
 #define VF_CEILING 64 // flat: the sector's ceiling texture (otherwise its floor's)
+#define VF_SKY 128      // sky surface (task 04.4): coloured by view direction, not by texture
+#define VF_MASKED 256   // two-sided middle texture: z_ref = front sector, v_ref = back sector,
+#define VF_PEGBOTTOM 512 //   lower unpegged,
+#define VF_MASK_TOP 1024 //   the vertex is on the texture's top edge (otherwise its bottom)
 
 typedef struct {
     float x, y;      // map units
@@ -75,7 +80,8 @@ static struct {
 
 // GL objects.
 static GLuint program, vao, vbo, sector_tex, side_tex;
-static GLint u_mvp, u_brightness, u_eye, u_extralight, u_fixedmap;
+static GLint u_mvp, u_brightness, u_eye, u_eye3, u_extralight, u_fixedmap, u_sky_tex, u_sky_fill;
+static int sky_fill; // palette index above the sky texture
 
 static const char *vertex_src =
     "#version 300 es\n"
@@ -88,8 +94,11 @@ static const char *vertex_src =
     "uniform int extralight;\n"
     "uniform highp sampler2D sectors;\n"
     "uniform highp isampler2D sides;\n"
+    "uniform highp isampler2D rects;\n"
     "out vec2 uv;\n"
     "out vec2 world;\n"
+    "out vec3 world3;\n"
+    "flat out int is_sky;\n"
     "flat out int tex;\n"
     "flat out int lightnum;\n"
     "flat out int is_flat;\n"
@@ -104,6 +113,7 @@ static const char *vertex_src =
     "    }\n"
     "    vec4 sec = sector_texel(a_mat.x, 0);\n"
     "    is_flat = flags & 8;\n"
+    "    is_sky = flags & 128;\n"
     "    // Light as in R_StoreWallRange / R_DrawPlanes: 16 levels, fake contrast on walls.\n"
     "    int l = (int(sec.b) >> 4) + extralight;\n"
     "    if (is_flat != 0) {\n"
@@ -114,11 +124,23 @@ static const char *vertex_src =
     "        ivec4 sd = texelFetch(sides, ivec2(a_mat.y & 1023, a_mat.y >> 10), 0);\n"
     "        int part = (flags >> 4) & 3;\n"
     "        tex = part == 1 ? sd.r : part == 2 ? sd.g : sd.b;\n"
+    "        if ((flags & 256) != 0) {\n"
+    "            // Masked middle texture, as R_RenderMaskedSegRange: drawn once, not tiled, with its\n"
+    "            // top at the lower ceiling (or its bottom at the higher floor when lower unpegged),\n"
+    "            // moved up by the row offset and clipped to the opening.\n"
+    "            vec4 fs = sector_texel(a_ref.x, 0), bs = sector_texel(a_ref.y, 0);\n"
+    "            float th = float(texelFetch(rects, ivec2(tex & 1023, tex >> 10), 0).w);\n"
+    "            float lo = max(fs.r, bs.r), hi = min(fs.g, bs.g);\n"
+    "            float top = ((flags & 512) != 0 ? lo + th : hi) + a_pos.w;\n"
+    "            z = clamp((flags & 1024) != 0 ? top : top - th, lo, hi);\n"
+    "            uv = vec2(a_pos.z, top - z);\n"
+    "        }\n"
     "        if ((flags & 1) != 0) l -= 1;\n"
     "        if ((flags & 2) != 0) l += 1;\n"
     "    }\n"
     "    lightnum = clamp(l, 0, 15);\n"
     "    world = a_pos.xy;\n"
+    "    world3 = vec3(a_pos.xy, z);\n"
     "    gl_Position = mvp * vec4(a_pos.x, z, -a_pos.y, 1.0);\n"
     "}\n";
 
@@ -133,18 +155,45 @@ static const char *fragment_src =
     "precision highp int;\n"
     "uniform float brightness;\n"
     "uniform vec2 eye;\n"
+    "uniform vec3 eye3;\n"
     "uniform int fixedmap;\n"
+    "uniform int sky_tex;\n"
+    "uniform int sky_fill;\n"
     "uniform highp usampler2D atlas;\n"
     "uniform highp isampler2D rects;\n"
     "uniform highp usampler2D colormap;\n"
     "uniform highp sampler2D palette;\n"
     "in vec2 uv;\n"
     "in vec2 world;\n"
+    "in vec3 world3;\n"
     "flat in int tex;\n"
     "flat in int lightnum;\n"
     "flat in int is_flat;\n"
+    "flat in int is_sky;\n"
     "out vec4 color;\n"
+    "vec3 rgb(uint index, int level) {\n"
+    "    uint i = texelFetch(colormap, ivec2(int(index), level), 0).r;\n"
+    "    return texelFetch(palette, ivec2(int(i), 0), 0).rgb;\n"
+    "}\n"
     "void main() {\n"
+    "    if (is_sky != 0) {\n"
+    "        // The sky by view direction from this eye, so it is infinitely far away: 1024 columns\n"
+    "        // per turn (the 256-wide texture 4 times, as angle >> ANGLETOSKYSHIFT), and rows as on\n"
+    "        // a 320-wide view (focal length 160, the horizon at row 100). Above the texture it\n"
+    "        // fades into its most common top-row colour, as in the software renderer (03.3).\n"
+    "        vec3 d = world3 - eye3;\n"
+    "        float a = atan(d.y, d.x);\n"
+    "        float u = (a < 0.0 ? a + 6.2831853 : a) * (1024.0 / 6.2831853);\n"
+    "        float v = 100.0 - 160.0 * d.z / max(length(d.xy), 1e-3);\n"
+    "        ivec4 r = texelFetch(rects, ivec2(sky_tex & 1023, sky_tex >> 10), 0);\n"
+    "        int col = int(mod(floor(u), float(r.z)));\n"
+    "        int row = clamp(int(floor(v)), 0, r.w - 1);\n"
+    "        vec3 c = rgb(texelFetch(atlas, r.xy + ivec2(col, row), 0).r, 0);\n"
+    "        if (v < 0.0)\n"
+    "            c = mix(c, rgb(uint(sky_fill), 0), clamp(-v / 24.0, 0.0, 1.0));\n"
+    "        color = vec4(c * brightness, 1.0);\n"
+    "        return;\n"
+    "    }\n"
     "    ivec4 r = texelFetch(rects, ivec2(tex & 1023, tex >> 10), 0);\n"
     "    ivec2 t = ivec2(mod(floor(uv), vec2(r.zw)));\n"
     "    uvec2 p = texelFetch(atlas, r.xy + t, 0).rg;\n"
@@ -163,8 +212,7 @@ static const char *fragment_src =
     "        }\n"
     "        level = clamp(level, 0, 31);\n"
     "    }\n"
-    "    uint index = texelFetch(colormap, ivec2(int(p.r), level), 0).r;\n"
-    "    color = vec4(texelFetch(palette, ivec2(int(index), 0), 0).rgb * brightness, 1.0);\n"
+    "    color = vec4(rgb(p.r, level) * brightness, 1.0);\n"
     "}\n";
 
 void GL_LevelChanged(void)
@@ -221,6 +269,33 @@ static void add_quad(const seg_t *seg, short bottom, short bottom_clamp, short t
     add_vertex(t1);
 }
 
+// A two-sided middle texture (grates, fences): heights and clipping in the vertex shader.
+static void add_masked(const seg_t *seg, int front, int back, float rowoffset, boolean pegbottom)
+{
+    const side_t *side = seg->sidedef;
+    float x1 = to_f(seg->v1->x), y1 = to_f(seg->v1->y), x2 = to_f(seg->v2->x), y2 = to_f(seg->v2->y);
+    float u1 = to_f(side->textureoffset + seg->offset);
+    float u2 = u1 + hypotf(x2 - x1, y2 - y1);
+    short flags = (short)((seg->v1->y == seg->v2->y ? VF_DARKER : seg->v1->x == seg->v2->x ? VF_LIGHTER : 0) |
+                          VF_MID | VF_MASKED | (pegbottom ? VF_PEGBOTTOM : 0));
+    wall_vertex_t v = {.v_offset = rowoffset, .z_ref = (short)front, .v_ref = (short)back, .clamp = NO_CLAMP,
+                       .flags = flags, .sector = (short)front, .side = (short)(side - sides)};
+    wall_vertex_t b1 = v, b2 = v, t1 = v, t2 = v;
+    t1.flags = t2.flags = (short)(flags | VF_MASK_TOP);
+    b1.x = t1.x = x1;
+    b1.y = t1.y = y1;
+    b1.u = t1.u = u1;
+    b2.x = t2.x = x2;
+    b2.y = t2.y = y2;
+    b2.u = t2.u = u2;
+    add_vertex(b1);
+    add_vertex(b2);
+    add_vertex(t2);
+    add_vertex(b1);
+    add_vertex(t2);
+    add_vertex(t1);
+}
+
 static float texture_height(int texture)
 {
     return to_f(textureheight[texture]);
@@ -246,10 +321,14 @@ static void build_walls(void)
             continue;
         }
         int b = (int)(seg->backsector - sectors);
-        // Upper part, from the back ceiling up to the front ceiling. Not between two sky ceilings
-        // (the sky hack): the sky shows there.
+        if (side->midtexture)
+            add_masked(seg, f, b, row, (line->flags & ML_DONTPEGBOTTOM) != 0);
+        // Upper part, from the back ceiling up to the front ceiling. Between two sky ceilings (the
+        // sky hack) it shows the sky instead of a texture.
         boolean both_sky = seg->frontsector->ceilingpic == skyflatnum && seg->backsector->ceilingpic == skyflatnum;
-        if (side->toptexture && !both_sky) {
+        if (both_sky)
+            add_quad(seg, CEILING_OF(b), CEILING_OF(f), CEILING_OF(f), NO_CLAMP, CEILING_OF(f), 0, VF_SKY);
+        else if (side->toptexture) {
             if (line->flags & ML_DONTPEGTOP) // top of the texture at the front ceiling
                 add_quad(seg, CEILING_OF(b), CEILING_OF(f), CEILING_OF(f), NO_CLAMP, CEILING_OF(f), row, VF_TOP);
             else // bottom of the texture at the back ceiling: it moves with a door
@@ -301,7 +380,9 @@ static int clip(pt_t *poly, int n, double ox, double oy, double dx, double dy, i
 static void add_flat(const pt_t *poly, int n, int sector, boolean ceiling)
 {
     wall_vertex_t v = {.z_ref = ceiling ? CEILING_OF(sector) : FLOOR_OF(sector), .clamp = NO_CLAMP,
-                       .flags = (short)(VF_FLAT | (ceiling ? VF_CEILING : 0)), .sector = (short)sector};
+                       .flags = (short)(VF_FLAT | (ceiling ? VF_CEILING : 0) |
+                                        (ceiling && sectors[sector].ceilingpic == skyflatnum ? VF_SKY : 0)),
+                       .sector = (short)sector};
     // Fan; counter-clockwise seen from above for floors, the other way round for ceilings.
     for (int i = 1; i + 1 < n; i++) {
         int k[3] = {0, ceiling ? i + 1 : i, ceiling ? i : i + 1};
@@ -334,8 +415,7 @@ static void build_subsector(int num, pt_t *poly, int n)
         return;
     int sector = (int)(sub->sector - sectors);
     add_flat(poly, n, sector, false);
-    if (sub->sector->ceilingpic != skyflatnum) // sky: task 04.4
-        add_flat(poly, n, sector, true);
+    add_flat(poly, n, sector, true);
 }
 
 static void build_node(int num, const pt_t *poly, int n)
@@ -408,6 +488,17 @@ void GL_CaptureView(player_t *player, fixed_t frac)
         d[3] = 0;
     }
     num_captured_sides = numsides;
+    static int fill_for = -1;
+    if (skytexture != fill_for) { // the most common colour in the sky's top row
+        int count[256] = {0};
+        for (int i = 0; i < 256; i++)
+            count[R_GetColumn(skytexture, i)[0]]++;
+        sky_fill = 0;
+        for (int i = 1; i < 256; i++)
+            if (count[i] > count[sky_fill])
+                sky_fill = i;
+        fill_for = skytexture;
+    }
     extra_light = player->extralight;
     GL_CaptureSprites(player);
     fixed_map = player->fixedcolormap ? player->fixedcolormap : -1;
@@ -435,6 +526,9 @@ static void init(void)
     u_mvp = glGetUniformLocation(program, "mvp");
     u_brightness = glGetUniformLocation(program, "brightness");
     u_eye = glGetUniformLocation(program, "eye");
+    u_eye3 = glGetUniformLocation(program, "eye3");
+    u_sky_tex = glGetUniformLocation(program, "sky_tex");
+    u_sky_fill = glGetUniformLocation(program, "sky_fill");
     u_extralight = glGetUniformLocation(program, "extralight");
     u_fixedmap = glGetUniformLocation(program, "fixedmap");
     glUseProgram(program);
@@ -518,6 +612,17 @@ void GL_DrawWorld(const XrEye *eye, float brightness)
     glUniformMatrix4fv(u_mvp, 1, GL_FALSE, mvp.m);
     glUniform1f(u_brightness, brightness);
     glUniform2f(u_eye, cam.x, cam.y);
+    // This eye in map units, for the sky: the eye's position in tracking space taken back through
+    // the model transform.
+    {
+        float a = (float)(M_PI / 2) - cam.angle + cam.head_yaw;
+        float px = eye->pos[0], py = eye->pos[1], pz = eye->pos[2];
+        float qx = cosf(a) * px - sinf(a) * pz, qz = sinf(a) * px + cosf(a) * pz; // Ry(-a)
+        glUniform3f(u_eye3, cam.x + qx * cam.units_per_m, cam.y - qz * cam.units_per_m,
+                    cam.z + py * cam.units_per_m);
+    }
+    glUniform1i(u_sky_tex, skytexture);
+    glUniform1i(u_sky_fill, sky_fill);
     glUniform1i(u_extralight, extra_light);
     glUniform1i(u_fixedmap, fixed_map);
     glDisable(GL_BLEND);

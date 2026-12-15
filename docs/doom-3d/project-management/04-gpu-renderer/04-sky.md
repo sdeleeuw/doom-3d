@@ -1,6 +1,6 @@
 # 04.4 — Sky
 
-**Status:** open · **Size:** S · **Depends on:** 04.3
+**Status:** in progress · **Size:** S · **Depends on:** 04.3
 
 ## Goal
 The sky is infinitely far away (no parallax, zero disparity between eyes), lines up with the original
@@ -38,3 +38,16 @@ when looking straight ahead, and still looks good when you look up.
 ## Risks and notes
 - The vertical scale of the sky is a matter of taste; vanilla stretches it by the 1.2 pixel aspect.
   Make it a constant that is easy to tune.
+
+## Progress
+- 2026-12-15, first version, in the wall/flat shader (`VF_SKY`): sky ceilings and the upper parts
+  between two sky ceilings are drawn (and write depth, so they hide what lies behind them) but
+  coloured by the direction from *this eye* to the fragment: 1024 columns per turn and rows as on a
+  320-wide view (focal length 160, horizon at row 100, square pixels). Each eye's position is taken
+  back into map space through the camera transform, so the sky has no disparity. Above the texture
+  it fades over 24 rows into the most common colour of its top row (as the software renderer's
+  fill, 03.3).
+- Always colormap 0, as `R_DrawPlanes` does (also under invulnerability; the plan said grey, but
+  vanilla 1.10 doesn't do that).
+- Flat window, E1M9 start: the sky shows above the far wall as with the software renderer. Still to
+  check on the glasses: no depth, looking up.

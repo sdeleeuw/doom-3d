@@ -72,4 +72,7 @@ where you can freely look around.
 - Shaders are C strings in the source (as in `src/xr/present.c`) rather than separate files.
 - Until textures (04.3) the walls show sector light with fake contrast and a 64-unit checker in
   texture space, which already shows alignment.
-- Not yet: masked two-sided middle textures, debug views, the E1M1–E1M9 check.
+- Masked two-sided middle textures (`VF_MASKED`): one quad per seg; the vertex shader puts its top at
+  the lower ceiling (its bottom at the higher floor when lower unpegged) plus the row offset, one
+  texture height tall, clamped to the opening, as `R_RenderMaskedSegRange`. Gaps are discarded.
+- Not yet: debug views, the E1M1–E1M9 check.
