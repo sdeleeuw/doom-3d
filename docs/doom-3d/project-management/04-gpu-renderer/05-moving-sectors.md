@@ -56,4 +56,5 @@ walls. The level geometry itself stays static.
   (per eye, and again for I_Idle frames); now once per capture, with `glTexSubImage2D` when the
   size stays the same.
 - 2026-12-15, on the glasses (user): the flickering lights in E1M1 flicker.
-- 2026-12-15, on the glasses (user, E1M7): lifts work and everything runs smoothly.
+- 2026-12-15, on the glasses (user, E1M7): lifts work and everything runs smoothly.- 2026-12-15, on the glasses (user, E1M1): nukage animates. It "flickers" rather than flows, as in
+  vanilla: NUKAGE1–3 are three flats swapped every 8 tics through `flattranslation`, not a scroll.
