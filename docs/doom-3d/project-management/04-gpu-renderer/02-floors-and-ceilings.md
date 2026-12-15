@@ -57,5 +57,9 @@ the 64×64 world grid like the original.
   0.1 unit and drawn as a fan. Floors and ceilings share the wall vertex format and shader (flag
   `VF_FLAT`: texture coordinates `(x, −y)`, heights from the same sector table, so lifts move
   without a rebuild). Sky ceilings are left out (04.4).
-- Flat window, E1M1 start: floors and ceilings closed, no visible holes. The walk through
-  E1M1–E1M9 is still to do.
+- Flat window, E1M1 start: floors and ceilings closed, no visible holes.
+- 2026-12-15, check of all nine maps (temporary counter in `build_flats`): every subsector gets a
+  polygon with area, except 1 in E1M2 (subsector 45) and 2 in E1M6 (589, 590). Those three have a
+  single seg 8–9 units long and no area at all (degenerate nodebuilder output), so the clipping
+  leaves nothing of them and nothing is missing. Walking through the maps on the glasses is still
+  the final check.
