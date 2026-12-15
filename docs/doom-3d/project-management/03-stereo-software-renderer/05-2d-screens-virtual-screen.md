@@ -43,9 +43,9 @@ distance, instead of glued to each eye's image.
 ## Acceptance criteria
 - [ ] Menu text, status bar numbers and intermission text are sharp and readable on the glasses
       without eye strain.
-- [ ] The status bar is visible during play without having to look down far.
-- [ ] Title → demo → menu → new game → intermission all work on the glasses.
-- [ ] Flat mode looks like the original.
+- [x] The status bar is visible during play without having to look down far.
+- [x] Title → demo → menu → new game → intermission all work on the glasses.
+- [x] Flat mode looks like the original.
 
 ## Risks and notes
 - The 2D layer is shared with the GPU renderer (04.7), so keep it independent of the software
@@ -93,5 +93,9 @@ distance, instead of glued to each eye's image.
   the same bottom edge, clipped at the top of the status bar (or the panel's bottom without one).
   `r_weaponscale`/`r_weaponcentery`/`r_weaponbottom` in `r_things.c` (0 = vanilla; mono rendering
   is byte-identical) and `I_PanelFraction` for the panel's place.
-- **Still to do on the glasses**: the acceptance criteria (sharpness and readability, title → demo
-  → menu → new game → intermission, the fade between screens, menu dimming).
+- 2026-12-15, on the glasses: the user played from E1M1 through the intermission into E1M2 and to
+  the E1M5 teleporter; weapon, status bar (screenshots), the fade between screens and the level
+  start all look right ("works perfectly now"). Flat mode: mono rendering is byte-identical to before
+  and the status bar stays crisp (screenshot).
+- **Still to do on the glasses**: sharpness and readability without eye strain (menu, status bar,
+  intermission text), and the dimmed 3D view behind the menu.
