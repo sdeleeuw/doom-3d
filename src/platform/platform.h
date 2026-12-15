@@ -50,6 +50,10 @@ boolean I_WorldGL(void);
 // Show a crosshair (task 04.7: xr_crosshair, -crosshair / -nocrosshair).
 boolean I_Crosshair(void);
 
+// Draw sprites with depth where there is a depth image (task 05.4: xr_depth_sprites,
+// -depthsprites / -nodepthsprites, toggled with Delete).
+boolean I_DepthSprites(void);
+
 // Map units per metre (decision B5: xr_world_scale, -scale).
 float I_WorldScale(void);
 

@@ -17,6 +17,8 @@
 //   -display <n>        display index for the glasses (default: found automatically)
 //   -msaa <samples>     anti-aliasing in stereo modes (default 4 with the GPU renderer, else 0)
 //   -crosshair, -nocrosshair   xr_crosshair: a dot where shots go (GPU renderer)
+//   -depthsprites, -nodepthsprites   xr_depth_sprites: sprites with depth from cache/depth_sprites
+//                       (GPU renderer; Delete toggles); -depthdir <dir> to load them from elsewhere
 //   -flash <percent>    xr_flash_percent: strength of the red and yellow flashes on the glasses
 //   -headless           no window at all (tests)
 // DOOM3D_SCREENSHOT=file.png writes frame DOOM3D_SCREENSHOT_FRAME (default 60) as PNG and quits,
@@ -67,6 +69,7 @@ int xr_cfg_ipd_mm, xr_cfg_screen_dist_cm, xr_cfg_fov_tenths, xr_cfg_imu, xr_cfg_
 char *xr_cfg_renderer; // "gpu" or "software"
 int xr_cfg_flash_percent; // task 04.9
 int xr_cfg_crosshair;     // task 04.7
+int xr_cfg_depth_sprites; // task 05.4
 int xr_cfg_world_scale; // map units per metre (decision B5): sets the eye separation in the map
 int xr_cfg_depth_tenths; // stereo strength: the eyes are rendered this many tenths of the IPD apart
 char *xr_cfg_imu_axes;
@@ -590,6 +593,29 @@ boolean I_Crosshair(void)
     return (xr_cfg_crosshair || M_CheckParm("-crosshair")) && !M_CheckParm("-nocrosshair");
 }
 
+static int depth_sprites_on = -1;
+
+boolean I_DepthSprites(void)
+{
+    if (depth_sprites_on < 0)
+        depth_sprites_on =
+            (xr_cfg_depth_sprites || M_CheckParm("-depthsprites")) && !M_CheckParm("-nodepthsprites");
+    return depth_sprites_on;
+}
+
+// Delete: depth sprites on or off (task 05.4), for comparison; stored as xr_depth_sprites.
+static boolean depth_sprites_key(const SDL_Event *e)
+{
+    if (e->type != SDL_EVENT_KEY_DOWN || e->key.key != SDLK_DELETE || !I_WorldGL())
+        return false;
+    if (!e->key.repeat) {
+        depth_sprites_on = !I_DepthSprites();
+        xr_cfg_depth_sprites = depth_sprites_on;
+        players[consoleplayer].message = depth_sprites_on ? "DEPTH SPRITES ON" : "DEPTH SPRITES OFF";
+    }
+    return true;
+}
+
 float I_WorldScale(void)
 {
     return (float)world_scale;
@@ -682,7 +708,7 @@ void I_StartTic(void)
 
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
-        if (shot_key(&e))
+        if (shot_key(&e) || depth_sprites_key(&e))
             continue;
         if (xr_handle_event(&e)) {
             xr_hotkey_used(e.key.key);

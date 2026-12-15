@@ -222,6 +222,7 @@ extern int	xr_cfg_world_scale;
 extern int	xr_cfg_depth_tenths;
 extern int	xr_cfg_flash_percent;
 extern int	xr_cfg_crosshair;
+extern int	xr_cfg_depth_sprites;
 
 
 
@@ -303,7 +304,8 @@ default_t	defaults[] =
     {"xr_world_scale",&xr_cfg_world_scale, 32},	// map units per metre (B5)
     {"xr_depth_tenths",&xr_cfg_depth_tenths, 10},	// stereo strength: 1x = the real IPD
     {"xr_flash_percent",&xr_cfg_flash_percent, 50},	// strength of damage/pickup flashes on the glasses
-    {"xr_crosshair",&xr_cfg_crosshair, 1}	// a dot where shots go (GPU renderer)
+    {"xr_crosshair",&xr_cfg_crosshair, 1},	// a dot where shots go (GPU renderer)
+    {"xr_depth_sprites",&xr_cfg_depth_sprites, 1}	// sprites with depth from cache/depth_sprites (GPU renderer)
 
 };
 

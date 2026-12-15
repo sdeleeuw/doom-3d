@@ -89,7 +89,7 @@ This document is the overview. Each task has its own file:
 1. [Sprite extraction](05-3d-models-from-sprites/01-sprite-extraction.md)
 2. [Voxels from silhouettes](05-3d-models-from-sprites/02-voxels-from-silhouettes.md)
 3. [Meshes and GLB export](05-3d-models-from-sprites/03-meshes-and-glb-export.md)
-4. [Models in the renderer](05-3d-models-from-sprites/04-models-in-the-renderer.md)
+4. [Depth sprites in the renderer](05-3d-models-from-sprites/04-models-in-the-renderer.md)
 5. [Quality and manual overrides](05-3d-models-from-sprites/05-quality-and-overrides.md)
 
 **06 Finishing**
@@ -111,7 +111,7 @@ Until then, the plan assumes the recommendation.
 | B5 | Scale | **1 m = 32 map units**, configurable | The player is 56 units tall, so 1.75 m. Validated in epic 03. |
 | B5b | Stereo strength | **1× the real IPD** (`xr_depth_tenths`, `-depth`, 1× to 8×) | At the real IPD DOOM's large rooms show little depth, so a multiplier was added. On the glasses (2026-12-14) the user tried 1× to 8×: 1× felt best, 8× made them squint (task 03.3). |
 | B6 | GPU renderer lighting | **authentic via COLORMAP in the shader** (8-bit look with light bands), with an option for smooth lighting | Preserves the atmosphere of the original. |
-| B7 | Sprites in 3D | **billboards** first, then **automatically generated voxel models** from the 8 sprite rotations | Billboards are quick to do. Voxels give real depth without anyone modeling everything by hand. |
+| B7 | Sprites in 3D | **billboards** first, then **depth sprites**: the original sprite images with a depth per pixel taken from automatically generated voxel models (task 05.4) | Billboards are quick to do. 2026-12-15 the voxel models themselves (05.2, 05.3) were tried in the engine; the user found them ugly ("ziet er niet heel mooi uit"): carving from 8 small silhouettes gives a bulky shape and scrambled colours. Depth sprites keep the pixel art exactly and still show real depth on the glasses, with far fewer triangles. |
 | B8 | Languages | everything in English: code, comments, commit messages and docs | So others can contribute. See `AGENTS.md`. |
 | B9 | Graphics API | **OpenGL ES 3** via SDL3 (as in the reference code) | Proven on this hardware; code is reusable. |
 
@@ -123,7 +123,7 @@ Until then, the plan assumes the recommendation.
 | Nausea (artificial motion, wrong FOV/scale, latency) | unplayable on the glasses | B3 and B5, view bobbing off, decouple 60 Hz from 35 Hz, comfort options ([06-02](06-finishing/02-controls-and-comfort.md)) |
 | Floor polygons from the BSP have gaps or overlap | visible cracks in floors | robust clipping with tolerance; if that fails, GL nodes from a node builder ([04-02](04-gpu-renderer/02-floors-and-ceilings.md)) |
 | GPU budget (Iris Xe, 3840×1080) | below 60 fps → stuttering image | measure with `STEREO_STATS`; configurable MSAA; batching ([04-10](04-gpu-renderer/10-performance.md)) |
-| Quality of automatic voxel models | weird or ugly monsters | allow manual overrides; billboard as fallback per sprite ([05-05](05-3d-models-from-sprites/05-quality-and-overrides.md)) |
+| Quality of automatic voxel models | weird or ugly monsters (it happened: see B7) | allow manual overrides; billboard as fallback per sprite ([05-05](05-3d-models-from-sprites/05-quality-and-overrides.md)) |
 | The IMU has only one owner | tests disturb a running session | test with `--no-imu`; see the skill |
 
 ## Task file template

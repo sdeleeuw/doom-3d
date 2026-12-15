@@ -347,3 +347,31 @@ P_CheckSight
 }
 
 
+
+//
+// DOOM 3D (task 05.4): P_CheckSight from a point (the eye) to a span at (x, y) from z bottom to
+// top, without the REJECT table. The GPU renderer skips 3D models nothing of which can be seen.
+// Only validcount and the sight globals change, as with P_CheckSight: the game is not affected.
+//
+boolean
+P_CheckSightPoint
+( fixed_t	vx,
+  fixed_t	vy,
+  fixed_t	vz,
+  fixed_t	x,
+  fixed_t	y,
+  fixed_t	bottom,
+  fixed_t	top )
+{
+    validcount++;
+    sightzstart = vz;
+    topslope = top - vz;
+    bottomslope = bottom - vz;
+    strace.x = vx;
+    strace.y = vy;
+    t2x = x;
+    t2y = y;
+    strace.dx = x - vx;
+    strace.dy = y - vy;
+    return P_CrossBSPNode (numnodes-1);
+}

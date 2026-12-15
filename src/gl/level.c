@@ -13,6 +13,7 @@
 
 #include "doomstat.h"
 #include "gl/level.h"
+#include "gl/depth_sprites.h"
 #include "gl/sprites.h"
 #include "gl/textures.h"
 #include "platform/platform.h"
@@ -242,9 +243,12 @@ boolean GL_FlatView(void)
 
 const char *GL_StatsText(void)
 {
-    static char text[96];
-    snprintf(text, sizeof text, "uploads: world %d, tables %d, sprites %d", gl_uploads.world, gl_uploads.tables,
-             gl_uploads.sprites);
+    static char text[160];
+    int things, triangles, hidden;
+    GL_DepthSpriteStats(&things, &triangles, &hidden);
+    snprintf(text, sizeof text,
+             "uploads: world %d, tables %d, sprites %d; depth sprites: up to %d, %dk triangles per eye, %d%% out of sight",
+             gl_uploads.world, gl_uploads.tables, gl_uploads.sprites, things, (triangles + 500) / 1000, hidden);
     gl_uploads = (gl_upload_stats_t){0};
     return text;
 }

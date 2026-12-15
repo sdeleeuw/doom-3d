@@ -12,6 +12,7 @@
 
 #include "doomstat.h"
 #include "gl/level.h"
+#include "gl/depth_sprites.h"
 #include "gl/sprites.h"
 #include "gl/textures.h"
 #include "m_swap.h"
@@ -21,8 +22,8 @@
 #include "xr/gl_util.h"
 #include "z_zone.h"
 
-#define SF_FULLBRIGHT 1
-#define SF_SHADOW 2 // MF_SHADOW: the fuzz effect (spectres, partial invisibility)
+#define SF_FULLBRIGHT GL_THING_FULLBRIGHT
+#define SF_SHADOW GL_THING_SHADOW
 
 typedef struct {
     float x, y, z; // map units
@@ -141,11 +142,15 @@ static float to_f(fixed_t f)
 }
 
 // right_x, right_y: the view plane's right-hand direction, or 0, 0 to face the eye point.
-static void add_thing(const mobj_t *thing, fixed_t view_x, fixed_t view_y, float right_x, float right_y)
+static void add_thing(const mobj_t *thing, const player_t *viewer, float right_x, float right_y)
 {
+    fixed_t view_x = viewer->mo->x, view_y = viewer->mo->y;
     const spritedef_t *sprdef = &sprites[thing->sprite];
     if ((thing->frame & FF_FRAMEMASK) >= sprdef->numframes)
         return;
+    short light = (short)(thing->subsector->sector->lightlevel >> LIGHTSEGSHIFT);
+    short flags = (short)(((thing->frame & FF_FULLBRIGHT) ? SF_FULLBRIGHT : 0) |
+                          ((thing->flags & MF_SHADOW) ? SF_SHADOW : 0));
     const spriteframe_t *sprframe = &sprdef->spriteframes[thing->frame & FF_FRAMEMASK];
     int lump;
     boolean flip;
@@ -180,10 +185,13 @@ static void add_thing(const mobj_t *thing, fixed_t view_x, fixed_t view_y, float
     if (top - height < floor && thing->z <= thing->subsector->sector->floorheight)
         top = floor + height;
 
-    sprite_vertex_t v = {.id = (short)GL_SPRITE_ID(lump),
-                         .light = (short)(thing->subsector->sector->lightlevel >> LIGHTSEGSHIFT),
-                         .flags = (short)(((thing->frame & FF_FULLBRIGHT) ? SF_FULLBRIGHT : 0) |
-                                          ((thing->flags & MF_SHADOW) ? SF_SHADOW : 0))};
+    int relief = GL_DepthSpriteFor(lump); // task 05.4
+    if (relief >= 0) {
+        GL_AddDepthSprite(relief, lump, flip, x, y, top, rx, ry, light, flags, viewer);
+        return;
+    }
+
+    sprite_vertex_t v = {.id = (short)GL_SPRITE_ID(lump), .light = light, .flags = flags};
     sprite_vertex_t bl = v, br = v, tr = v, tl = v;
     bl.x = tl.x = x - rx * left;
     bl.y = tl.y = y - ry * left;
@@ -216,6 +224,7 @@ void GL_CaptureSprites(const player_t *viewer, angle_t view_angle)
     }
     num_verts = num_fuzz = 0;
     capture_serial++;
+    GL_ClearDepthSprites();
     float right_x = 0.0f, right_y = 0.0f;
     if (GL_FlatView()) {
         double a = view_angle * (2.0 * M_PI / 4294967296.0);
@@ -228,11 +237,16 @@ void GL_CaptureSprites(const player_t *viewer, angle_t view_angle)
         const mobj_t *mo = (const mobj_t *)th;
         if (mo == viewer->mo || (mo->flags & MF_NOSECTOR))
             continue;
-        add_thing(mo, viewer->mo->x, viewer->mo->y, right_x, right_y);
+        add_thing(mo, viewer, right_x, right_y);
     }
     num_opaque = num_verts;
     for (int i = 0; i < num_fuzz; i++)
         push(&verts, &num_verts, &verts_alloc, fuzz_verts[i]);
+}
+
+const char *GL_SpriteFragmentShader(void)
+{
+    return fragment_src;
 }
 
 static void init(void)
@@ -264,11 +278,23 @@ static void init(void)
     glBindVertexArray(0);
 }
 
+static void draw_billboards(const mat4 *mvp, float brightness, float eye_x, float eye_y, float dir_x, float dir_y,
+                            int extralight, int fixedmap);
+
 void GL_DrawSprites(const mat4 *mvp, float brightness, float eye_x, float eye_y, float dir_x, float dir_y,
                     int extralight, int fixedmap)
 {
-    if (!num_verts)
-        return;
+    unsigned frame = capture_serial;
+    GL_DrawDepthSprites(mvp, brightness, eye_x, eye_y, dir_x, dir_y, extralight, fixedmap, frame, false);
+    if (num_verts)
+        draw_billboards(mvp, brightness, eye_x, eye_y, dir_x, dir_y, extralight, fixedmap);
+    GL_DrawDepthSprites(mvp, brightness, eye_x, eye_y, dir_x, dir_y, extralight, fixedmap, frame, true);
+}
+
+// The opaque billboards, then the fuzzy ones.
+static void draw_billboards(const mat4 *mvp, float brightness, float eye_x, float eye_y, float dir_x, float dir_y,
+                            int extralight, int fixedmap)
+{
     if (!program)
         init();
     glBindVertexArray(vao);

@@ -113,7 +113,10 @@ Planned, introduced by the tasks in epic 01 and later:
   contact sheet per sprite); then `python3 -I tools/voxelize.py [SPRITE ...]` and
   `python3 -I tools/voxel_preview.py [SPRITE ...]` write `cache/voxels/` (models and preview sheets);
   `python3 -I tools/mesh_voxels.py [SPRITE ...]` writes `cache/models/` (GLB per frame). Check the
-  models with `nix-shell --run 'make glb-check' && build/glb_check cache/models/*/*.glb`
+  models with `nix-shell --run 'make glb-check' && build/glb_check cache/models/*/*.glb`.
+  `python3 -I tools/depth_sprites.py [SPRITE ...]` writes `cache/depth_sprites/` (a depth image per
+  sprite lump, from the voxels), which the GPU renderer draws as sprites with depth (task 05.4;
+  `-nodepthsprites` or Delete to compare with flat sprites)
 
 Keep these commands accurate when the build changes.
 

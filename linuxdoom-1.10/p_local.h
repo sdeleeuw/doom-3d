@@ -212,6 +212,8 @@ boolean P_TryMove (mobj_t* thing, fixed_t x, fixed_t y);
 boolean P_TeleportMove (mobj_t* thing, fixed_t x, fixed_t y);
 void	P_SlideMove (mobj_t* mo);
 boolean P_CheckSight (mobj_t* t1, mobj_t* t2);
+// DOOM 3D (task 05.4)
+boolean P_CheckSightPoint (fixed_t vx, fixed_t vy, fixed_t vz, fixed_t x, fixed_t y, fixed_t bottom, fixed_t top);
 void 	P_UseLines (player_t* player);
 
 boolean P_ChangeSector (sector_t* sector, boolean crunch);

@@ -17,4 +17,8 @@ void GL_CaptureSprites(const player_t *viewer, angle_t view_angle);
 void GL_DrawSprites(const mat4 *mvp, float brightness, float eye_x, float eye_y, float dir_x, float dir_y,
                     int extralight, int fixedmap);
 
+// The billboards' fragment shader, shared by the depth sprites (depth_sprites.h). Inputs: uv
+// (texel in the sprite patch), world (map x, y), flat ints tex, lightnum, flags.
+const char *GL_SpriteFragmentShader(void);
+
 #endif
