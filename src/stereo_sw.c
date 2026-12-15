@@ -49,10 +49,10 @@ extern void (*transcolfunc)(void); // r_main.c, not in a header
 #define ROLL_STEP_DEG 2.0
 #define MAX_ROLL_DEG 30.0
 #define MARGIN 1.06
-// DOOM was drawn for 320x200 shown on a 4:3 monitor: pixels 1.2 times as high as wide, so the
-// world (walls, sprites, the weapon, the sky) looks 1.2 times taller than its map units say. The
-// eye views render with rows that tall and are stretched by the presentation, exactly like the
-// original. -squarepixels turns that off.
+// DOOM was drawn for 320x200 shown on a 4:3 monitor: pixels 1.2 times as high as wide, so on a CRT
+// the world looked 1.2 times taller than its map units say. With -tallpixels the eye views render
+// with rows that tall and the presentation stretches them, like that. The default is square pixels:
+// on the glasses the user preferred the proportions without the stretch.
 #define PIXEL_ASPECT 1.2
 // viewangletox only knows angles with a tangent below 2 (r_main.c).
 #define MAX_HALF_TAN 1.9
@@ -238,7 +238,7 @@ void D3_RenderPlayerView(player_t *player)
     int w = (int)lround(2 * focal0 * tan(fov * M_PI / FINEANGLES)) & ~1;
     w = w > MAXWIDTH ? MAXWIDTH : w;
     double focal = (double)focal_for(w, fov) / FRACUNIT;
-    double py = M_CheckParm("-squarepixels") ? 1.0 : PIXEL_ASPECT; // height of a row, in columns
+    double py = M_CheckParm("-tallpixels") ? PIXEL_ASPECT : 1.0; // height of a row, in columns
     int h = (int)lround(2 * focal * over_h * half_tan / aspect / py) & ~1;
     h = h > MAXHEIGHT ? MAXHEIGHT : h;
 

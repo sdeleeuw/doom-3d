@@ -93,7 +93,7 @@ DOOM on the glasses. This completes milestone **M2**.
   4:3 monitor, so its pixels are 1.2 times as high as wide and everything looks 1.2 times taller
   than with square pixels. The eye views now render with rows 1.2 columns tall (fewer rows, same
   renderer maths as vanilla) and the presentation stretches them, exactly like the original;
-  pitch shearing works in rows of that height. `-squarepixels` turns it off for comparison.
+  pitch shearing works in rows of that height.
 - **Keys**: measured disparity at the E1M1 start (42.2°, 960 wide, left minus right): world scale
   32/24/16 gives −23/−24/−25 px at the horizon and −27 for the nearest visible floor; screen
   distance 1.5/3/6 m gives −49/−23/−10 px. With a 42° view (±12° vertically) the nearest floor in
@@ -113,6 +113,8 @@ DOOM on the glasses. This completes milestone **M2**.
 - **Hotkeys removed**: [ ] (depth) and Shift+PgUp/PgDn (screen distance). Depth 1× is simply best,
   and the screen distance only moves the whole scene as one block, which the user couldn't see
   between 2.5 and 20 m. Both stay settable in the config (`xr_depth_tenths`, `xr_screen_dist_cm`)
-  and with `-depth` / `-dist`. `-depth 2 -ipd 62.5`
+  and with `-depth` / `-dist`.
+- **Pixel aspect reverted to square** (2026-12-15): on reflection the user preferred the
+  proportions without the 1.2 stretch. It stays available as `-tallpixels`. `-depth 2 -ipd 62.5`
   renders exactly like `-eyesep 4`. The world scale has no key any more (it did nearly the same).
 - **Still to do on the glasses**: judge the pixel aspect, the sky and the depth setting again.
