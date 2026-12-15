@@ -33,7 +33,7 @@ and a measurable, low motion-to-photon latency.
 ## Acceptance criteria
 - [ ] 60 fps without dropped frames in all shareware maps with MSAA 4× (or the measured best setting).
 - [ ] GPU load below 70% at the default settings in E1M1.
-- [ ] Measured latency (sample → swap) below 20 ms.
+- [x] Measured latency (sample → swap) below 20 ms.
 
 ## Risks and notes
 - Intel drivers clock up slowly; measure after a warm-up of a few seconds.
@@ -61,3 +61,10 @@ and a measurable, low motion-to-photon latency.
 - 2026-12-15, on the glasses (user, default settings: SBS, GPU renderer, 4× MSAA): a large part of
   E1M7 played (start, the big rooms and the area around the small diamond-shaped room west of the
   centre, see the automap in screenshot doom3d-013) at a steady 60 fps.
+- 2026-12-15, latency on the glasses (user, E1M7, default settings): sample to swap 16.3 ms on
+  average per 2 s (16.5 at most), maximum per 2 s 17–18.5 ms; only in a 2 s window with a missed
+  vsync (slowest frame 21–33 ms, 59.5–59.9 fps, a few times per half minute, partly when opening
+  the menu) up to 33 ms. As expected: rendering is fast and the swap waits for the next vsync, so
+  the sample is about one refresh old when the frame goes out. Criterion met. Possible improvement
+  later: sample later (sleep after the swap, keeping a few ms margin, adaptively), which could
+  bring it down to about 5 ms at the risk of more missed vsyncs. GPU load not measured yet.
