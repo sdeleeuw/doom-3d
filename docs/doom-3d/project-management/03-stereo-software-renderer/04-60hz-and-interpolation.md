@@ -39,7 +39,7 @@ are interpolated between tics so motion is smooth. Head motion always uses the n
 ## Acceptance criteria
 - [x] `STEREO_STATS` (or equivalent) shows 60 fps while the game runs at 35 tics/s.
 - [x] Moving lifts, doors and monsters look smooth (no judder) on the glasses.
-- [x] Teleporting doesn't show a "flying" interpolation.
+- [ ] Teleporting doesn't show a "flying" interpolation.
 - [x] `make test` passes: interpolation never changes game state.
 
 ## Risks and notes
@@ -81,5 +81,6 @@ are interpolated between tics so motion is smooth. Head motion always uses the n
   after the first seconds (46–56 fps while starting up and calibrating). The slowest frame per 2 s is
   usually 20–26 ms with the frame rate still at 60.0, so no frame is lost: the swap returns with some
   jitter (compositor). Now and then 34–37 ms, one missed vsync.
-- 2026-12-15: the user confirmed doors, lifts, monsters and teleports look right ("everything works
-  fine").
+- 2026-12-15: the user confirmed doors, lifts and monsters look right ("everything works fine").
+  Teleports are still untested on the glasses (E1M1 has none; the first is in E1M2). Headless, the
+  jump threshold keeps teleported things from being interpolated (code path, not yet seen).
