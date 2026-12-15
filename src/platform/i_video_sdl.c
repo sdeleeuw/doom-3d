@@ -269,6 +269,7 @@ static void present(boolean reuse)
             .pose_pitch = stereo.pose_pitch,
             .view_tan_w = stereo.tan_w,
             .view_tan_h = stereo.tan_h,
+            .view_dim = menuactive ? 0.5f : 1.0f, // the menu over a dimmed 3D view (task 03.5)
             .reuse = reuse,
         };
         xr_present_layers(&f, &l, palette_rgba, palette_dirty, follow_yaw);

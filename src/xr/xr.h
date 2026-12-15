@@ -82,8 +82,8 @@ bool xr_write_screenshot(const char *path);
 
 /* Draws an 8-bit indexed image (w*h bytes, palette as 256 RGBA) for all eyes: letterboxed to
  * `aspect` in FLAT, as a world-fixed virtual screen at the screen distance otherwise. With
- * follow_yaw the screen turns with the head's yaw (stays ahead of you; pitch and roll stay world-fixed),
- * for when the head yaw already turns the view inside the picture. */
+ * follow_yaw the screen starts straight ahead of where you look and stays world-locked, but glides
+ * after your head when you look more than 20° away; pitch and roll stay world-fixed. */
 void xr_present_indexed(const XrFrame *f, const unsigned char *pixels, int w, int h,
                         const unsigned char *palette_rgba, bool palette_changed, float aspect,
                         bool follow_yaw);
@@ -106,6 +106,7 @@ typedef struct {
     /* Half extent of the views as tangents (overscan: more than the eye's frustum); 0 = exactly the
      * eye's frustum. */
     float view_tan_w, view_tan_h;
+    float view_dim; /* brightness of the views, 0 or 1 = normal (e.g. 0.5 behind a menu) */
     bool reuse; /* the images are the ones of the previous call: skip uploading them */
 } XrLayers;
 

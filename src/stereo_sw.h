@@ -19,8 +19,10 @@
 // Replaces R_RenderPlayerView in D_Display. Vanilla unless I_StereoEyes says otherwise.
 void D3_RenderPlayerView(player_t *player);
 
-// The wipe draws straight into screens[0]; its frames are shown without a 3D layer.
-void D3_StereoCancel(void);
+// The wipe draws straight into screens[0], in a loop of its own. Wiping into a level (start true
+// before the loop, false after it), the 3D view just rendered stays behind every wipe frame: what the
+// melt uncovers is the new view. Other wipes are shown without a 3D layer.
+void D3_StereoWipe(boolean start);
 
 typedef struct {
     const byte *view[2];   // 3D view per eye (left, right), view_w x view_h palette indices

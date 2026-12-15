@@ -303,16 +303,20 @@ void D3_RenderPlayerView(player_t *player)
     D3_InterpEnd();
 }
 
-void D3_StereoCancel(void)
+static boolean wiping;
+
+void D3_StereoWipe(boolean start)
 {
-    frame_is_stereo = false;
+    wiping = start && frame_is_stereo && gamestate == GS_LEVEL;
+    if (!wiping)
+        frame_is_stereo = false;
 }
 
 boolean D3_StereoFrame(d3_stereo_frame_t *f)
 {
     if (!frame_is_stereo)
         return false;
-    frame_is_stereo = false;
+    frame_is_stereo = wiping; // every wipe frame shows the same views
 
     // What 2D drawing left alone lets the 3D view through: the key in the view window, and the
     // border around a reduced view where it still equals the back screen (screens[1]).

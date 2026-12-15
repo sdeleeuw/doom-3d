@@ -3,6 +3,7 @@
  *   zero disparity (SBS/MONO);
  * - xr_present_layers: a full-view image per eye (already rendered in stereo for this eye's
  *   frustum) with an optional masked 2D panel on top. */
+#include <math.h>
 #include <string.h>
 
 #include "gl_util.h"
@@ -14,7 +15,7 @@
 enum { TEX_EYE0, TEX_EYE1, TEX_PANEL, TEX_MASK, TEX_PALETTE, NUM_TEX };
 
 static GLuint program, vao, tex[NUM_TEX];
-static GLint u_mvp, u_use_mask;
+static GLint u_mvp, u_use_mask, u_dim;
 static int tex_w[NUM_TEX], tex_h[NUM_TEX];
 
 static const char *vertex_src =
@@ -27,21 +28,37 @@ static const char *vertex_src =
     "    gl_Position = mvp * vec4(p * 2.0 - 1.0, 0.0, 1.0);\n"
     "}\n";
 
+/* Palette lookup with "sharp bilinear" filtering: inside a texel the colour is flat, and only the
+ * last screen pixel towards the next texel blends. Looks as crisp as nearest-neighbour at any scale,
+ * without uneven texel widths or shimmering when the picture moves by a fraction of a pixel (head
+ * motion, roll). The output is premultiplied: masked texels (use_mask) are transparent and blend. */
 static const char *fragment_src =
     "#version 300 es\n"
-    "precision mediump float;\n"
+    "precision highp float;\n"
     "uniform highp usampler2D screen;\n"
     "uniform highp usampler2D mask;\n"
     "uniform sampler2D palette;\n"
     "uniform bool use_mask;\n"
+    "uniform float dim;\n"
     "in vec2 uv;\n"
     "out vec4 color;\n"
+    "vec4 texel(ivec2 p, ivec2 size) {\n"
+    "    p = clamp(p, ivec2(0), size - 1);\n"
+    "    float a = use_mask ? float(texelFetch(mask, p, 0).r != 0u) : 1.0;\n"
+    "    uint index = texelFetch(screen, p, 0).r;\n"
+    "    return vec4(texelFetch(palette, ivec2(int(index), 0), 0).rgb * a, a);\n"
+    "}\n"
     "void main() {\n"
     "    ivec2 size = textureSize(screen, 0);\n"
-    "    ivec2 texel = clamp(ivec2(uv * vec2(size)), ivec2(0), size - 1);\n"
-    "    if (use_mask && texelFetch(mask, texel, 0).r == 0u) discard;\n"
-    "    uint index = texelFetch(screen, texel, 0).r;\n"
-    "    color = texelFetch(palette, ivec2(int(index), 0), 0);\n"
+    "    vec2 t = uv * vec2(size) - 0.5;\n"
+    "    vec2 pixels = 1.0 / max(fwidth(t), vec2(1e-4));\n" /* screen pixels per texel */
+    "    vec2 base = floor(t);\n"
+    "    vec2 f = clamp((t - base - 0.5) * pixels + 0.5, 0.0, 1.0);\n"
+    "    ivec2 b = ivec2(base);\n"
+    "    vec4 c = mix(mix(texel(b, size), texel(b + ivec2(1, 0), size), f.x),\n"
+    "                 mix(texel(b + ivec2(0, 1), size), texel(b + ivec2(1, 1), size), f.x), f.y);\n"
+    "    if (c.a <= 0.0) discard;\n"
+    "    color = vec4(c.rgb * dim, c.a);\n"
     "}\n";
 
 static void init(void)
@@ -53,6 +70,7 @@ static void init(void)
     glUniform1i(glGetUniformLocation(program, "mask"), 2);
     u_mvp = glGetUniformLocation(program, "mvp");
     u_use_mask = glGetUniformLocation(program, "use_mask");
+    u_dim = glGetUniformLocation(program, "dim");
     glGenVertexArrays(1, &vao);
 
     glGenTextures(NUM_TEX, tex);
@@ -101,6 +119,9 @@ static void begin(const XrFrame *f, const unsigned char *palette_rgba, bool pale
     glUseProgram(program);
     glBindVertexArray(vao);
     glUniform1i(u_use_mask, 0);
+    glUniform1f(u_dim, 1.0f);
+    glEnable(GL_BLEND); /* premultiplied alpha from the fragment shader */
+    glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
 }
 
 /* A quad of half_w x half_h at the screen distance straight ahead of a head turned to `yaw` and
@@ -148,6 +169,31 @@ static void draw_letterboxed(const XrFrame *f, float aspect)
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 }
 
+/* Where full-screen 2D (title, intermission, menus outside a level) hangs when it follows the head:
+ * world-locked, so you can read it while your head moves, but when you look more than
+ * FOLLOW_SLACK away it glides after you. It starts straight ahead of wherever you look. */
+#define FOLLOW_SLACK (20.0f * (float)M_PI / 180.0f)
+#define FOLLOW_RATE 4.0f /* per second, of the part beyond the slack */
+static bool screen_placed;
+static float screen_yaw;
+static Uint64 screen_time;
+
+static float follow_lazily(const XrFrame *f)
+{
+    Uint64 now = SDL_GetTicksNS();
+    if (!screen_placed || now - screen_time > SDL_NS_PER_SECOND / 4) {
+        screen_placed = true;
+        screen_yaw = f->yaw;
+    }
+    float dt = (float)(now - screen_time) / 1e9f;
+    screen_time = now;
+    float d = remainderf(f->yaw - screen_yaw, 2.0f * (float)M_PI);
+    float excess = fabsf(d) - FOLLOW_SLACK;
+    if (excess > 0)
+        screen_yaw += copysignf(excess * SDL_min(1.0f, FOLLOW_RATE * dt), d);
+    return screen_yaw;
+}
+
 void xr_present_indexed(const XrFrame *f, const unsigned char *pixels, int w, int h,
                         const unsigned char *palette_rgba, bool palette_changed, float aspect,
                         bool follow_yaw)
@@ -174,13 +220,14 @@ void xr_present_indexed_eyes(const XrFrame *f, const unsigned char *const pixels
     }
     float half_w, half_h;
     panel_size(f, aspect, &half_w, &half_h);
-    draw_all_eyes(f, place(f, half_w, half_h, follow_yaw ? f->yaw : 0.0f, 0.0f), TEX_EYE0, stereo);
+    draw_all_eyes(f, place(f, half_w, half_h, follow_yaw ? follow_lazily(f) : 0.0f, 0.0f), TEX_EYE0, stereo);
 }
 
 void xr_present_layers(const XrFrame *f, const XrLayers *l, const unsigned char *palette_rgba,
                        bool palette_changed, bool follow_yaw)
 {
     begin(f, palette_rgba, palette_changed);
+    screen_placed = false; /* full-screen 2D starts ahead of you again next time */
     if (l->panel && !l->reuse) {
         if (l->panel_mask) {
             glActiveTexture(GL_TEXTURE2);
@@ -207,7 +254,9 @@ void xr_present_layers(const XrFrame *f, const XrLayers *l, const unsigned char 
          * along the ray it was rendered for. */
         float half_w = l->view_tan_w > 0 ? f->screen_dist * l->view_tan_w : f->screen_half_w;
         float half_h = l->view_tan_h > 0 ? f->screen_dist * l->view_tan_h : f->screen_half_h;
+        glUniform1f(u_dim, l->view_dim > 0 ? l->view_dim : 1.0f);
         draw_all_eyes(f, place(f, half_w, half_h, yaw, pitch), TEX_EYE0, true);
+        glUniform1f(u_dim, 1.0f);
     }
     if (l->panel) {
         float half_w, half_h;

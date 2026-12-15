@@ -65,7 +65,7 @@ glasses.
   - `r_main.c`: `r_eyeoffset` (render-only offset along the right vector in `R_SetupFrame`);
     `R_InitTextureMapping` takes the focal length from `projection` instead of `centerxfrac` (same
     value in mono), and with a shifted centre `clipangle` uses the wider side;
-  - `d_main.c`: `D_Display` calls `D3_RenderPlayerView` and `D3_StereoCancel` (wipe frames are mono).
+  - `d_main.c`: `D_Display` calls `D3_RenderPlayerView` and `D3_StereoCancel` (wipe frames are mono; since 03.5 `D3_StereoWipe`).
 - **Sign correction.** The formula in step 2 has the sign the wrong way round. With the left eye at
   `-e`, an object straight ahead at distance `d` lands `focal·e/d` pixels *right* of that eye's
   centre, so the left eye's centre must move *left*: `centerx = viewwidth/2 + eye_sign·shift`, with

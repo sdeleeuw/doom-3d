@@ -1,6 +1,6 @@
 # 03.5 — 2D screens on a virtual screen
 
-**Status:** open · **Size:** M · **Depends on:** 03.2
+**Status:** in progress · **Size:** M · **Depends on:** 03.2
 
 ## Goal
 Everything that is 2D in DOOM (menus, status bar, messages, automap, intermission, finale, title
@@ -52,3 +52,34 @@ distance, instead of glued to each eye's image.
   renderer.
 - Head-locked panels can be uncomfortable when large. Keep them small and low; world-lock anything
   you read for longer.
+
+## Progress
+- **Separate 2D layer and transparency** (steps 1–2) were done early, in 03.2: in stereo the 3D view
+  renders into its own buffers, and `screens[0]` stays the 320×200 2D canvas shown as a masked
+  panel. Instead of a coverage mask written by every `V_*` function and direct writer, the view
+  window is filled with palette index 247 before 2D drawing; pixels still holding it are transparent
+  (plus, around a reduced view, border pixels still equal to the back screen). A scan of every 2D
+  patch in the shareware IWAD (320 patches) found no pixel with index 247, which is a duplicate of
+  black (0, 0, 0) in PLAYPAL, so nothing drawn by 2D code turns transparent. This also works for
+  the melt wipe, which moves columns of `screens[0]` without any `V_*` call.
+- **Placement** (step 3):
+  - in a level, the status bar, messages and menu are one panel (90% of the view, 4:3) over the 3D
+    view, placed with it (head-locked as of rendering, roll world-fixed; 03.3). The status bar is
+    at the bottom of the view, so you see it without looking down. While the menu is open the 3D
+    view is shown at half brightness.
+  - full-screen states (title, demo pages, intermission, finale, menu outside a level) start
+    straight ahead of where you look and are world-locked from then on, so they hold still while
+    you read; look more than 20° away and the screen glides after you. With head aim off
+    everything stays world-fixed (recenter with Home).
+  - automap: a full panel like the other 2D screens (a 3D automap is for later).
+- **Filtering**: all layers use "sharp bilinear" filtering in the shader (palette lookup per texel,
+  blending only in the last screen pixel towards the next texel), so text and pixel edges stay crisp
+  at non-integer scales and don't shimmer when the picture moves by a fraction of a pixel (head
+  motion, roll). The shader outputs premultiplied alpha, so masked panel edges blend too.
+- **Wipe** (step 4): wiping into a level, the 3D view just rendered stays behind every wipe frame,
+  so the melt uncovers the new level in 3D instead of a black window (`D3_StereoWipe`). Wipes out of
+  a level show the 2D screens only, as before. A render-side fade was not needed.
+- **Flat mode** (step 5) keeps the classic composition; only the filtering is new (crisp, checked
+  with a screenshot of the status bar).
+- **Still to do on the glasses**: the acceptance criteria (sharpness and readability, title → demo
+  → menu → new game → intermission, the wipe into a level, menu dimming).
