@@ -16,6 +16,7 @@
 //   -depth <factor>     xr_depth_tenths: eye separation as a multiple of the IPD (default 1)
 //   -display <n>        display index for the glasses (default: found automatically)
 //   -msaa <samples>     anti-aliasing in stereo modes (default 4 with the GPU renderer, else 0)
+//   -flash <percent>    xr_flash_percent: strength of the red and yellow flashes on the glasses
 //   -headless           no window at all (tests)
 // DOOM3D_SCREENSHOT=file.png writes frame DOOM3D_SCREENSHOT_FRAME (default 60) as PNG and quits,
 // so output can be checked without looking at the screen. Alt+Enter toggles fullscreen (window
@@ -36,6 +37,8 @@
 #include "i_video.h"
 #include "m_argv.h"
 #include "v_video.h"
+#include "w_wad.h"
+#include "z_zone.h"
 #include "platform/platform.h"
 #include "gl/level.h"
 #include "stereo_sw.h"
@@ -59,6 +62,7 @@ static XrMode xr_mode;
 char *xr_cfg_mode;
 int xr_cfg_ipd_mm, xr_cfg_screen_dist_cm, xr_cfg_fov_tenths, xr_cfg_imu, xr_cfg_head_aim;
 char *xr_cfg_renderer; // "gpu" or "software"
+int xr_cfg_flash_percent; // task 04.9
 int xr_cfg_world_scale; // map units per metre (decision B5): sets the eye separation in the map
 int xr_cfg_depth_tenths; // stereo strength: the eyes are rendered this many tenths of the IPD apart
 char *xr_cfg_imu_axes;
@@ -198,14 +202,29 @@ void I_ShutdownGraphics(void)
     window = NULL;
 }
 
+// Task 04.9: on the glasses a sudden full-field colour change is unpleasant, so the red (damage,
+// berserk) and yellow (pickup) palettes 1-12 are blended back towards the normal palette 0 by
+// xr_flash_percent (-flash). The radiation suit's green (13) stays. A window keeps the original.
 void I_SetPalette(byte *palette)
 {
-    for (int i = 0; i < 256; i++) {
-        palette_rgba[i * 4 + 0] = gammatable[usegamma][*palette++];
-        palette_rgba[i * 4 + 1] = gammatable[usegamma][*palette++];
-        palette_rgba[i * 4 + 2] = gammatable[usegamma][*palette++];
-        palette_rgba[i * 4 + 3] = 255;
+    // The cached lump ST_doPaletteStuff indexes into; asked for each time, as a purged cache
+    // entry comes back at another address.
+    static int lump = -1;
+    if (lump < 0)
+        lump = W_GetNumForName("PLAYPAL");
+    const byte *playpal = W_CacheLumpNum(lump, PU_CACHE);
+    ptrdiff_t index = (palette - playpal) / 768;
+    int percent = (int)arg_float("-flash", (float)xr_cfg_flash_percent);
+    boolean soften = !headless && xr_mode != XR_FLAT && index >= 1 && index <= 12 && percent < 100;
+    percent = percent < 0 ? 0 : percent;
+    for (int i = 0; i < 256 * 3; i++) {
+        int c = palette[i];
+        if (soften)
+            c = playpal[i] + (c - playpal[i]) * percent / 100;
+        palette_rgba[i / 3 * 4 + i % 3] = gammatable[usegamma][c];
     }
+    for (int i = 0; i < 256; i++)
+        palette_rgba[i * 4 + 3] = 255;
     palette_dirty = true;
 }
 

@@ -61,7 +61,10 @@ completes milestone **M3** together with 04.7.
   atlas (04.3); light as for walls, full bright → colormap 0, the fixed colormap wins.
 - Below the floor the depth buffer would hide part of a sprite that vanilla draws over the floor:
   sprites resting on the floor are lifted onto it.
-- Fuzz (`MF_SHADOW`) is for now black pixels in a shimmering pattern, not vanilla's smeared
-  background.
+- Fuzz (`MF_SHADOW`): vanilla redraws the background shifted a row through a darker colormap. Here
+  fuzzy sprites are drawn last, blended (`GL_ZERO, GL_SRC_COLOR`, no depth write): their shape
+  multiplies the background by 0.45–0.85, varying per 2×2 pixel block and per capture. A dark
+  shimmer without reading the framebuffer back (which MSAA would make costly). Checked in a flat
+  window by temporarily giving every sprite the flag; spectres themselves still to see.
 - Flat window, E1M1 and E1M3 starts: items, barrels and corpses where the software renderer shows
   them. Still to check: rotations of a monster, full-bright frames, spectres, sprites against walls.

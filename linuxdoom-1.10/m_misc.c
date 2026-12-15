@@ -220,6 +220,7 @@ extern char*	xr_cfg_imu_axes;
 extern int	xr_cfg_head_aim;
 extern int	xr_cfg_world_scale;
 extern int	xr_cfg_depth_tenths;
+extern int	xr_cfg_flash_percent;
 
 
 
@@ -299,7 +300,8 @@ default_t	defaults[] =
     {"xr_imu_axes", .strlocation = &xr_cfg_imu_axes, .strdefault = "-x,+z,+y" },
     {"xr_head_aim",&xr_cfg_head_aim, 1},
     {"xr_world_scale",&xr_cfg_world_scale, 32},	// map units per metre (B5)
-    {"xr_depth_tenths",&xr_cfg_depth_tenths, 10}	// stereo strength: 1x = the real IPD
+    {"xr_depth_tenths",&xr_cfg_depth_tenths, 10},	// stereo strength: 1x = the real IPD
+    {"xr_flash_percent",&xr_cfg_flash_percent, 50}	// strength of damage/pickup flashes on the glasses
 
 };
 

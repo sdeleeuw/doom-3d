@@ -32,13 +32,14 @@ typedef struct {
     short pad;
 } sprite_vertex_t;
 
-static sprite_vertex_t *verts;
-static int num_verts, verts_alloc;
+// Opaque sprites first, then the fuzzy ones (from num_opaque on), which darken what lies behind.
+static sprite_vertex_t *verts, *fuzz_verts;
+static int num_verts, verts_alloc, num_fuzz, fuzz_alloc, num_opaque;
 static short *patch_height; // per sprite lump
 static unsigned capture_serial, uploaded_serial;
 
 static GLuint program, vao, vbo;
-static GLint u_mvp, u_brightness, u_eye, u_extralight, u_fixedmap;
+static GLint u_mvp, u_brightness, u_eye, u_extralight, u_fixedmap, u_frame;
 
 static const char *vertex_src =
     "#version 300 es\n"
@@ -64,8 +65,11 @@ static const char *vertex_src =
     "}\n";
 
 // Light as for walls (scalelight), or colormap 0 for full-bright frames; the fixed colormap of
-// the light amplification visor or invulnerability wins, as in R_ProjectSprite. Fuzz: darkened
-// pixels in a shimmering pattern instead of vanilla's smeared background.
+// the light amplification visor or invulnerability wins, as in R_ProjectSprite. Fuzz (MF_SHADOW):
+// vanilla redraws the background a row up or down through a darker colormap, a shimmering smear.
+// Here the sprite's shape multiplies the background by a factor that changes per 2x2 pixel block
+// and per frame (blended, drawn after everything opaque): the same dark shimmer, without reading
+// the framebuffer back.
 static const char *fragment_src =
     "#version 300 es\n"
     "precision highp float;\n"
@@ -73,6 +77,7 @@ static const char *fragment_src =
     "uniform float brightness;\n"
     "uniform vec2 eye;\n"
     "uniform int fixedmap;\n"
+    "uniform int frame;\n"
     "uniform highp usampler2D atlas;\n"
     "uniform highp isampler2D rects;\n"
     "uniform highp usampler2D colormap;\n"
@@ -90,10 +95,11 @@ static const char *fragment_src =
     "    if (p.g == 0u)\n"
     "        discard;\n"
     "    if ((flags & 2) != 0) {\n"
-    "        ivec2 f = ivec2(gl_FragCoord.xy) / 2;\n"
-    "        if (((f.x * 7 + f.y * 13 + (f.x ^ f.y)) & 3) != 0)\n"
-    "            discard;\n"
-    "        color = vec4(0.0, 0.0, 0.0, 1.0);\n"
+    "        uvec2 b = uvec2(gl_FragCoord.xy) / 2u;\n"
+    "        uint h = (b.x * 73856093u) ^ (b.y * 19349663u) ^ (uint(frame) * 83492791u);\n"
+    "        h = (h ^ (h >> 13)) * 1274126177u;\n"
+    "        float k = 0.45 + 0.4 * float(h >> 24) / 255.0;\n"
+    "        color = vec4(vec3(k), 1.0);\n"
     "        return;\n"
     "    }\n"
     "    int level = fixedmap;\n"
@@ -108,15 +114,23 @@ static const char *fragment_src =
     "    color = vec4(texelFetch(palette, ivec2(int(index), 0), 0).rgb * brightness, 1.0);\n"
     "}\n";
 
-static void add(sprite_vertex_t v)
+static void push(sprite_vertex_t **list, int *count, int *alloc, sprite_vertex_t v)
 {
-    if (num_verts == verts_alloc) {
-        verts_alloc = verts_alloc ? verts_alloc * 2 : 1024;
-        verts = realloc(verts, (size_t)verts_alloc * sizeof *verts);
-        if (!verts)
+    if (*count == *alloc) {
+        *alloc = *alloc ? *alloc * 2 : 1024;
+        *list = realloc(*list, (size_t)*alloc * sizeof **list);
+        if (!*list)
             abort();
     }
-    verts[num_verts++] = v;
+    (*list)[(*count)++] = v;
+}
+
+static void add(sprite_vertex_t v)
+{
+    if (v.flags & SF_SHADOW)
+        push(&fuzz_verts, &num_fuzz, &fuzz_alloc, v);
+    else
+        push(&verts, &num_verts, &verts_alloc, v);
 }
 
 static float to_f(fixed_t f)
@@ -193,7 +207,7 @@ void GL_CaptureSprites(const player_t *viewer)
             patch_height[i] = SHORT(patch->height);
         }
     }
-    num_verts = 0;
+    num_verts = num_fuzz = 0;
     capture_serial++;
     for (thinker_t *th = thinkercap.next; th != &thinkercap; th = th->next) {
         if (th->function.acp1 != (actionf_p1)P_MobjThinker)
@@ -203,6 +217,9 @@ void GL_CaptureSprites(const player_t *viewer)
             continue;
         add_thing(mo, viewer->mo->x, viewer->mo->y);
     }
+    num_opaque = num_verts;
+    for (int i = 0; i < num_fuzz; i++)
+        push(&verts, &num_verts, &verts_alloc, fuzz_verts[i]);
 }
 
 static void init(void)
@@ -213,6 +230,7 @@ static void init(void)
     u_eye = glGetUniformLocation(program, "eye");
     u_extralight = glGetUniformLocation(program, "extralight");
     u_fixedmap = glGetUniformLocation(program, "fixedmap");
+    u_frame = glGetUniformLocation(program, "frame");
     glUseProgram(program);
     glUniform1i(glGetUniformLocation(program, "atlas"), GL_UNIT_ATLAS);
     glUniform1i(glGetUniformLocation(program, "rects"), GL_UNIT_RECTS);
@@ -251,6 +269,15 @@ void GL_DrawSprites(const mat4 *mvp, float brightness, float eye_x, float eye_y,
     glUniform2f(u_eye, eye_x, eye_y);
     glUniform1i(u_extralight, extralight);
     glUniform1i(u_fixedmap, fixedmap);
-    glDrawArrays(GL_TRIANGLES, 0, num_verts);
+    glUniform1i(u_frame, (int)(capture_serial & 0x7fffffff));
+    glDrawArrays(GL_TRIANGLES, 0, num_opaque);
+    if (num_verts > num_opaque) { // fuzz: darken what is already there
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_ZERO, GL_SRC_COLOR);
+        glDepthMask(GL_FALSE);
+        glDrawArrays(GL_TRIANGLES, num_opaque, num_verts - num_opaque);
+        glDepthMask(GL_TRUE);
+        glDisable(GL_BLEND);
+    }
     glBindVertexArray(0);
 }

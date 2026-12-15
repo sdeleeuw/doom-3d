@@ -1,6 +1,6 @@
 # 04.9 — Special effects
 
-**Status:** open · **Size:** S · **Depends on:** 04.3, 04.6, 04.7
+**Status:** in progress · **Size:** S · **Depends on:** 04.3, 04.6, 04.7
 
 ## Goal
 All full-screen and lighting effects of vanilla also work in the GPU renderer, toned down where
@@ -33,3 +33,16 @@ needed for comfort on the glasses.
 
 ## Risks and notes
 - Invulnerability turns the sky grey and the whole view inverse; that is vanilla behaviour, keep it.
+
+## Progress
+- 2026-12-15:
+  - Palettes and `fixedcolormap` already work: the world's shaders take colours from the
+    presenter's palette (so damage, pickup and radiation tints apply as set by `I_SetPalette`) and
+    the fixed colormap overrides the distance light (04.3).
+  - Comfort option (step 3): `xr_flash_percent` (default 50, `-flash <percent>`, saved with the
+    other settings). In `I_SetPalette`, palettes 1–12 (red: damage and berserk; yellow: pickups)
+    are blended back towards palette 0 by that percentage when the output is the glasses; the
+    radiation suit's green stays, and a window keeps the original. Works for both renderers.
+  - The wipe is the fade from 03.5.
+- Still to check on the glasses: the effects with `idbehold` and taking damage, and whether 50%
+  feels right.
