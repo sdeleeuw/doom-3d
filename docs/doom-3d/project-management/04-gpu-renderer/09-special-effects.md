@@ -46,3 +46,5 @@ needed for comfort on the glasses.
   - The wipe is the fade from 03.5.
 - Still to check on the glasses: the effects with `idbehold` and taking damage, and whether 50%
   feels right.
+- 2026-12-15, on the glasses (user): the red damage flash at the default 50% is fine. The yellow
+  pickup flash and the power-ups (`idbehold`) not reported separately.
