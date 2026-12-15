@@ -39,6 +39,7 @@ static fixed_t *prev_floor, *prev_ceiling;
 static int prev_sectors; // entries valid in prev_floor/prev_ceiling; 0 = none
 static int sectors_alloc;
 static boolean have_players;
+static boolean level_started; // the first tic of a level is still to come
 static fixed_t prev_viewz[MAXPLAYERS];
 static fixed_t prev_psp[MAXPLAYERS][NUMPSPRITES][2];
 
@@ -92,6 +93,7 @@ void D3_InterpLevelStart(void)
         memset(table, 0, (size_t)table_size * sizeof *table);
     prev_sectors = 0;
     have_players = false;
+    level_started = true;
 }
 
 void D3_InterpSaveTic(void)
@@ -133,6 +135,13 @@ void D3_InterpSaveTic(void)
     }
     prev_sectors = numsectors;
 
+    // Before the first tic of a level the players' view is not set up yet (P_SetupLevel marks it
+    // with viewz = 1, P_CalcHeight sets it): interpolating from there put the first frames' eyes
+    // below the floor, which left the previous level's picture in the gaps.
+    have_players = !level_started;
+    level_started = false;
+    if (!have_players)
+        return;
     for (int p = 0; p < MAXPLAYERS; p++) {
         prev_viewz[p] = players[p].viewz;
         for (int s = 0; s < NUMPSPRITES; s++) {
@@ -140,7 +149,6 @@ void D3_InterpSaveTic(void)
             prev_psp[p][s][1] = players[p].psprites[s].sy;
         }
     }
-    have_players = true;
 }
 
 fixed_t D3_InterpFrac(void)
@@ -171,6 +179,14 @@ static const prev_mobj_t *find(const mobj_t *mo)
     return NULL;
 }
 
+// The thing was there last tic, as the same type, and didn't jump since.
+static boolean moved_smoothly(const mobj_t *mo)
+{
+    const prev_mobj_t *p = mo ? find(mo) : NULL;
+    return p && p->type == mo->type && abs(mo->x - p->x) <= MAX_STEP_XY && abs(mo->y - p->y) <= MAX_STEP_XY &&
+           abs(mo->z - p->z) <= MAX_STEP_Z;
+}
+
 void D3_InterpBegin(fixed_t frac)
 {
     active = false;
@@ -183,10 +199,9 @@ void D3_InterpBegin(fixed_t frac)
         if (!is_mobj(th))
             continue;
         mobj_t *mo = (mobj_t *)th;
-        const prev_mobj_t *p = find(mo);
-        if (!p || p->type != mo->type || abs(mo->x - p->x) > MAX_STEP_XY || abs(mo->y - p->y) > MAX_STEP_XY ||
-            abs(mo->z - p->z) > MAX_STEP_Z)
+        if (!moved_smoothly(mo))
             continue;
+        const prev_mobj_t *p = find(mo);
         if (p->x == mo->x && p->y == mo->y && p->z == mo->z && (!mo->player || p->angle == mo->angle))
             continue;
         if (saved_count == saved_alloc) {
@@ -219,8 +234,8 @@ void D3_InterpBegin(fixed_t frac)
         }
         if (!have_players || !playeringame[p])
             continue;
-        // viewz jumps (teleport, level start) are rare and short; treat them like positions.
-        if (abs(players[p].viewz - prev_viewz[p]) <= MAX_STEP_Z)
+        // viewz follows the player's thing: not across a jump (teleport), whatever its height.
+        if (abs(players[p].viewz - prev_viewz[p]) <= MAX_STEP_Z && moved_smoothly(players[p].mo))
             players[p].viewz = lerp(prev_viewz[p], players[p].viewz, frac);
         for (int s = 0; s < NUMPSPRITES; s++) {
             pspdef_t *psp = &players[p].psprites[s];

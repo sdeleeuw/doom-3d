@@ -84,5 +84,12 @@ are interpolated between tics so motion is smooth. Head motion always uses the n
 - 2026-12-15: the user confirmed doors, lifts and monsters look right ("everything works fine").
   Teleports were checked separately (the first teleporter of the shareware episode is in E1M5; none
   of the demos uses one).
+- 2026-12-15, found on the glasses: the first frames of a level showed the previous level in the
+  lower half. P_SetupLevel marks the view as not set up with `viewz = 1`, and the first tic's
+  snapshot took that as the previous height, so those frames had their eyes near z = 1, below the
+  floor; the floor wasn't drawn and the old picture stayed in the gaps (frozen during the wipe, so
+  clearly visible). Players are now not interpolated until their second tic in a level, and viewz
+  only where the player's thing moved without a jump (so not on teleports either). Headless check at
+  E1M2: first frame viewz 32 before, 65 (floor 24 + 41) now.
 - 2026-12-15, on the glasses: the E1M5 teleporter looks fine, no flying; the jump threshold keeps
   teleported things from being interpolated.
