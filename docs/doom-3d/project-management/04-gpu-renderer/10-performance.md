@@ -50,3 +50,4 @@ and a measurable, low motion-to-photon latency.
 - 2026-12-15, on the glasses with the new defaults (no options, a fresh config: `auto` picked SBS on
   the glasses, GPU renderer, 4× MSAA): 59.9–60.0 fps with the slowest frame 17.6–18.0 ms; 58.0 in
   the first 2 s (start-up), once 59.0 with a 38.9 ms frame. A short sample; MSAA looks affordable.
+- F12 screenshots work with 4× MSAA on the glasses (the resolve path), checked by the user.
