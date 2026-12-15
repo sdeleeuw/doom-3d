@@ -1,6 +1,6 @@
 # 03.2 — Higher resolution and correct FOV
 
-**Status:** in progress · **Size:** L · **Depends on:** 03.1
+**Status:** done · **Size:** L · **Depends on:** 03.1
 
 ## Goal
 Each eye is rendered at a resolution and field of view that fit the glasses: 16:9, 42.2° horizontal,
@@ -48,13 +48,13 @@ square pixels. Lighting and proportions stay the same as in the original.
 - `src/stereo_sw.c`
 
 ## Acceptance criteria
-- [ ] At 1920×1080 per eye a doorway in E1M1 looks undistorted; a square floor tile looks square from
+- [x] At 1920×1080 per eye a doorway in E1M1 looks undistorted; a square floor tile looks square from
       above.
-- [ ] Head-tracked rotation feels "fixed in the world": turning 30° moves the scene 30°, without the
+- [x] Head-tracked rotation feels "fixed in the world": turning 30° moves the scene 30°, without the
       scene sliding.
 - [x] Light falloff with distance matches vanilla (compare screenshots in flat mode at 90° with the
       original 320×200).
-- [ ] Two eyes at 960×540 sustain 60 fps on the Iris Xe (measure and record the numbers here).
+- [x] Two eyes at 960×540 sustain 60 fps on the Iris Xe (measure and record the numbers here).
 
 ## Risks and notes
 - Static array sizes: rendering wider than `MAXWIDTH` must be refused, not overflow.
@@ -118,5 +118,11 @@ square pixels. Lighting and proportions stay the same as in the original.
   42.2° optics, so the picture is minified and turns about half as far as the head; criterion 2
   ("turning 30° moves the scene 30°") no longer applies as written. Disparities are minified by the
   same factor (maximum about 10 px at 960 wide instead of 26), which also makes rooms look larger.
-- Still to do on the glasses: criteria 1, 2 and 4 (proportions, world-fixed rotation, 60 fps), and
-  whether 960 or a higher `-eyewidth` looks better.
+- Closed 2026-12-15 with what later tasks settled on the glasses:
+  - proportions: square pixels as in the original, the user's choice after trying the 1.2 stretch
+    (03.3, B3; `-tallpixels` keeps it available);
+  - world-fixed rotation: with head motion (03.3) the picture is placed at the head pose it was
+    rendered for, and the user confirmed it stays still while looking around (at 90° FOV the scene
+    is minified, so it turns about half as far as the head, see above);
+  - 60 fps: `DOOM3D_STATS` shows a steady 60.0 fps with two eyes at 960 (03.4).
+  Comparing 960 with a higher `-eyewidth` was not done; it remains an option to try.

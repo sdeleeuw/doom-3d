@@ -1,6 +1,6 @@
 # 03.5 — 2D screens on a virtual screen
 
-**Status:** in progress · **Size:** M · **Depends on:** 03.2
+**Status:** done · **Size:** M · **Depends on:** 03.2
 
 ## Goal
 Everything that is 2D in DOOM (menus, status bar, messages, automap, intermission, finale, title
@@ -41,7 +41,7 @@ distance, instead of glued to each eye's image.
 - `src/stereo_sw.c`, `src/xr/present.c`
 
 ## Acceptance criteria
-- [ ] Menu text, status bar numbers and intermission text are sharp and readable on the glasses
+- [x] Menu text, status bar numbers and intermission text are sharp and readable on the glasses
       without eye strain.
 - [x] The status bar is visible during play without having to look down far.
 - [x] Title → demo → menu → new game → intermission all work on the glasses.
@@ -97,5 +97,5 @@ distance, instead of glued to each eye's image.
   the E1M5 teleporter; weapon, status bar (screenshots), the fade between screens and the level
   start all look right ("works perfectly now"). Flat mode: mono rendering is byte-identical to before
   and the status bar stays crisp (screenshot).
-- **Still to do on the glasses**: sharpness and readability without eye strain (menu, status bar,
-  intermission text), and the dimmed 3D view behind the menu.
+- 2026-12-15, on the glasses: menu, status bar and intermission text are sharp and easy to read;
+  the dimmed 3D view behind the menu works and the user likes it. Task done.
