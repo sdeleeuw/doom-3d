@@ -58,3 +58,6 @@ and a measurable, low motion-to-photon latency.
   much, sleeping before the sample (rendering just in time for the vsync) would shorten it.
   To measure on the glasses: fps, slowest frame and latency at the E1M1 start, the E1M1 outdoor
   area and a large room in E1M7, and GPU load with `intel_gpu_top`.
+- 2026-12-15, on the glasses (user, default settings: SBS, GPU renderer, 4× MSAA): a large part of
+  E1M7 played (start, the big rooms and the area around the small diamond-shaped room west of the
+  centre, see the automap in screenshot doom3d-013) at a steady 60 fps.
