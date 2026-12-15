@@ -1,6 +1,6 @@
 # 04.2 — Floors and ceilings
 
-**Status:** open · **Size:** L · **Depends on:** 04.1
+**Status:** in progress · **Size:** L · **Depends on:** 04.1
 
 ## Goal
 Every sector gets closed floor and ceiling polygons, without gaps or overlaps, with flats aligned to
@@ -49,3 +49,13 @@ the 64×64 world grid like the original.
   sector outlines.
 - "Self-referencing sectors" and other mapping tricks that rely on the software renderer: not in the
   shareware maps, but note any you find here.
+
+## Progress
+- 2026-12-15, first step: BSP clipping as in step 1, in `src/gl/level.c` (`build_flats`): a box
+  64 units around the map, clipped (doubles, Sutherland–Hodgman) by every node's half-plane on the
+  way down and then by the subsector's segs; the result is snapped to the segs' vertices within
+  0.1 unit and drawn as a fan. Floors and ceilings share the wall vertex format and shader (flag
+  `VF_FLAT`: texture coordinates `(x, −y)`, heights from the same sector table, so lifts move
+  without a rebuild). Sky ceilings are left out (04.4).
+- Flat window, E1M1 start: floors and ceilings closed, no visible holes. The walk through
+  E1M1–E1M9 is still to do.
