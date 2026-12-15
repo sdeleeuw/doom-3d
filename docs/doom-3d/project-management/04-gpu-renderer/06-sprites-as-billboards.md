@@ -1,6 +1,6 @@
 # 04.6 — Sprites as billboards
 
-**Status:** open · **Size:** M · **Depends on:** 04.3, 04.8
+**Status:** in progress · **Size:** M · **Depends on:** 04.3, 04.8
 
 ## Goal
 Monsters, items, decorations and projectiles appear in the GPU renderer as upright billboards with
@@ -51,3 +51,17 @@ completes milestone **M3** together with 04.7.
   expected; epic 05 replaces them with models.
 - Sprites close to walls may intersect the wall in 3D, where vanilla draws them in front. A small depth
   offset toward the camera helps.
+
+## Progress
+- 2026-12-15, first version (`src/gl/sprites.c`): every mobj except the viewer's own and
+  `MF_NOSECTOR` things, captured with the view (interpolated positions), as a quad per thing in one
+  vertex buffer per capture (a few hundred quads; no instancing needed so far). Frame and rotation as
+  in `R_ProjectSprite`, seen from the eye point between the eyes; the quad turns about the vertical
+  axis towards that point (cylindrical, upright whatever the head does). Sprite patches are in the
+  atlas (04.3); light as for walls, full bright → colormap 0, the fixed colormap wins.
+- Below the floor the depth buffer would hide part of a sprite that vanilla draws over the floor:
+  sprites resting on the floor are lifted onto it.
+- Fuzz (`MF_SHADOW`) is for now black pixels in a shimmering pattern, not vanilla's smeared
+  background.
+- Flat window, E1M1 and E1M3 starts: items, barrels and corpses where the software renderer shows
+  them. Still to check: rotations of a monster, full-bright frames, spectres, sprites against walls.

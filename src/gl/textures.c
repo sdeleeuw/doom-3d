@@ -6,6 +6,7 @@
 #include "doomstat.h"
 #include "gl/textures.h"
 #include "i_system.h"
+#include "m_swap.h"
 #include "r_data.h"
 #include "r_local.h"
 #include "w_wad.h"
@@ -19,6 +20,28 @@ typedef struct {
     int id, w, h;
 } item_t;
 
+// A patch (column format with posts) into index/coverage, w pixels per row.
+static void compose_patch(const patch_t *patch, unsigned char *index, unsigned char *coverage)
+{
+    int w = SHORT(patch->width), h = SHORT(patch->height);
+    memset(index, 0, (size_t)w * h);
+    memset(coverage, 0, (size_t)w * h);
+    for (int x = 0; x < w; x++) {
+        const column_t *col = (const column_t *)((const byte *)patch + LONG(patch->columnofs[x]));
+        while (col->topdelta != 0xff) {
+            const byte *src = (const byte *)col + 3;
+            for (int y = 0; y < col->length; y++) {
+                int ty = col->topdelta + y;
+                if (ty < h) {
+                    index[ty * w + x] = src[y];
+                    coverage[ty * w + x] = 255;
+                }
+            }
+            col = (const column_t *)((const byte *)col + col->length + 4);
+        }
+    }
+}
+
 static int by_height(const void *a, const void *b)
 {
     const item_t *x = a, *y = b;
@@ -27,7 +50,7 @@ static int by_height(const void *a, const void *b)
 
 static void build(void)
 {
-    int count = numtextures + numflats;
+    int count = numtextures + numflats + numspritelumps;
     item_t *items = malloc((size_t)count * sizeof *items);
     short *rects = calloc((size_t)((count + RECTS_W - 1) / RECTS_W) * RECTS_W, 4 * sizeof *rects);
     if (!items || !rects)
@@ -38,6 +61,10 @@ static void build(void)
     }
     for (int i = 0; i < numflats; i++)
         items[numtextures + i] = (item_t){GL_FLAT_ID(i), 64, 64};
+    for (int i = 0; i < numspritelumps; i++) {
+        const patch_t *patch = W_CacheLumpNum(firstspritelump + i, PU_CACHE);
+        items[numtextures + numflats + i] = (item_t){GL_SPRITE_ID(i), SHORT(patch->width), SHORT(patch->height)};
+    }
     qsort(items, (size_t)count, sizeof *items, by_height);
 
     // Shelf packing: rows as high as their first (highest) item.
@@ -75,9 +102,13 @@ static void build(void)
             if (w * h > 1 << 20)
                 continue;
             R_ComposeTexture(id, index, coverage);
-        } else {
+        } else if (id < numtextures + numflats) {
             memcpy(index, W_CacheLumpNum(firstflat + id - numtextures, PU_CACHE), 64 * 64);
             memset(coverage, 255, 64 * 64);
+        } else {
+            if (w * h > 1 << 20)
+                continue;
+            compose_patch(W_CacheLumpNum(firstspritelump + id - numtextures - numflats, PU_CACHE), index, coverage);
         }
         for (int row = 0; row < h; row++)
             for (int col = 0; col < w; col++) {

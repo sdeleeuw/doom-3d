@@ -12,6 +12,7 @@
 
 #include "doomstat.h"
 #include "gl/level.h"
+#include "gl/sprites.h"
 #include "gl/textures.h"
 #include "platform/platform.h"
 #include "r_local.h"
@@ -408,6 +409,7 @@ void GL_CaptureView(player_t *player, fixed_t frac)
     }
     num_captured_sides = numsides;
     extra_light = player->extralight;
+    GL_CaptureSprites(player);
     fixed_map = player->fixedcolormap ? player->fixedcolormap : -1;
 
     // The camera (task 04.8). The head looks along the player's angle plus the part of the head's
@@ -525,6 +527,7 @@ void GL_DrawWorld(const XrEye *eye, float brightness)
     glEnable(GL_CULL_FACE);
     glCullFace(GL_BACK);
     glDrawArrays(GL_TRIANGLES, 0, num_walls);
+    GL_DrawSprites(&mvp, brightness, cam.x, cam.y, extra_light, fixed_map);
     glDisable(GL_CULL_FACE);
     glDisable(GL_DEPTH_TEST);
     glBindVertexArray(0);
