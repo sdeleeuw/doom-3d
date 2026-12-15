@@ -110,7 +110,8 @@ Planned, introduced by the tasks in epic 01 and later:
 - Model tools (epic 05, Python with numpy and Pillow from `shell.nix`, output in `cache/`, never
   committed): `nix-shell --run 'python3 -I tools/states_from_info.py && python3 -I
   tools/extract_sprites.py'` writes `cache/states.json` and `cache/sprites/` (images, JSON and a
-  contact sheet per sprite)
+  contact sheet per sprite); then `python3 -I tools/voxelize.py [SPRITE ...]` and
+  `python3 -I tools/voxel_preview.py [SPRITE ...]` write `cache/voxels/` (models and preview sheets)
 
 Keep these commands accurate when the build changes.
 
