@@ -253,6 +253,26 @@ static void render_view(player_t *player, fixed_t frac)
     double pitch = posed ? fmax(-MAX_PITCH_DEG, fmin(MAX_PITCH_DEG, head_pitch * 180.0 / M_PI)) * M_PI / 180.0 : 0;
     int cy = h / 2 + (int)lround(focal * tan(pitch) / py);
 
+    // The weapon (task 03.5): placed over the 2D panel exactly as the original places it in a
+    // full-width view window, which sits above the status bar: same size relative to the panel, the
+    // same bottom edge, and clipped at the bottom of that window (the top of the status bar).
+    // Otherwise it would be drawn for the whole eye's view and end up behind the status bar. A
+    // reduced view size doesn't matter: in stereo the 3D view always fills the eye's view.
+    {
+        float panel_w, panel_h;
+        I_PanelFraction(&panel_w, &panel_h);
+        double half_rows = focal * half_tan / aspect / py; // half the eye's view, in rows
+        double cols_per_px = panel_w * 2 * focal * half_tan / SCREENWIDTH; // eye columns per 2D pixel
+        int window_h = viewheight == SCREENHEIGHT ? SCREENHEIGHT : SCREENHEIGHT - ST_HEIGHT;
+        double s = cols_per_px; // a full-width window draws the weapon at one 2D pixel per pixel
+#define PANEL_ROW(r) (h / 2.0 + half_rows * panel_h * (2.0 * (r) / SCREENHEIGHT - 1))
+        r_weaponscale = (fixed_t)lround(s * FRACUNIT);
+        r_weaponcentery = (int)lround(PANEL_ROW(window_h / 2.0 + 100) - 100 * s);
+        r_weaponbottom = (int)lround(PANEL_ROW(window_h));
+        r_weaponbottom = r_weaponbottom > h ? h : r_weaponbottom;
+#undef PANEL_ROW
+    }
+
     swap_context(&vanilla_ctx, 1);
     if (w != built.w || h != built.h || fov != built.fov || shift != built.shift || base_w != built.base_w) {
         for (int e = 0; e < 2; e++) {
@@ -277,6 +297,7 @@ static void render_view(player_t *player, fixed_t frac)
     }
     r_eyeoffset = 0;
     r_headyaw = 0;
+    r_weaponscale = 0;
     swap_context(&vanilla_ctx, 0);
 
     for (int y = 0; y < viewheight; y++)

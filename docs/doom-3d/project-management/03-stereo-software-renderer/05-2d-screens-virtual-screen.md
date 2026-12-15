@@ -81,5 +81,12 @@ distance, instead of glued to each eye's image.
   a level show the 2D screens only, as before. A render-side fade was not needed.
 - **Flat mode** (step 5) keeps the classic composition; only the filtering is new (crisp, checked
   with a screenshot of the status bar).
+- **Weapon** (found on the glasses, 2026-12-15): the weapon was drawn for the whole eye's view (16:9,
+  centred, larger than in the original) and so ended up behind the status bar; at every level start
+  it rose through the strip below the status bar, which looked like a glitch. It is now placed over
+  the panel as the original places it in a full-width view window: one 2D pixel per weapon pixel,
+  the same bottom edge, clipped at the top of the status bar (or the panel's bottom without one).
+  `r_weaponscale`/`r_weaponcentery`/`r_weaponbottom` in `r_things.c` (0 = vanilla; mono rendering
+  is byte-identical) and `I_PanelFraction` for the panel's place.
 - **Still to do on the glasses**: the acceptance criteria (sharpness and readability, title → demo
   → menu → new game → intermission, the wipe into a level, menu dimming).

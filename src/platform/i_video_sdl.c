@@ -481,6 +481,13 @@ boolean I_HeadView(float *yaw, float *pitch, float *roll, fixed_t frac, unsigned
     return true;
 }
 
+void I_PanelFraction(float *frac_w, float *frac_h)
+{
+    float a = headless ? 16.0f / 9.0f : eye_aspect; // eye width / height
+    *frac_h = XR_PANEL_FILL * SDL_min(1.0f, a / DISPLAY_ASPECT);
+    *frac_w = *frac_h * DISPLAY_ASPECT / a;
+}
+
 boolean I_DisplayPaced(void)
 {
     return !headless;

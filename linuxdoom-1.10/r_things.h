@@ -46,6 +46,9 @@ extern fixed_t		spryscale;
 extern fixed_t		sprtopscreen;
 
 extern fixed_t		pspritescale;
+extern fixed_t		r_weaponscale;		// DOOM 3D: see r_things.c
+extern int		r_weaponcentery;
+extern int		r_weaponbottom;
 extern fixed_t		pspriteiscale;
 
 

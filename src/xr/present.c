@@ -9,8 +9,6 @@
 #include "gl_util.h"
 #include "xr.h"
 
-/* Fraction of the per-eye view (height, or width if narrower) the virtual screen fills. */
-#define SCREEN_FILL 0.9f
 
 enum { TEX_EYE0, TEX_EYE1, TEX_PANEL, TEX_MASK, TEX_PALETTE, NUM_TEX };
 
@@ -148,10 +146,10 @@ static void draw_all_eyes(const XrFrame *f, mat4 model, int t, bool per_eye)
     }
 }
 
-/* The virtual screen: SCREEN_FILL of the view, at `aspect`. */
+/* The virtual screen: XR_PANEL_FILL of the view, at `aspect`. */
 static void panel_size(const XrFrame *f, float aspect, float *half_w, float *half_h)
 {
-    *half_h = SCREEN_FILL * SDL_min(f->screen_half_h, f->screen_half_w / aspect);
+    *half_h = XR_PANEL_FILL * SDL_min(f->screen_half_h, f->screen_half_w / aspect);
     *half_w = *half_h * aspect;
 }
 

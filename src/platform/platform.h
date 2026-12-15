@@ -32,6 +32,10 @@ boolean I_StereoEyes(float *ipd_m, float *dist_m, float *fov_deg, float *aspect,
 // player's angle is interpolated too, so the head's part of it is taken at the same point.
 boolean I_HeadView(float *yaw, float *pitch, float *roll, fixed_t frac, unsigned *turn);
 
+// Where the 2D panel (the 320x200 screen) lies over the stereo 3D view: its width and height as
+// fractions of the eye's view, centred (task 03.5: the weapon is placed as in the original).
+void I_PanelFraction(float *frac_w, float *frac_h);
+
 // True when showing a frame waits for the display (vsync), so the game loop may draw frames
 // between tics without spinning (task 03.4). False without a window (tests).
 boolean I_DisplayPaced(void);

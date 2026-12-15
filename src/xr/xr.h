@@ -11,6 +11,9 @@
  *   Insert          swap eyes (debug)        Shift+Insert  mono on/off (debug)
  */
 #pragma once
+
+/* Fraction of the per-eye view (height, or width if narrower) a 2D panel / virtual screen fills. */
+#define XR_PANEL_FILL 0.9f
 #include <SDL3/SDL.h>
 #include <stdbool.h>
 

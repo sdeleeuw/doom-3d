@@ -81,6 +81,14 @@ lighttable_t**	spritelights;
 short		negonearray[MAXWIDTH];
 short		screenheightarray[MAXWIDTH];
 
+// DOOM 3D (task 03.5): where the stereo views draw the weapon (src/stereo_sw.c), so it sits over
+// the 2D panel as in the original: screen pixels per weapon pixel, its centre row and the row it is
+// clipped at. r_weaponscale 0 = vanilla.
+fixed_t		r_weaponscale;
+int		r_weaponcentery;
+int		r_weaponbottom;
+static short	weaponclip[MAXWIDTH];
+
 
 //
 // INITIALIZATION FUNCTIONS
@@ -767,12 +775,23 @@ void R_DrawPlayerSprites (void)
     
     // DOOM 3D (task 03.3): the weapon is held in front of the eyes, so it ignores the horizon
     // shift of a pitched view (y-shearing moves centery). In vanilla centery is always
-    // viewheight/2 and this changes nothing.
+    // viewheight/2 and this changes nothing. Task 03.5: stereo views place it themselves.
     {
     int		savedcentery = centery;
     fixed_t	savedcenteryfrac = centeryfrac;
+    fixed_t	savedscale = pspritescale;
+    fixed_t	savediscale = pspriteiscale;
 
     centery = viewheight/2;
+    if (r_weaponscale)
+    {
+	centery = r_weaponcentery;
+	pspritescale = r_weaponscale;
+	pspriteiscale = FixedDiv (FRACUNIT, r_weaponscale);
+	for (i=0 ; i<viewwidth ; i++)
+	    weaponclip[i] = r_weaponbottom;
+	mfloorclip = weaponclip;
+    }
     centeryfrac = centery<<FRACBITS;
 
     // add all active psprites
@@ -786,6 +805,8 @@ void R_DrawPlayerSprites (void)
 
     centery = savedcentery;
     centeryfrac = savedcenteryfrac;
+    pspritescale = savedscale;
+    pspriteiscale = savediscale;
     }
 }
 
