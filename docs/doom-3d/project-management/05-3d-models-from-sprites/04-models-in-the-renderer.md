@@ -1,6 +1,6 @@
 # 05.4 — Depth sprites in the renderer
 
-**Status:** in progress (waiting for the test on the glasses) · **Size:** L · **Depends on:** 05.3, 04.6
+**Status:** in progress (direction to be decided, see Progress) · **Size:** L · **Depends on:** 05.3, 04.6
 
 ## Goal
 The GPU renderer gives things real depth on the glasses, with the right animation frame, rotation
@@ -49,7 +49,7 @@ voxel model. From the front it looks exactly like the sprite; on the glasses the
 - [x] Animations (walking, attacking, dying) play in sync with the original timing: the frame and
       rotation come from the thing each frame, as for billboards.
 - [x] Things without a depth image stay visible as billboards (items, decorations, death frames).
-- [ ] 60 fps is kept in E1M1 with depth sprites on (re-check 04.10).
+- [x] 60 fps is kept in E1M1 with depth sprites on (re-check 04.10).
 
 ## Progress
 - 315 depth images (all rotations of the 30 sprites with a voxel model) in 1.7 s; depth from −29 to +38
@@ -59,6 +59,8 @@ voxel model. From the front it looks exactly like the sprite; on the glasses the
   of sight leaves out 93–98% of the far ones. 90 fps as without.
 - For comparison, the voxel models drew up to 132 models and 1M triangles per eye in the same demo
   (no sight test then).
+- On the glasses (2026-12-15): the user sees the difference when toggling with Delete and keeps
+  60 fps, but finds it "not a very good improvement" over flat sprites.
 - `make test`: 7/7 PASS (the line-of-sight test changes only `validcount` and the sight globals, as
   the game's own checks do).
 
