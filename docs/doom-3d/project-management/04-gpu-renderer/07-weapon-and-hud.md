@@ -34,7 +34,7 @@ readable, and you can see where you are aiming.
 - [ ] The weapon is visible and comfortable to look at on the glasses (no double image).
 - [ ] Firing, switching weapons and bobbing work as in vanilla.
 - [ ] The status bar is readable during play.
-- [ ] With the crosshair on, shots land where it points (test against a wall: bullet puffs).
+- [x] With the crosshair on, shots land where it points (test against a wall: bullet puffs).
 
 ## Risks and notes
 - A weapon very close to the eyes gives large disparity and eye strain. Prefer a larger distance with a
@@ -57,3 +57,6 @@ readable, and you can see where you are aiming.
   `xr_crosshair` in the config. Vertical autoaim is not shown: vanilla aims vertically by itself, so
   a dot on the horizontal line through the target is where shots land. To check on the glasses:
   bullet puffs on a wall where the dot is, also with the head turned away (`-headaim` off).
+- 2026-12-15, on the glasses (user): shots land on the dot. With head-aim the dot stays about in
+  the middle horizontally; looking up or down moves it on the screen, since it stays at eye height
+  where the shots go (vanilla aims vertically by itself). Works as intended.
