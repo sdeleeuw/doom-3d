@@ -15,6 +15,7 @@
 //   -scale <units per m>  xr_world_scale
 //   -depth <factor>     xr_depth_tenths: eye separation as a multiple of the IPD (default 1)
 //   -display <n>        display index for the glasses (default: found automatically)
+//   -msaa <samples>     anti-aliasing in stereo modes (default 4 with the GPU renderer, else 0)
 //   -headless           no window at all (tests)
 // DOOM3D_SCREENSHOT=file.png writes frame DOOM3D_SCREENSHOT_FRAME (default 60) as PNG and quits,
 // so output can be checked without looking at the screen. Alt+Enter toggles fullscreen (window
@@ -178,7 +179,8 @@ void I_InitGraphics(void)
     depth_tenths = (int)lroundf(arg_float("-depth", xr_cfg_depth_tenths / 10.0f) * 10.0f);
     depth_tenths = depth_tenths < DEPTH_MIN ? DEPTH_MIN : depth_tenths > DEPTH_MAX ? DEPTH_MAX : depth_tenths;
     cfg.display = (int)arg_float("-display", -1);
-    cfg.msaa = 0; // a flat textured quad gains nothing from MSAA
+    // A flat textured quad gains nothing from MSAA; the GPU renderer's 3D edges do (task 04.10).
+    cfg.msaa = (int)arg_float("-msaa", I_WorldGL() ? 4.0f : 0.0f);
     cfg.fullscreen = M_CheckParm("-fullscreen") != 0;
     cfg.window_w = SCREENWIDTH * scale;
     cfg.window_h = DISPLAY_HEIGHT * scale;

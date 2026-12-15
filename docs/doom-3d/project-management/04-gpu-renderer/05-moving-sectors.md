@@ -48,3 +48,5 @@ walls. The level geometry itself stays static.
   `rowoffset` doesn't change in vanilla and stays in the vertices. The vertex buffer is built once
   per level and never uploaded again; upper and lower parts clamp, so closed doors draw nothing.
 - Still to check on the glasses: doors, lifts and stairs, flickering lights, switches, nukage.
+- 2026-12-15, on the glasses: doors and switches work smoothly. Lifts, stairs, flickering lights
+  and nukage not reported yet.

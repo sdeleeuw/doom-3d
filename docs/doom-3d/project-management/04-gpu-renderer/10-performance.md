@@ -1,6 +1,6 @@
 # 04.10 — Performance
 
-**Status:** open · **Size:** M · **Depends on:** 04.1–04.9
+**Status:** in progress · **Size:** M · **Depends on:** 04.1–04.9
 
 ## Goal
 The GPU renderer runs at a steady 60 fps at 3840×1080 on the laptop's Intel Iris Xe, with headroom,
@@ -38,3 +38,12 @@ and a measurable, low motion-to-photon latency.
 ## Risks and notes
 - Intel drivers clock up slowly; measure after a warm-up of a few seconds.
 - 3D models (epic 05) add a lot of geometry; re-measure after 05.4.
+
+## Progress
+- 2026-12-15, first measurement on the glasses (`DOOM3D_STATS=1`, GPU renderer, both eyes at
+  1920×1080, no MSAA yet, E1M1): a steady 60.0 fps, slowest frame per 2 s 17.2–18.8 ms, once
+  36.6 ms (one missed vsync). Steadier than the software renderer (usually 20–26 ms, 03.4). No
+  culling or draw-call batching needed so far: walls and flats are one draw call, sprites one.
+- MSAA: the GPU renderer now asks for 4× in stereo modes (`-msaa <n>` to compare; the software
+  renderer keeps 0, a textured quad gains nothing). F12 screenshots resolve a multisampled back
+  buffer into a plain one first, since GLES 3 can't read it directly. To measure on the glasses.

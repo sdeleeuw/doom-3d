@@ -31,7 +31,7 @@ when looking straight ahead, and still looks good when you look up.
 
 ## Acceptance criteria
 - [ ] Looking straight ahead in E1M1's outside area, the sky looks like the software renderer.
-- [ ] Moving the head sideways (stereo) shows no depth in the sky.
+- [x] Moving the head sideways (stereo) shows no depth in the sky.
 - [ ] Looking up shows no seam or repeating pattern edge.
 - [ ] Buildings behind a sky ceiling are hidden as in vanilla.
 
@@ -51,3 +51,4 @@ when looking straight ahead, and still looks good when you look up.
   vanilla 1.10 doesn't do that).
 - Flat window, E1M9 start: the sky shows above the far wall as with the software renderer. Still to
   check on the glasses: no depth, looking up.
+- 2026-12-15, on the glasses: the sky feels infinitely far away.
