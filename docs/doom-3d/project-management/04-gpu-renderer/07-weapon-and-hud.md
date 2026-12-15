@@ -1,6 +1,6 @@
 # 04.7 — Weapon and HUD
 
-**Status:** open · **Size:** M · **Depends on:** 04.6, 03.5
+**Status:** in progress · **Size:** M · **Depends on:** 04.6, 03.5
 
 ## Goal
 The weapon is held "in your hands" at a comfortable stereo depth, the status bar and messages are
@@ -39,3 +39,10 @@ readable, and you can see where you are aiming.
 ## Risks and notes
 - A weapon very close to the eyes gives large disparity and eye strain. Prefer a larger distance with a
   bigger quad.
+
+## Progress
+- 2026-12-15, first version: with `-gl` the original `R_DrawPlayerSprites` draws the weapon into
+  the 2D screen (after `R_SetupFrame`, in the vanilla view context), so it lies on the panel over
+  the world, at the same place and size as on a monitor and as with the software renderer in stereo
+  (03.5). Bob, firing, flashes, light and fuzz all come from the original code. A weapon as a quad
+  in 3D (step 1) is still open.

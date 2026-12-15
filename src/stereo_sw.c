@@ -32,6 +32,8 @@
 #include "v_video.h"
 
 void R_InitTextureMapping(void); // r_main.c, not in a header
+void R_SetupFrame(player_t *player); // r_main.c, not in a header
+void R_DrawPlayerSprites(void);      // r_things.c, not in a header
 
 extern int viewwindowx, viewwindowy, scaledviewwidth;
 extern void (*transcolfunc)(void); // r_main.c, not in a header
@@ -213,6 +215,10 @@ static void render_view(player_t *player, fixed_t frac)
         GL_CaptureView(player, frac);
         for (int y = 0; y < viewheight; y++)
             memset(screens[0] + (viewwindowy + y) * SCREENWIDTH + viewwindowx, KEY, scaledviewwidth);
+        // The weapon (task 04.7, first version): drawn by the original code into the 2D screen, so
+        // it lies on the panel exactly as on a monitor, over the world.
+        R_SetupFrame(player);
+        R_DrawPlayerSprites();
         frame_is_stereo = true;
         frame = (d3_stereo_frame_t){.world = true};
         return;
