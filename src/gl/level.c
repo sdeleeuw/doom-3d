@@ -77,6 +77,7 @@ static struct {
     float head_yaw;    // radians, the head's yaw then (tracking space)
     float units_per_m;
     boolean valid;
+    float aim_angle;   // radians, the player's angle: where shots go (task 04.7)
 } cam;
 
 // GL objects.
@@ -519,6 +520,7 @@ void GL_CaptureView(player_t *player, fixed_t frac)
     cam.angle = (float)(a * (2.0 * M_PI / 4294967296.0));
     cam.head_yaw = head_yaw;
     cam.units_per_m = I_WorldScale();
+    cam.aim_angle = (float)(player->mo->angle * (2.0 * M_PI / 4294967296.0));
     cam.valid = true;
 }
 
@@ -583,6 +585,43 @@ static void upload_table(GLuint tex, int unit, GLenum internal, GLenum format, G
     glActiveTexture(GL_TEXTURE0);
 }
 
+// The crosshair (task 04.7): a dot where the player's shots go, horizontally along the player's
+// angle at eye height, at the screen distance so it has the same depth as the 2D panel. Drawn over
+// everything. (Vanilla aims vertically by itself, so shots may go up or down from there.)
+static void draw_crosshair(const mat4 *mvp, float brightness)
+{
+    static GLuint prog, cvao;
+    static GLint c_mvp, c_pos, c_bright;
+    if (!prog) {
+        prog = gl_program("#version 300 es\n"
+                          "uniform mat4 mvp;\n"
+                          "uniform vec3 pos;\n"
+                          "void main() { gl_Position = mvp * vec4(pos.x, pos.z, -pos.y, 1.0); gl_PointSize = 7.0; }\n",
+                          "#version 300 es\n"
+                          "precision mediump float;\n"
+                          "uniform float brightness;\n"
+                          "out vec4 color;\n"
+                          "void main() {\n"
+                          "    float r = length(gl_PointCoord - 0.5) * 2.0;\n"
+                          "    if (r > 1.0) discard;\n"
+                          "    color = vec4(mix(vec3(1.0, 0.25, 0.1), vec3(0.0), smoothstep(0.55, 0.8, r)) * brightness, 1.0);\n"
+                          "}\n");
+        c_mvp = glGetUniformLocation(prog, "mvp");
+        c_pos = glGetUniformLocation(prog, "pos");
+        c_bright = glGetUniformLocation(prog, "brightness");
+        glGenVertexArrays(1, &cvao);
+    }
+    float d = xr_current_config().screen_dist_m * cam.units_per_m;
+    glUseProgram(prog);
+    glBindVertexArray(cvao);
+    glUniformMatrix4fv(c_mvp, 1, GL_FALSE, mvp->m);
+    glUniform3f(c_pos, cam.x + d * cosf(cam.aim_angle), cam.y + d * sinf(cam.aim_angle), cam.z);
+    glUniform1f(c_bright, brightness);
+    glDisable(GL_DEPTH_TEST);
+    glDrawArrays(GL_POINTS, 0, 1);
+    glEnable(GL_DEPTH_TEST);
+}
+
 void GL_DrawWorld(const XrEye *eye, float brightness)
 {
     if (!cam.valid)
@@ -635,6 +674,8 @@ void GL_DrawWorld(const XrEye *eye, float brightness)
     glCullFace(GL_BACK);
     glDrawArrays(GL_TRIANGLES, 0, num_walls);
     GL_DrawSprites(&mvp, brightness, cam.x, cam.y, extra_light, fixed_map);
+    if (I_Crosshair())
+        draw_crosshair(&mvp, brightness);
     glDisable(GL_CULL_FACE);
     glDisable(GL_DEPTH_TEST);
     glBindVertexArray(0);

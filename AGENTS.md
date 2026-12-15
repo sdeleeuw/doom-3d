@@ -83,7 +83,8 @@ Planned, introduced by the tasks in epic 01 and later:
   `-fov <deg>`, `-display <n>`, `-headaim` (turning your head turns the player), `-scale <units per m>`
   (world scale for stereo, default 32), `-depth <factor>` (stereo strength: eyes rendered that many
   IPDs apart, default 1), `-flash <percent>` (strength of the red and yellow palette flashes on the
-  glasses, default 50), `-msaa <samples>` (default 4 with the GPU renderer), `-tallpixels` (stereo views
+  glasses, default 50), `-msaa <samples>` (default 4 with the GPU renderer), `-nocrosshair` / `-crosshair`
+  (aiming dot of the GPU renderer, `xr_crosshair`, default on), `-tallpixels` (stereo views
   stretched 1.2× in height, like 320x200 on a 4:3 CRT; default square pixels). Hotkeys (Home recenter, End tracking, PgUp/PgDn IPD, Insert swap eyes, Shift+Insert mono) are listed in `src/xr/xr.h`. Without glasses, `-sbs -display 0 -noimu`
   shows the stereo layout on the laptop screen (fullscreen; combine with `DOOM3D_SCREENSHOT`)
 - F12 while playing saves what the window shows (both eyes on the glasses) to

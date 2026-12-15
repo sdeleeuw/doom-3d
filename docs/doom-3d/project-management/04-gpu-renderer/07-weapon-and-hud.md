@@ -51,3 +51,9 @@ readable, and you can see where you are aiming.
   green border). With `-gl` the view size is now always full width (`R_ExecuteSetViewSize`; 11,
   no status bar, still works): the world fills the eye's view anyway, so a smaller window only
   shrank the weapon.
+- 2026-12-15, crosshair (step 3): the GPU renderer draws a small orange dot with a dark rim at the
+  screen distance (`-dist`), in the player's direction (body angle, not the head) at eye height,
+  without depth test so walls never hide it. On by default; `-nocrosshair` / `-crosshair` or
+  `xr_crosshair` in the config. Vertical autoaim is not shown: vanilla aims vertically by itself, so
+  a dot on the horizontal line through the target is where shots land. To check on the glasses:
+  bullet puffs on a wall where the dot is, also with the head turned away (`-headaim` off).

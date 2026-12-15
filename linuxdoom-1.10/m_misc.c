@@ -221,6 +221,7 @@ extern int	xr_cfg_head_aim;
 extern int	xr_cfg_world_scale;
 extern int	xr_cfg_depth_tenths;
 extern int	xr_cfg_flash_percent;
+extern int	xr_cfg_crosshair;
 
 
 
@@ -301,7 +302,8 @@ default_t	defaults[] =
     {"xr_head_aim",&xr_cfg_head_aim, 1},
     {"xr_world_scale",&xr_cfg_world_scale, 32},	// map units per metre (B5)
     {"xr_depth_tenths",&xr_cfg_depth_tenths, 10},	// stereo strength: 1x = the real IPD
-    {"xr_flash_percent",&xr_cfg_flash_percent, 50}	// strength of damage/pickup flashes on the glasses
+    {"xr_flash_percent",&xr_cfg_flash_percent, 50},	// strength of damage/pickup flashes on the glasses
+    {"xr_crosshair",&xr_cfg_crosshair, 1}	// a dot where shots go (GPU renderer)
 
 };
 
