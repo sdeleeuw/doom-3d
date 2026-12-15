@@ -46,3 +46,8 @@ readable, and you can see where you are aiming.
   the world, at the same place and size as on a monitor and as with the software renderer in stereo
   (03.5). Bob, firing, flashes, light and fuzz all come from the original code. A weapon as a quad
   in 3D (step 1) is still open.
+- 2026-12-15, found on the glasses: with a reduced screen size (screenblocks < 10) the weapon sat at
+  the bottom of the smaller view window, with a gap above the status bar (where a monitor shows the
+  green border). With `-gl` the view size is now always full width (`R_ExecuteSetViewSize`; 11,
+  no status bar, still works): the world fills the eye's view anyway, so a smaller window only
+  shrank the weapon.

@@ -39,6 +39,7 @@ static const char rcsid[] = "$Id: r_main.c,v 1.5 1997/02/03 22:45:12 b1 Exp $";
 
 #include "r_local.h"
 #include "r_sky.h"
+#include "platform/platform.h"
 
 
 
@@ -701,6 +702,11 @@ void R_ExecuteSetViewSize (void)
     int		startmap; 	
 
     setsizeneeded = false;
+
+    // DOOM 3D (task 04.7): the GPU renderer's world fills the whole view anyway; a smaller view
+    // window would only shrink the weapon and leave a gap between it and the status bar.
+    if (I_WorldGL () && setblocks < 10)
+	setblocks = 10;
 
     if (setblocks == 11)
     {
