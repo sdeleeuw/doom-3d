@@ -54,7 +54,8 @@ typedef struct {
 
 // Tables copied at every capture, as textures of TABLE_W texels per row:
 // - sectors, two RGBA32F texels each: (floor, ceiling, light, floor texture), (ceiling texture, -, -, -);
-// - sides, one RGBA16I texel each: texture ids of the upper, middle and lower part.
+// - sides, one RGBA16I texel each: texture ids of the upper, middle and lower part, and the
+//   texture offset (it scrolls on lines with special 48).
 // Texture ids are after texturetranslation / flattranslation, so animations and switches show.
 #define TABLE_W 1024
 
@@ -122,6 +123,7 @@ static const char *vertex_src =
     "    } else {\n"
     "        uv = vec2(a_pos.z, height(a_ref.y) + a_pos.w - z);\n"
     "        ivec4 sd = texelFetch(sides, ivec2(a_mat.y & 1023, a_mat.y >> 10), 0);\n"
+    "        uv.x += float(sd.a);\n"
     "        int part = (flags >> 4) & 3;\n"
     "        tex = part == 1 ? sd.r : part == 2 ? sd.g : sd.b;\n"
     "        if ((flags & 256) != 0) {\n"
@@ -133,7 +135,7 @@ static const char *vertex_src =
     "            float lo = max(fs.r, bs.r), hi = min(fs.g, bs.g);\n"
     "            float top = ((flags & 512) != 0 ? lo + th : hi) + a_pos.w;\n"
     "            z = clamp((flags & 1024) != 0 ? top : top - th, lo, hi);\n"
-    "            uv = vec2(a_pos.z, top - z);\n"
+    "            uv = vec2(a_pos.z + float(sd.a), top - z);\n"
     "        }\n"
     "        if ((flags & 1) != 0) l -= 1;\n"
     "        if ((flags & 2) != 0) l += 1;\n"
@@ -243,7 +245,7 @@ static void add_quad(const seg_t *seg, short bottom, short bottom_clamp, short t
 {
     const side_t *side = seg->sidedef;
     float x1 = to_f(seg->v1->x), y1 = to_f(seg->v1->y), x2 = to_f(seg->v2->x), y2 = to_f(seg->v2->y);
-    float u1 = to_f(side->textureoffset + seg->offset);
+    float u1 = to_f(seg->offset); // + the side's textureoffset, from the side table (scrolling)
     float u2 = u1 + hypotf(x2 - x1, y2 - y1);
     short flags = seg->v1->y == seg->v2->y ? VF_DARKER : seg->v1->x == seg->v2->x ? VF_LIGHTER : 0;
     short sector = (short)(seg->frontsector - sectors);
@@ -274,7 +276,7 @@ static void add_masked(const seg_t *seg, int front, int back, float rowoffset, b
 {
     const side_t *side = seg->sidedef;
     float x1 = to_f(seg->v1->x), y1 = to_f(seg->v1->y), x2 = to_f(seg->v2->x), y2 = to_f(seg->v2->y);
-    float u1 = to_f(side->textureoffset + seg->offset);
+    float u1 = to_f(seg->offset); // + the side's textureoffset, from the side table (scrolling)
     float u2 = u1 + hypotf(x2 - x1, y2 - y1);
     short flags = (short)((seg->v1->y == seg->v2->y ? VF_DARKER : seg->v1->x == seg->v2->x ? VF_LIGHTER : 0) |
                           VF_MID | VF_MASKED | (pegbottom ? VF_PEGBOTTOM : 0));
@@ -485,7 +487,7 @@ void GL_CaptureView(player_t *player, fixed_t frac)
         d[0] = (short)texturetranslation[sides[i].toptexture];
         d[1] = (short)texturetranslation[sides[i].midtexture];
         d[2] = (short)texturetranslation[sides[i].bottomtexture];
-        d[3] = 0;
+        d[3] = (short)(sides[i].textureoffset >> FRACBITS);
     }
     num_captured_sides = numsides;
     static int fill_for = -1;

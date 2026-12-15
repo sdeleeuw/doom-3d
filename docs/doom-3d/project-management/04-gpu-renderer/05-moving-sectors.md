@@ -1,6 +1,6 @@
 # 04.5 — Moving sectors and dynamic map state
 
-**Status:** open · **Size:** M · **Depends on:** 04.1, 04.2, 04.3, 03.4
+**Status:** in progress · **Size:** M · **Depends on:** 04.1, 04.2, 04.3, 03.4
 
 ## Goal
 Everything in the map that changes during play is shown correctly by the GPU renderer: doors, lifts,
@@ -39,3 +39,12 @@ walls. The level geometry itself stays static.
 ## Risks and notes
 - Texture coordinates depend on heights (pegging). Compute them in the vertex shader from the same
   table, otherwise door textures slide wrong.
+
+## Progress
+- 2026-12-15: done as part of 04.1–04.3, in `src/gl/level.c` rather than a separate `dynamic.c`.
+  Copied at every capture (interpolated, task 03.4) into table textures: per sector floor and
+  ceiling height, light level, and floor and ceiling flat after `flattranslation`; per side the
+  three texture ids after `texturetranslation` and the texture offset (scrolling walls, special 48).
+  `rowoffset` doesn't change in vanilla and stays in the vertices. The vertex buffer is built once
+  per level and never uploaded again; upper and lower parts clamp, so closed doors draw nothing.
+- Still to check on the glasses: doors, lifts and stairs, flickering lights, switches, nukage.
