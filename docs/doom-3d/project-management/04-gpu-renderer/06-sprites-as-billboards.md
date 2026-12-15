@@ -71,3 +71,4 @@ completes milestone **M3** together with 04.7.
 - 2026-12-15, pixel comparison (04.3): in a flat window sprites are now parallel to the view plane,
   as in `R_ProjectSprite`, with light by depth; in stereo they keep facing the eye point. The only
   sprite difference left at the map starts is the lift of corpses onto the floor.
+- 2026-12-15, on the glasses (user): monsters turn correctly (rotation frames).

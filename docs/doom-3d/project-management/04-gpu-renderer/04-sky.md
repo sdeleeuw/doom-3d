@@ -52,3 +52,4 @@ when looking straight ahead, and still looks good when you look up.
 - Flat window, E1M9 start: the sky shows above the far wall as with the software renderer. Still to
   check on the glasses: no depth, looking up.
 - 2026-12-15, on the glasses: the sky feels infinitely far away.
+- 2026-12-15, on the glasses (user): the sky is right after the SKY1 `originy` fix of 04.3.

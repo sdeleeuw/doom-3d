@@ -55,3 +55,4 @@ walls. The level geometry itself stays static.
   sprites 180 per 2 s, i.e. once per capture. The tables were uploaded on every `GL_DrawWorld`
   (per eye, and again for I_Idle frames); now once per capture, with `glTexSubImage2D` when the
   size stays the same.
+- 2026-12-15, on the glasses (user): the flickering lights in E1M1 flicker.
