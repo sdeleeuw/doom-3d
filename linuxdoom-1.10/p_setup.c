@@ -44,6 +44,7 @@ rcsid[] = "$Id: p_setup.c,v 1.5 1997/02/03 22:45:12 b1 Exp $";
 #include "s_sound.h"
 
 #include "doomstat.h"
+#include "interp.h"
 
 
 void	P_SpawnMapThing (mapthing_t*	mthing);
@@ -593,6 +594,7 @@ P_SetupLevel
 	
     totalkills = totalitems = totalsecret = wminfo.maxfrags = 0;
     wminfo.partime = 180;
+    D3_InterpLevelStart ();	// DOOM 3D (task 03.4)
     for (i=0 ; i<MAXPLAYERS ; i++)
     {
 	players[i].killcount = players[i].secretcount 

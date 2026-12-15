@@ -37,6 +37,12 @@ demo2 is played in stereo with a simulated head looking 30° up and rolled 12°
 `tests/expected/demo2.txt`. This covers y-shearing, the sky fill above the sky texture and the
 overscan of task 03.3. In demo playback the head never turns the player, so only rendering changes.
 
+### Interpolation keeps the game unchanged (`demo3 (interpolated)`)
+
+demo3 is played in stereo with every frame rendered halfway between two tics
+(`DOOM3D_INTERP_FRAC=0.5`) and must end in the same state as `tests/expected/demo3.txt`. That proves
+the interpolation of task 03.4 only changes positions while rendering and puts the real ones back.
+
 ### Head tracking through the ticcmd (`headtrack`)
 
 The last check in `make test` records a short E1M1 demo (`-record`) while a simulated head turns at

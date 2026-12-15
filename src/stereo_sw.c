@@ -19,6 +19,7 @@
 
 #include "doomdef.h"
 #include "doomstat.h"
+#include "interp.h"
 #include "m_argv.h"
 #include "platform/platform.h"
 #include "r_local.h"
@@ -200,7 +201,7 @@ static int arg_int(const char *name, int def)
     return (p && p < myargc - 1) ? atoi(myargv[p + 1]) : def;
 }
 
-void D3_RenderPlayerView(player_t *player)
+static void render_view(player_t *player, fixed_t frac)
 {
     float ipd_m, dist_m, fov_deg, aspect, units_per_m;
     frame_is_stereo = false;
@@ -210,7 +211,7 @@ void D3_RenderPlayerView(player_t *player)
     }
     float head_yaw = 0, head_pitch = 0, head_roll = 0;
     unsigned head_turn = 0;
-    boolean posed = I_HeadView(&head_yaw, &head_pitch, &head_roll, &head_turn);
+    boolean posed = I_HeadView(&head_yaw, &head_pitch, &head_roll, frac, &head_turn);
 
     // Eye resolution: -eyewidth (default 960) at the eye's aspect ratio, within MAXWIDTH x MAXHEIGHT.
     int base_w = arg_int("-eyewidth", 960);
@@ -291,6 +292,15 @@ void D3_RenderPlayerView(player_t *player)
         .pose_yaw = head_yaw,
         .pose_pitch = (float)pitch,
     };
+}
+
+void D3_RenderPlayerView(player_t *player)
+{
+    // Task 03.4: between tics, render an interpolated state; the real one is back afterwards.
+    fixed_t frac = D3_InterpFrac();
+    D3_InterpBegin(frac);
+    render_view(player, frac);
+    D3_InterpEnd();
 }
 
 void D3_StereoCancel(void)

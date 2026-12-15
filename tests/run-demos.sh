@@ -76,6 +76,21 @@ if ! $update; then
     fi
 fi
 
+# Interpolation between tics (task 03.4) writes interpolated positions only while rendering and puts
+# the real ones back: demo3 rendered at a fixed fraction of 0.5 (in stereo) has to end in the same state.
+if ! $update; then
+    DOOM3D_INTERP_FRAC=0.5 \
+        "$bin" -iwad "$iwad" -headless -sbs -config "$tmp/test.cfg" -timedemo demo3 \
+        -statdump "$tmp/interp.txt" > "$tmp/interp.log" 2>&1 || true
+    if diff -u "$expected/demo3.txt" "$tmp/interp.txt" > "$tmp/interp.diff"; then
+        echo "PASS demo3 (interpolated)"
+    else
+        echo "FAIL demo3 (interpolated): interpolation changed the game state"
+        head -n 20 "$tmp/interp.diff"
+        failed=1
+    fi
+fi
+
 # Head tracking must reach the game only through the ticcmd (task 02.3): record a short demo while a
 # simulated head turns steadily, then play it back without one. Both runs must end in the same state.
 # Runs in real time (about 4 s); no expected file, since the recording depends on wall-clock timing.

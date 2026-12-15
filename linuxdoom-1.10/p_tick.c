@@ -29,6 +29,7 @@ rcsid[] = "$Id: p_tick.c,v 1.4 1997/02/03 16:47:55 b1 Exp $";
 #include "p_local.h"
 
 #include "doomstat.h"
+#include "interp.h"
 
 
 int	leveltime;
@@ -131,6 +132,9 @@ void P_Ticker (void)
 {
     int		i;
     
+    // DOOM 3D (task 03.4): remember where everything is, to interpolate frames up to the next tic.
+    D3_InterpSaveTic ();
+
     // run the tic
     if (paused)
 	return;

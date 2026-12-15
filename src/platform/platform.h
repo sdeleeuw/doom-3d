@@ -28,6 +28,12 @@ boolean I_StereoEyes(float *ipd_m, float *dist_m, float *fov_deg, float *aspect,
 // angles in radians (left, up and counterclockwise positive). *turn: the head yaw since the last
 // ticcmd the game has run, which the player's angle doesn't contain yet, in angle units (2^32 per
 // turn) to add to the view angle; 0 when the head doesn't steer the player (demo playback).
-boolean I_HeadView(float *yaw, float *pitch, float *roll, unsigned *turn);
+// frac: where between the previous and the last tic the frame is interpolated (task 03.4); the
+// player's angle is interpolated too, so the head's part of it is taken at the same point.
+boolean I_HeadView(float *yaw, float *pitch, float *roll, fixed_t frac, unsigned *turn);
+
+// True when showing a frame waits for the display (vsync), so the game loop may draw frames
+// between tics without spinning (task 03.4). False without a window (tests).
+boolean I_DisplayPaced(void);
 
 #endif

@@ -70,6 +70,7 @@ static d3_stereo_frame_t stereo; // ... and this is it
 static boolean stereo_shot;      // headless -sbs: render in stereo; screenshots show both eyes
 static float eye_aspect = 16.0f / 9.0f;
 static boolean head_aim;
+#define MIN_FRAME_NS (SDL_NS_PER_SECOND / 250)
 // Fake head for tests: DOOM3D_FAKE_HEAD_YAW=<deg/s> turns steadily, DOOM3D_FAKE_HEAD_PITCH and
 // DOOM3D_FAKE_HEAD_ROLL=<deg> hold an angle. Any of them implies head aim.
 static boolean fake_head;
@@ -332,6 +333,14 @@ void I_FinishUpdate(void)
         write_screenshot();
     take_requested_shot();
     xr_end_frame();
+
+    // Frames are drawn as fast as the swap allows (task 03.4). Where the swap doesn't wait for
+    // vsync (a hidden window, some drivers) keep at least MIN_FRAME_NS between frames.
+    static Uint64 last;
+    Uint64 now = SDL_GetTicksNS();
+    if (last && now - last < MIN_FRAME_NS)
+        SDL_DelayNS(MIN_FRAME_NS - (now - last));
+    last = SDL_GetTicksNS();
 }
 
 void I_Idle(void)
@@ -450,20 +459,30 @@ int I_HeadTurn(void)
     return turn;
 }
 
-boolean I_HeadView(float *yaw, float *pitch, float *roll, unsigned *turn)
+boolean I_HeadView(float *yaw, float *pitch, float *roll, fixed_t frac, unsigned *turn)
 {
     unsigned epoch;
     *turn = 0;
     if (!head_aim || !head_pose(yaw, pitch, roll, &epoch))
         return false;
-    // The player's angle contains the ticcmds up to gametic - 1.
+    // The player's angle contains the ticcmds up to gametic - 1; interpolated, it lies between the
+    // states after gametic - 2 and gametic - 1, and so does the head yaw it corresponds to.
     int t = gametic - 1;
-    int i = t & (APPLIED_TICS - 1);
+    int i = t & (APPLIED_TICS - 1), j = (t - 1) & (APPLIED_TICS - 1);
     if (gamestate == GS_LEVEL && !demoplayback && t >= 0 && applied[i].tic == t && applied[i].epoch == epoch) {
-        double rest = remainderf(*yaw - applied[i].yaw, 2.0f * (float)M_PI);
+        double base = applied[i].yaw;
+        if (frac < FRACUNIT && applied[j].tic == t - 1 && applied[j].epoch == epoch)
+            base = applied[j].yaw +
+                   remainderf(applied[i].yaw - applied[j].yaw, 2.0f * (float)M_PI) * (frac / (double)FRACUNIT);
+        double rest = remainder(*yaw - base, 2.0 * M_PI);
         *turn = (unsigned)lround(rest * (2147483648.0 / M_PI));
     }
     return true;
+}
+
+boolean I_DisplayPaced(void)
+{
+    return !headless;
 }
 
 void I_StartFrame(void) {}

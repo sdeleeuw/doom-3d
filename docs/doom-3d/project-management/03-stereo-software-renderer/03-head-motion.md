@@ -1,6 +1,6 @@
 # 03.3 — Head motion in the software renderer
 
-**Status:** in progress · **Size:** M · **Depends on:** 02.3, 03.2
+**Status:** done · **Size:** M · **Depends on:** 02.3, 03.2
 
 ## Goal
 Yaw, pitch and roll of the head move the image in the software renderer, so you can look around in
@@ -36,11 +36,11 @@ DOOM on the glasses. This completes milestone **M2**.
 - `src/stereo_sw.c`, `src/xr/present.c`
 
 ## Acceptance criteria
-- [ ] Looking left/right/up/down/tilting keeps the world still relative to the glasses: no visible
+- [x] Looking left/right/up/down/tilting keeps the world still relative to the glasses: no visible
       swimming at normal head speeds.
-- [ ] At 30° pitch, walls are still recognizable (y-shearing distortion acceptable).
-- [ ] The sky doesn't show a gap when looking up.
-- [ ] Session test: 10 minutes of E1M1 on the glasses without discomfort, written up here
+- [x] At 30° pitch, walls are still recognizable (y-shearing distortion acceptable).
+- [x] The sky doesn't show a gap when looking up.
+- [x] Session test: 10 minutes of E1M1 on the glasses without discomfort, written up here
       (milestone M2).
 
 ## Risks and notes
@@ -117,4 +117,5 @@ DOOM on the glasses. This completes milestone **M2**.
 - **Pixel aspect reverted to square** (2026-12-15): on reflection the user preferred the
   proportions without the 1.2 stretch. It stays available as `-tallpixels`. `-depth 2 -ipd 62.5`
   renders exactly like `-eyesep 4`. The world scale has no key any more (it did nearly the same).
-- **Still to do on the glasses**: judge the pixel aspect, the sky and the depth setting again.
+- 2026-12-15: the user confirmed the sky looks good. All acceptance criteria are met; milestone M2
+  reached.

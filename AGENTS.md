@@ -85,6 +85,8 @@ Planned, introduced by the tasks in epic 01 and later:
   shows the stereo layout on the laptop screen (fullscreen; combine with `DOOM3D_SCREENSHOT`)
 - F12 while playing saves what the window shows (both eyes on the glasses) to
   `screenshots/doom3d-NNN.png` and prints the IPD, screen distance, FOV and world scale with it
+- Frames are drawn at the display rate with interpolation between the 35 Hz tics; `-tics35` turns
+  that off. `DOOM3D_INTERP_FRAC=<0..1>` forces the fraction (also in `-timedemo`, for tests)
 - `DOOM3D_STATS=1` prints fps, the slowest frame and the head angles every 2 s.
   `DOOM3D_FAKE_HEAD_YAW=<deg/s>` simulates a head turning steadily, `DOOM3D_FAKE_HEAD_PITCH=<deg>` and
   `DOOM3D_FAKE_HEAD_ROLL=<deg>` a head held at an angle (each implies `-headaim`; works headless, so

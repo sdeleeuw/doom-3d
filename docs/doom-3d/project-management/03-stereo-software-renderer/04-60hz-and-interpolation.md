@@ -1,6 +1,6 @@
 # 03.4 — 60 Hz and interpolation
 
-**Status:** open · **Size:** M · **Depends on:** 01.6, 03.1
+**Status:** in progress · **Size:** M · **Depends on:** 01.6, 03.1
 
 ## Goal
 Rendering runs at the display rate (60 Hz) while the game keeps running at 35 tics/s. Moving things
@@ -46,3 +46,36 @@ are interpolated between tics so motion is smooth. Head motion always uses the n
 - The GPU renderer (epic 04) needs the same interpolated values. Put the interpolation in `src/` so
   both renderers use it.
 - Demo playback with `-timedemo` must stay as fast as possible; skip interpolation there.
+
+## Progress
+- **Not waiting** (step 1): `TryRunTics` returns when no tic is available yet (`D3_InterpNoWait`:
+  single player, not `-timedemo`, a window whose swap waits for vsync), so `D_DoomLoop` draws another
+  frame. The swap paces the loop; `I_FinishUpdate` keeps at least 4 ms between frames in case it
+  doesn't (hidden window). Without a window (tests) and in netgames timing is vanilla. `I_Idle`
+  (re-presenting the last frame) is only used with `-tics35` now.
+- **Previous values** (step 2) live in a side table in `src/interp.c`, so `mobj_t`, `sector_t` and
+  the savegame format stay vanilla: `D3_InterpSaveTic` at the top of `P_Ticker` (before the pause
+  checks, so a paused game has prev = cur) stores every thing's position and angle (hash table on
+  the pointer, with the type as check), all floor and ceiling heights, each player's `viewz` and
+  weapon sprite offsets. `P_SetupLevel` clears it.
+- **Lerp at render time** (step 3): `D3_RenderPlayerView` wraps the 3D view in
+  `D3_InterpBegin`/`D3_InterpEnd`, which write `prev + (cur − prev) · frac` and put the real values
+  back. Only players' angles are interpolated; monsters keep turning in 45° steps as in vanilla. The
+  fraction is the part of the current 35 Hz tic that has passed (`I_GetTimeFrac`) when the game is
+  up to date (`gametic == maketic`), else 1. This shows motion one tic (28 ms) late, but smooth.
+- **Discontinuities** (step 4): things that didn't exist a tic ago aren't interpolated; moves over
+  128 units horizontally or 512 vertically in one tic (teleports, a new thing in a reused memory
+  block) aren't either. Level start clears the table.
+- **Angles** (step 5): head yaw is never interpolated. The stereo renderer adds the head yaw not yet
+  in the player's angle (`I_HeadView`, 03.3); because the player's angle is now interpolated, the
+  head yaw it corresponds to is interpolated at the same fraction, so the newest head sample is
+  shown exactly.
+- `-tics35` (step 6) turns it all off: 35 frames per tic, re-presented at 60 Hz with a new head pose.
+- Checks: `make test` passes, with a new case rendering demo3 in stereo at a fixed fraction 0.5
+  (`DOOM3D_INTERP_FRAC`); all three demos at 0.5 under ASan/UBSan end in the expected state. A frame
+  rendered at 0.5 differs equally from the ones at 0 and 1 (mean pixel difference 4.19 / 4.19, vs
+  5.58 between 0 and 1). Flat window on the laptop, demo1 in real time: 90 fps (the panel's rate)
+  instead of 35 with `-tics35`.
+- Not done: a menu setting for `-tics35` (step 6); 06 has a settings menu.
+- **Still to do on the glasses**: 60 fps in `DOOM3D_STATS`, smooth doors/lifts/monsters, no
+  "flying" teleports.

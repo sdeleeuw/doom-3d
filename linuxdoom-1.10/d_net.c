@@ -33,6 +33,7 @@ static const char rcsid[] = "$Id: d_net.c,v 1.3 1997/02/03 22:01:47 b1 Exp $";
 #include "g_game.h"
 #include "doomdef.h"
 #include "doomstat.h"
+#include "interp.h"
 #include "platform/platform.h"
 
 #define	NCMD_EXIT		0x80000000
@@ -674,6 +675,11 @@ void TryRunTics (void)
     else
 	counts = availabletics;
     
+    // DOOM 3D (task 03.4): nothing to run yet; return so D_Display draws another (interpolated)
+    // frame instead of waiting here for the next tic. The display's vsync paces the loop.
+    if (availabletics < 1 && D3_InterpNoWait ())
+	return;
+
     if (counts < 1)
 	counts = 1;
 		
