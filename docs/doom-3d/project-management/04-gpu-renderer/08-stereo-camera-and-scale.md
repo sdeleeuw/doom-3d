@@ -1,6 +1,6 @@
 # 04.8 — Stereo camera and scale
 
-**Status:** open · **Size:** S · **Depends on:** 02.1, 02.3
+**Status:** in progress · **Size:** S · **Depends on:** 02.1, 02.3
 
 ## Goal
 A camera that converts the player's position and the head orientation into correct per-eye view and
@@ -42,3 +42,17 @@ floors need it to be visible at all.
 ## Risks and notes
 - DOOM's world is not to scale: a player is 32 units wide and doors are often huge. A single scale
   is a compromise; that's why it is a setting.
+
+## Progress
+- 2026-12-15: camera in `src/gl/level.c` (not a separate `camera.c`; it is a few lines next to the
+  capture). `GL_CaptureView` runs where the software renderer would render (interpolated state,
+  task 03.4) and copies the eye point `(mo->x, mo->y, viewz)` and the direction the head looked:
+  the player's angle plus the head yaw not yet in it (`I_HeadView`, variant A of B4), together with
+  the head yaw at that moment. `GL_DrawWorld` then turns the map so that this direction lies at that
+  head yaw in tracking space: model = `Ry(90° − angle + head_yaw) · T(−eye) · S(1/scale)`, map
+  `(x, y, z)` → GL `(x, z, −y)` in the vertex shader. Between captures only the head moves, so the
+  world stays fixed at the display rate, including pitch and roll (no overscan or shearing needed).
+- The world is drawn by the presenter per eye (`XrLayers.world`), before the 2D panel, which is
+  head-locked; the panel's key colour lets the world through, also in flat mode.
+- Checked in a flat window at the E1M1 start: the walls appear where the software renderer shows
+  them, north ahead at angle 90°.

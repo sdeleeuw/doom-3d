@@ -114,7 +114,8 @@ static void begin(const XrFrame *f, const unsigned char *palette_rgba, bool pale
     glDisable(GL_DEPTH_TEST);
     glViewport(0, 0, f->width, f->height);
     glClearColor(0, 0, 0, 1);
-    glClear(GL_COLOR_BUFFER_BIT);
+    glDepthMask(GL_TRUE);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glUseProgram(program);
     glBindVertexArray(vao);
     glUniform1i(u_use_mask, 0);
@@ -227,10 +228,28 @@ void xr_present_indexed_eyes(const XrFrame *f, const unsigned char *const pixels
     draw_all_eyes(f, place(f, half_w, half_h, follow_yaw ? follow_lazily(f) : 0.0f, 0.0f), TEX_EYE0, stereo);
 }
 
+/* The caller's 3D world for every eye; afterwards the state begin() set up. */
+static void draw_world(const XrFrame *f, const XrLayers *l)
+{
+    float b = (l->view_dim > 0 ? l->view_dim : 1.0f) * brightness;
+    for (int i = 0; i < f->eyes; i++) {
+        const XrEye *e = &f->eye[i];
+        glViewport(e->viewport[0], e->viewport[1], e->viewport[2], e->viewport[3]);
+        l->world(e, b);
+    }
+    glActiveTexture(GL_TEXTURE0);
+    glUseProgram(program);
+    glBindVertexArray(vao);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+}
+
 void xr_present_layers(const XrFrame *f, const XrLayers *l, const unsigned char *palette_rgba,
                        bool palette_changed, bool follow_yaw)
 {
     begin(f, palette_rgba, palette_changed);
+    if (l->world)
+        draw_world(f, l);
     screen_placed = false; /* full-screen 2D starts ahead of you again next time */
     if (l->panel && !l->reuse) {
         if (l->panel_mask) {
@@ -240,8 +259,15 @@ void xr_present_layers(const XrFrame *f, const XrLayers *l, const unsigned char 
         }
         upload(TEX_PANEL, l->panel, l->panel_w, l->panel_h);
     }
-    if (f->mode == XR_FLAT) { /* no stereo view here: just the panel */
+    if (f->mode == XR_FLAT) { /* no stereo view here: just the panel, over the world if there is one */
         if (l->panel) {
+            bool masked = l->world && l->panel_mask;
+            glUniform1i(u_use_mask, masked);
+            if (masked) {
+                glActiveTexture(GL_TEXTURE2);
+                glBindTexture(GL_TEXTURE_2D, tex[TEX_MASK]);
+                glActiveTexture(GL_TEXTURE0);
+            }
             glBindTexture(GL_TEXTURE_2D, tex[TEX_PANEL]);
             draw_letterboxed(f, l->panel_aspect);
         }

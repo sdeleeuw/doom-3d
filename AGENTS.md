@@ -93,6 +93,9 @@ Planned, introduced by the tasks in epic 01 and later:
   `-headless -sbs` screenshots show y-shearing and overscan)
 - Test the glasses module without DOOM: `nix-shell --run 'make xr-test'`, then `./build/xr_test`
   (coloured squares at 1, 3 and 8 m; same options and screenshot variable)
+- GPU renderer (epic 04, work in progress): add `-gl`. Needs a window, so test it with
+  `-flat -noimu` and `DOOM3D_SCREENSHOT` (without `-headless`); the software renderer stays the
+  default and is what `-headless` and the tests use
 - Regression check (deterministic demo playback): `nix-shell --run 'make test'`
 
 Keep these commands accurate when the build changes.

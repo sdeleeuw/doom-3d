@@ -33,6 +33,7 @@ typedef struct {
                            // when there is overscan)
     boolean posed;         // rendered for a head at pose_yaw / pose_pitch (radians), see XrLayers
     float pose_yaw, pose_pitch;
+    boolean world;         // no views: the GPU renderer draws the world (GL_DrawWorld)
 } d3_stereo_frame_t;
 
 // For I_FinishUpdate: if the frame just drawn has a stereo 3D view, fill *f and return true. The

@@ -33,6 +33,7 @@
 #include "m_argv.h"
 #include "v_video.h"
 #include "platform/platform.h"
+#include "gl/level.h"
 #include "stereo_sw.h"
 
 // After the DOOM headers: <stdbool.h> (via SDL) then redefines true/false as macros with the
@@ -272,6 +273,12 @@ static void present(boolean reuse)
             .view_dim = menuactive ? 0.5f : 1.0f, // the menu over a dimmed 3D view (task 03.5)
             .reuse = reuse,
         };
+        if (stereo.world) { // GPU renderer: the world for the head as it is now, the panel head-locked
+            l.world = GL_DrawWorld;
+            l.posed = true;
+            l.pose_yaw = f.yaw;
+            l.pose_pitch = f.pitch;
+        }
         xr_present_layers(&f, &l, palette_rgba, palette_dirty, follow_yaw);
     } else {
         xr_present_indexed(&f, screens[0], SCREENWIDTH, SCREENHEIGHT, palette_rgba, palette_dirty, DISPLAY_ASPECT,
@@ -491,6 +498,19 @@ void I_PanelFraction(float *frac_w, float *frac_h)
 boolean I_DisplayPaced(void)
 {
     return !headless;
+}
+
+boolean I_WorldGL(void)
+{
+    static int gl = -1;
+    if (gl < 0)
+        gl = !headless && M_CheckParm("-gl");
+    return gl;
+}
+
+float I_WorldScale(void)
+{
+    return (float)world_scale;
 }
 
 boolean I_FadeWipes(void)

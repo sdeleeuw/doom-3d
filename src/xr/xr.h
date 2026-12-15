@@ -111,6 +111,10 @@ typedef struct {
     float view_tan_w, view_tan_h;
     float view_dim; /* brightness of the views, 0 or 1 = normal (e.g. 0.5 behind a menu) */
     bool reuse; /* the images are the ones of the previous call: skip uploading them */
+    /* Drawn per eye before the views and the panel, with the depth buffer cleared: 3D content of
+     * the caller (the GPU renderer). May change any GL state; brightness as view_dim, fades
+     * included. NULL = none. */
+    void (*world)(const XrEye *eye, float brightness);
 } XrLayers;
 
 /* Draws a full-view stereo image per eye with a 2D panel on top. With follow_yaw both turn with the

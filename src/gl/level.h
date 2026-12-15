@@ -1,0 +1,34 @@
+#ifndef D3_GL_LEVEL_H
+#define D3_GL_LEVEL_H
+
+// GPU renderer (epic 04): the level as real 3D geometry in OpenGL ES 3, drawn per eye with the
+// head pose of the moment the frame is shown.
+//
+// Split in two because game state and GL live at different moments:
+// - GL_CaptureView runs where the software renderer would render (D_Display, in the interpolated
+//   state of task 03.4) and copies what the frame needs: camera, sector heights and light. It
+//   doesn't touch GL.
+// - GL_DrawWorld runs in the presenter for each eye, possibly several times per capture (I_Idle
+//   shows the same capture with a newer head pose), and only uses the copy.
+//
+// Coordinates: map units throughout. A map point (x, y, z) is (x, z, -y) in GL space (X right,
+// Y up, -Z ahead), so north is ahead at angle 90°; the camera matrix scales by the world scale
+// (map units per metre) and puts the player's eyes at the head's origin (task 04.8).
+
+#include "d_player.h"
+#include "doomtype.h"
+#include "m_fixed.h"
+#include "xr/xr.h"
+
+// P_SetupLevel: geometry is rebuilt at the next capture.
+void GL_LevelChanged(void);
+
+// Copies the view of `player` (interpolated by `frac`, see interp.h) for the next GL_DrawWorld.
+void GL_CaptureView(player_t *player, fixed_t frac);
+
+// Draws the captured world for one eye into the bound framebuffer (viewport set by the caller,
+// depth buffer cleared), at `brightness` (1 = normal; menu dimming and fades). Changes GL state
+// (program, VAO, depth test, blend, culling).
+void GL_DrawWorld(const XrEye *eye, float brightness);
+
+#endif

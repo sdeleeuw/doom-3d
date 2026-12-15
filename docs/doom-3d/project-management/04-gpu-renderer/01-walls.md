@@ -1,6 +1,6 @@
 # 04.1 — Walls
 
-**Status:** open · **Size:** L · **Depends on:** 02.2, 04.8
+**Status:** in progress · **Size:** L · **Depends on:** 02.2, 04.8
 
 ## Goal
 All walls of a level are built as real 3D geometry in OpenGL ES 3, with the same texture alignment
@@ -59,3 +59,17 @@ where you can freely look around.
 - Non-power-of-two texture heights tile oddly in vanilla ("tutti-frutti"). Mimic it only if it is
   visible in the shareware maps.
 - Wall seams (T-junctions) between segs: use the exact `vertex_t` coordinates, never recomputed ones.
+
+## Progress
+- 2026-12-15, first step (`-gl`): `src/gl/level.c` builds all wall quads from the segs at the first
+  capture after `P_SetupLevel` (`GL_LevelChanged`). Per vertex: map x/y, texture column, a height
+  selector (sector floor or ceiling) with an optional clamp selector, and the pegging reference as a
+  selector plus offset. The vertex shader looks the heights up in a per-sector RGBA32F table
+  (floor, ceiling, light) copied at every capture, so doors and lifts need no rebuild. Upper parts
+  clamp their bottom to the lower of both ceilings, lower parts their top to the higher of both
+  floors, so a part that doesn't exist (an open door's lintel) collapses to nothing. The sky hack
+  skips upper parts between two sky ceilings. Back faces are culled.
+- Shaders are C strings in the source (as in `src/xr/present.c`) rather than separate files.
+- Until textures (04.3) the walls show sector light with fake contrast and a 64-unit checker in
+  texture space, which already shows alignment.
+- Not yet: masked two-sided middle textures, debug views, the E1M1–E1M9 check.

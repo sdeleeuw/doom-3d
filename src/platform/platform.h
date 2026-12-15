@@ -44,6 +44,12 @@ boolean I_DisplayPaced(void);
 // where a melting 2D screen in front of the 3D view looks like a glitch (task 03.5).
 boolean I_FadeWipes(void);
 
+// The 3D view comes from the GPU renderer (epic 04, -gl; needs a window).
+boolean I_WorldGL(void);
+
+// Map units per metre (decision B5: xr_world_scale, -scale).
+float I_WorldScale(void);
+
 // Brightness of the frames shown from now on, 0 (black) to 1 (normal); for those fades.
 void I_SetBrightness(float b);
 

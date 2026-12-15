@@ -19,6 +19,7 @@
 
 #include "doomdef.h"
 #include "doomstat.h"
+#include "gl/level.h"
 #include "i_system.h"
 #include "i_video.h"
 #include "interp.h"
@@ -208,6 +209,14 @@ static void render_view(player_t *player, fixed_t frac)
 {
     float ipd_m, dist_m, fov_deg, aspect, units_per_m;
     frame_is_stereo = false;
+    if (I_WorldGL()) { // epic 04: the GPU renderer draws the world when the frame is shown
+        GL_CaptureView(player, frac);
+        for (int y = 0; y < viewheight; y++)
+            memset(screens[0] + (viewwindowy + y) * SCREENWIDTH + viewwindowx, KEY, scaledviewwidth);
+        frame_is_stereo = true;
+        frame = (d3_stereo_frame_t){.world = true};
+        return;
+    }
     if (!I_StereoEyes(&ipd_m, &dist_m, &fov_deg, &aspect, &units_per_m)) {
         R_RenderPlayerView(player);
         return;
