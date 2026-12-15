@@ -118,6 +118,9 @@ typedef struct {
 void xr_present_layers(const XrFrame *f, const XrLayers *l, const unsigned char *palette_rgba,
                        bool palette_changed, bool follow_yaw);
 
+/* Brightness of everything drawn from now on, 0 (black) to 1 (normal, the default); for fades. */
+void xr_set_brightness(float b);
+
 /* Same with a separate image per eye (pixels[0] left, pixels[1] right); FLAT shows the left one. */
 void xr_present_indexed_eyes(const XrFrame *f, const unsigned char *const pixels[2], int w, int h,
                              const unsigned char *palette_rgba, bool palette_changed, float aspect,

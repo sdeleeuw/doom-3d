@@ -14,6 +14,7 @@ enum { TEX_EYE0, TEX_EYE1, TEX_PANEL, TEX_MASK, TEX_PALETTE, NUM_TEX };
 
 static GLuint program, vao, tex[NUM_TEX];
 static GLint u_mvp, u_use_mask, u_dim;
+static float brightness = 1.0f; /* xr_set_brightness */
 static int tex_w[NUM_TEX], tex_h[NUM_TEX];
 
 static const char *vertex_src =
@@ -117,7 +118,7 @@ static void begin(const XrFrame *f, const unsigned char *palette_rgba, bool pale
     glUseProgram(program);
     glBindVertexArray(vao);
     glUniform1i(u_use_mask, 0);
-    glUniform1f(u_dim, 1.0f);
+    glUniform1f(u_dim, brightness);
     glEnable(GL_BLEND); /* premultiplied alpha from the fragment shader */
     glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
 }
@@ -200,6 +201,11 @@ void xr_present_indexed(const XrFrame *f, const unsigned char *pixels, int w, in
     xr_present_indexed_eyes(f, both, w, h, palette_rgba, palette_changed, aspect, follow_yaw);
 }
 
+void xr_set_brightness(float b)
+{
+    brightness = b < 0.0f ? 0.0f : b > 1.0f ? 1.0f : b;
+}
+
 void xr_present_indexed_eyes(const XrFrame *f, const unsigned char *const pixels[2], int w, int h,
                              const unsigned char *palette_rgba, bool palette_changed, float aspect,
                              bool follow_yaw)
@@ -252,9 +258,9 @@ void xr_present_layers(const XrFrame *f, const XrLayers *l, const unsigned char 
          * along the ray it was rendered for. */
         float half_w = l->view_tan_w > 0 ? f->screen_dist * l->view_tan_w : f->screen_half_w;
         float half_h = l->view_tan_h > 0 ? f->screen_dist * l->view_tan_h : f->screen_half_h;
-        glUniform1f(u_dim, l->view_dim > 0 ? l->view_dim : 1.0f);
+        glUniform1f(u_dim, (l->view_dim > 0 ? l->view_dim : 1.0f) * brightness);
         draw_all_eyes(f, place(f, half_w, half_h, yaw, pitch), TEX_EYE0, true);
-        glUniform1f(u_dim, 1.0f);
+        glUniform1f(u_dim, brightness);
     }
     if (l->panel) {
         float half_w, half_h;

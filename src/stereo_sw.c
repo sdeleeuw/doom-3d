@@ -19,8 +19,11 @@
 
 #include "doomdef.h"
 #include "doomstat.h"
+#include "i_system.h"
+#include "i_video.h"
 #include "interp.h"
 #include "m_argv.h"
+#include "m_menu.h"
 #include "platform/platform.h"
 #include "r_local.h"
 #include "st_stuff.h"
@@ -324,20 +327,48 @@ void D3_RenderPlayerView(player_t *player)
     D3_InterpEnd();
 }
 
-static boolean wiping;
+static boolean shown_stereo; // the last frame shown had a 3D view
 
-void D3_StereoWipe(boolean start)
+// Task 03.5: tics to fade the old screen out and the new one in.
+#define FADE_OUT_TICS 8
+#define FADE_IN_TICS 12
+
+boolean D3_FadeWipe(void)
 {
-    wiping = start && frame_is_stereo && gamestate == GS_LEVEL;
-    if (!wiping)
-        frame_is_stereo = false;
+    if (!I_FadeWipes())
+        return false;
+    boolean new_stereo = frame_is_stereo;
+    // The old screen's views are still in the eye buffers unless the new screen rendered its own;
+    // then there is nothing to fade out from, and it starts black.
+    boolean old_stereo = shown_stereo && !new_stereo;
+    fixed_t out = shown_stereo && new_stereo ? 0 : FADE_OUT_TICS * FRACUNIT;
+    fixed_t in = FADE_IN_TICS * FRACUNIT;
+
+    int start = I_GetTime();
+    fixed_t start_frac = I_GetTimeFrac();
+    for (;;) {
+        fixed_t t = (I_GetTime() - start) * FRACUNIT + I_GetTimeFrac() - start_frac;
+        if (t >= out + in)
+            break;
+        boolean fading_in = t >= out;
+        memcpy(screens[0], screens[fading_in ? 3 : 2], SCREENWIDTH * SCREENHEIGHT);
+        M_Drawer(); // menu is drawn even on top of wipes
+        frame_is_stereo = fading_in ? new_stereo : old_stereo;
+        I_SetBrightness(fading_in ? (float)(t - out) / in : 1.0f - (float)t / out);
+        I_FinishUpdate();
+    }
+    I_SetBrightness(1.0f);
+    memcpy(screens[0], screens[3], SCREENWIDTH * SCREENHEIGHT);
+    frame_is_stereo = false;
+    return true;
 }
 
 boolean D3_StereoFrame(d3_stereo_frame_t *f)
 {
+    shown_stereo = frame_is_stereo;
     if (!frame_is_stereo)
         return false;
-    frame_is_stereo = wiping; // every wipe frame shows the same views
+    frame_is_stereo = false;
 
     // What 2D drawing left alone lets the 3D view through: the key in the view window, and the
     // border around a reduced view where it still equals the back screen (screens[1]).

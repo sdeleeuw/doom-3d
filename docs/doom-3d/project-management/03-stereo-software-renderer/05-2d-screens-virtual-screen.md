@@ -76,9 +76,14 @@ distance, instead of glued to each eye's image.
   blending only in the last screen pixel towards the next texel), so text and pixel edges stay crisp
   at non-integer scales and don't shimmer when the picture moves by a fraction of a pixel (head
   motion, roll). The shader outputs premultiplied alpha, so masked panel edges blend too.
-- **Wipe** (step 4): wiping into a level, the 3D view just rendered stays behind every wipe frame,
-  so the melt uncovers the new level in 3D instead of a black window (`D3_StereoWipe`). Wipes out of
-  a level show the 2D screens only, as before. A render-side fade was not needed.
+- **Wipe** (step 4): first the melt was kept, with the 3D view just rendered behind every wipe
+  frame. On the glasses that looked like a glitch at every level change: a 2D panel melting in front
+  of the new level, its text torn into columns. Now wipes there fade through black instead
+  (`D3_FadeWipe`, used where `I_FadeWipes` says so): the old screen fades out in 8 tics, the new one
+  in in 12, each with its 3D view where it has one (leaving a level, the last views are still in the
+  eye buffers). Level to level (warp, load) starts black, as the old views are gone by then. The
+  fade is a brightness for everything drawn (`xr_set_brightness`), so it costs nothing extra. Flat
+  mode keeps the melt.
 - **Flat mode** (step 5) keeps the classic composition; only the filtering is new (crisp, checked
   with a screenshot of the status bar).
 - **Weapon** (found on the glasses, 2026-12-15): the weapon was drawn for the whole eye's view (16:9,
@@ -89,4 +94,4 @@ distance, instead of glued to each eye's image.
   `r_weaponscale`/`r_weaponcentery`/`r_weaponbottom` in `r_things.c` (0 = vanilla; mono rendering
   is byte-identical) and `I_PanelFraction` for the panel's place.
 - **Still to do on the glasses**: the acceptance criteria (sharpness and readability, title → demo
-  → menu → new game → intermission, the wipe into a level, menu dimming).
+  → menu → new game → intermission, the fade between screens, menu dimming).

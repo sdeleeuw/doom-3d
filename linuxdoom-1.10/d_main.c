@@ -325,10 +325,11 @@ void D_Display (void)
 	I_FinishUpdate ();              // page flip or blit buffer
 	return;
     }
-    D3_StereoWipe (true);	// DOOM 3D: wiping into a level, the melt uncovers the 3D view
     
     // wipe update
     wipe_EndScreen(0, 0, SCREENWIDTH, SCREENHEIGHT);
+    if (D3_FadeWipe ())		// DOOM 3D: on the glasses, fade through black instead
+	return;
 
     wipestart = I_GetTime () - 1;
 
@@ -346,7 +347,6 @@ void D_Display (void)
 	M_Drawer ();                            // menu is drawn even on top of wipes
 	I_FinishUpdate ();                      // page flip or blit buffer
     } while (!done);
-    D3_StereoWipe (false);
 }
 
 

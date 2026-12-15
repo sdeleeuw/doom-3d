@@ -40,4 +40,11 @@ void I_PanelFraction(float *frac_w, float *frac_h);
 // between tics without spinning (task 03.4). False without a window (tests).
 boolean I_DisplayPaced(void);
 
+// True when screen changes (wipes) should fade through black rather than melt: on the glasses,
+// where a melting 2D screen in front of the 3D view looks like a glitch (task 03.5).
+boolean I_FadeWipes(void);
+
+// Brightness of the frames shown from now on, 0 (black) to 1 (normal); for those fades.
+void I_SetBrightness(float b);
+
 #endif

@@ -493,6 +493,16 @@ boolean I_DisplayPaced(void)
     return !headless;
 }
 
+boolean I_FadeWipes(void)
+{
+    return headless ? stereo_shot : xr_mode != XR_FLAT;
+}
+
+void I_SetBrightness(float b)
+{
+    xr_set_brightness(b);
+}
+
 void I_StartFrame(void) {}
 
 static int translate_key(SDL_Keycode key)
