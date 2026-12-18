@@ -2,6 +2,9 @@
 
 **Status:** done · **Size:** M · **Depends on:** 03.2
 
+> **Changed on 2026-12-18.** The stereo software renderer was removed; `src/stereo_sw.c` became
+> `src/view3d.c`. The rest of this task is still in use, now with the GPU renderer.
+
 ## Goal
 Everything that is 2D in DOOM (menus, status bar, messages, automap, intermission, finale, title
 screens, the melt wipe) is shown sharp and comfortably on the glasses as a flat panel at the screen

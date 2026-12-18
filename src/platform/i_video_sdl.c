@@ -7,7 +7,8 @@
 //                       "auto", the default)
 //   -flat, -fullscreen, -1 .. -6 (window scale)   ordinary window ("flat")
 //   -gpu, -software     3D view from the GPU renderer (epic 04, xr_renderer "gpu", the default) or
-//                       the original software renderer ("software"); -headless is always software
+//                       the original software renderer ("software", on the glasses as a flat
+//                       picture on the virtual screen); -headless is always software
 //   -sbs, -mono         force stereo / same image for both eyes on the glasses
 //   -noimu              no head tracking (xr_imu)
 //   -headaim, -noheadaim  turning your head turns the player (xr_head_aim; task 02.3, variant A)
@@ -43,7 +44,7 @@
 #include "z_zone.h"
 #include "platform/platform.h"
 #include "gl/level.h"
-#include "stereo_sw.h"
+#include "view3d.h"
 
 // After the DOOM headers: <stdbool.h> (via SDL) then redefines true/false as macros with the
 // same values as DOOM's boolean enum, instead of breaking the enum definition.
@@ -78,16 +79,13 @@ static const char *shot_path;
 static int shot_frame = 60, frame_count;
 static int shot_tic = -1; // DOOM3D_SCREENSHOT_TIC: at the first frame of this game tic instead
 static boolean have_frame;
-static boolean have_stereo;      // the last frame has a stereo 3D view (stereo_sw.c)
-static d3_stereo_frame_t stereo; // ... and this is it
-static boolean stereo_shot;      // headless -sbs: render in stereo; screenshots show both eyes
-static float eye_aspect = 16.0f / 9.0f;
+static boolean have_world;     // the last frame has a 3D world from the GPU renderer (view3d.c)
+static d3_world_frame_t world; // ... and this is the 2D screen over it
 static boolean head_aim;
 #define MIN_FRAME_NS (SDL_NS_PER_SECOND / 250)
-// Fake head for tests: DOOM3D_FAKE_HEAD_YAW=<deg/s> turns steadily, DOOM3D_FAKE_HEAD_PITCH and
-// DOOM3D_FAKE_HEAD_ROLL=<deg> hold an angle. Any of them implies head aim.
+// Fake head for tests: DOOM3D_FAKE_HEAD_YAW=<deg/s> turns steadily. Implies head aim.
 static boolean fake_head;
-static float fake_head_rate, fake_head_pitch, fake_head_roll;
+static float fake_head_rate;
 
 // Value of "-name <number>", or `def` when absent.
 static float arg_float(const char *name, float def)
@@ -142,22 +140,15 @@ void I_InitGraphics(void)
         shot_tic = atoi(tic);
 
     const char *fake_yaw = getenv("DOOM3D_FAKE_HEAD_YAW");
-    const char *fake_pitch = getenv("DOOM3D_FAKE_HEAD_PITCH");
-    const char *fake_roll = getenv("DOOM3D_FAKE_HEAD_ROLL");
-    fake_head = fake_yaw || fake_pitch || fake_roll;
-    const float d2r = (float)M_PI / 180.0f;
-    fake_head_rate = fake_yaw ? (float)atof(fake_yaw) * d2r : 0.0f;
-    fake_head_pitch = fake_pitch ? (float)atof(fake_pitch) * d2r : 0.0f;
-    fake_head_roll = fake_roll ? (float)atof(fake_roll) * d2r : 0.0f;
+    fake_head = fake_yaw != NULL;
+    fake_head_rate = fake_yaw ? (float)atof(fake_yaw) * (float)M_PI / 180.0f : 0.0f;
     head_aim = (xr_cfg_head_aim || M_CheckParm("-headaim")) && !M_CheckParm("-noheadaim");
     if (fake_head)
         head_aim = true;
 
     headless = M_CheckParm("-headless") != 0;
-    if (headless) {
-        stereo_shot = M_CheckParm("-sbs") != 0;
+    if (headless)
         return;
-    }
 
     int scale = 3;
     for (int s = 1; s <= 6; s++) {
@@ -244,18 +235,10 @@ static void write_screenshot(void)
 {
     boolean ok;
     if (headless) {
-        // Stereo: the two 3D views side by side (without the 2D layer); otherwise the 2D screen.
-        int eyes = have_stereo ? 2 : 1;
-        int sw = have_stereo ? stereo.view_w : SCREENWIDTH, sh = have_stereo ? stereo.view_h : SCREENHEIGHT;
-        int w = sw * eyes;
-        byte *rgb = malloc((size_t)w * sh * 3);
-        for (int e = 0; e < eyes; e++) {
-            const byte *src = have_stereo ? stereo.view[e] : screens[0];
-            for (int y = 0; y < sh; y++)
-                for (int x = 0; x < sw; x++)
-                    memcpy(rgb + ((size_t)y * w + e * sw + x) * 3, palette_rgba + src[y * sw + x] * 4, 3);
-        }
-        ok = stbi_write_png(shot_path, w, sh, 3, rgb, w * 3);
+        byte *rgb = malloc(SCREENWIDTH * SCREENHEIGHT * 3);
+        for (int i = 0; i < SCREENWIDTH * SCREENHEIGHT; i++)
+            memcpy(rgb + i * 3, palette_rgba + screens[0][i] * 4, 3);
+        ok = stbi_write_png(shot_path, SCREENWIDTH, SCREENHEIGHT, 3, rgb, SCREENWIDTH * 3);
         free(rgb);
     } else {
         ok = xr_write_screenshot(shot_path);
@@ -306,39 +289,24 @@ static void present(boolean reuse)
     XrFrame f;
     xr_begin_frame(&f);
     xr_mode = f.mode;
-    eye_aspect = (float)(f.width / f.eyes) / (float)SDL_max(f.height, 1);
-    boolean follow_yaw = head_aim && f.tracking;
-    if (have_stereo) {
+    if (have_world) { // the world for the head as it is now, the panel head-locked
         XrLayers l = {
-            .view = {stereo.view[0], stereo.view[1]},
-            .view_w = stereo.view_w,
-            .view_h = stereo.view_h,
-            .panel = stereo.overlay,
-            .panel_mask = stereo.mask,
+            .world = GL_DrawWorld,
+            .world_dim = menuactive ? 0.5f : 1.0f, // the menu over a dimmed 3D view (task 03.5)
+            .panel = world.overlay,
+            .panel_mask = world.mask,
             .panel_w = SCREENWIDTH,
             .panel_h = SCREENHEIGHT,
             .panel_aspect = DISPLAY_ASPECT,
-            .posed = stereo.posed,
-            .pose_yaw = stereo.pose_yaw,
-            .pose_pitch = stereo.pose_pitch,
-            .view_tan_w = stereo.tan_w,
-            .view_tan_h = stereo.tan_h,
-            .view_dim = menuactive ? 0.5f : 1.0f, // the menu over a dimmed 3D view (task 03.5)
             .reuse = reuse,
         };
-        if (stereo.world) { // GPU renderer: the world for the head as it is now, the panel head-locked
-            l.world = GL_DrawWorld;
-            l.posed = true;
-            l.pose_yaw = f.yaw;
-            l.pose_pitch = f.pitch;
-            if (f.mode == XR_FLAT)
-                vanilla_projection(&f);
-            GL_SetFlatView(f.mode == XR_FLAT);
-        }
-        xr_present_layers(&f, &l, palette_rgba, palette_dirty, follow_yaw);
+        if (f.mode == XR_FLAT)
+            vanilla_projection(&f);
+        GL_SetFlatView(f.mode == XR_FLAT);
+        xr_present_layers(&f, &l, palette_rgba, palette_dirty);
     } else {
         xr_present_indexed(&f, screens[0], SCREENWIDTH, SCREENHEIGHT, palette_rgba, palette_dirty, DISPLAY_ASPECT,
-                           follow_yaw);
+                           head_aim && f.tracking);
     }
     palette_dirty = false;
 }
@@ -388,7 +356,7 @@ static boolean shot_due(void)
 void I_FinishUpdate(void)
 {
     frame_count++;
-    have_stereo = D3_StereoFrame(&stereo);
+    have_world = D3_WorldFrame(&world);
     if (headless) {
         if (shot_due())
             write_screenshot();
@@ -425,39 +393,14 @@ void I_Idle(void)
     SDL_DelayNS(SDL_NS_PER_MS);
 }
 
-boolean I_StereoEyes(float *ipd_m, float *dist_m, float *fov_deg, float *aspect, float *units_per_m)
-{
-    if (headless) {
-        if (!stereo_shot)
-            return false;
-        *units_per_m = arg_float("-scale", (float)xr_cfg_world_scale);
-        *ipd_m = arg_float("-ipd", (float)xr_cfg_ipd_mm) / 1000.0f;
-        *dist_m = arg_float("-dist", xr_cfg_screen_dist_cm / 100.0f);
-        *fov_deg = arg_float("-fov", xr_cfg_fov_tenths / 10.0f);
-        *aspect = 16.0f / 9.0f;
-        return true;
-    }
-    if (xr_mode != XR_SBS)
-        return false;
-    XrConfig c = xr_current_config();
-    *ipd_m = c.ipd_m;
-    *dist_m = c.screen_dist_m;
-    *fov_deg = c.fov_deg;
-    *aspect = eye_aspect;
-    *units_per_m = (float)world_scale;
-    return true;
-}
-
-static boolean head_pose(float *yaw, float *pitch, float *roll, unsigned *epoch)
+static boolean head_pose(float *yaw, unsigned *epoch)
 {
     if (fake_head) {
         *yaw = remainderf(fake_head_rate * (float)(SDL_GetTicksNS() / 1e9), 2.0f * (float)M_PI);
-        *pitch = fake_head_pitch;
-        *roll = fake_head_roll;
         *epoch = 0;
         return true;
     }
-    return !headless && xr_head_angles(yaw, pitch, roll, epoch);
+    return !headless && xr_head_yaw(yaw, epoch);
 }
 
 // Per built ticcmd: the head yaw the player's angle corresponds to once that ticcmd has run
@@ -490,9 +433,9 @@ int I_HeadTurn(void)
     static double owed; // angleturn units not yet sent
     static int last_level = -1, last_leveltime;
 
-    float yaw, pitch, roll;
+    float yaw;
     unsigned epoch;
-    if (!head_aim || !head_pose(&yaw, &pitch, &roll, &epoch)) {
+    if (!head_aim || !head_pose(&yaw, &epoch)) {
         have = false;
         set_applied(0, 0, false);
         return 0;
@@ -529,11 +472,11 @@ int I_HeadTurn(void)
     return turn;
 }
 
-boolean I_HeadView(float *yaw, float *pitch, float *roll, fixed_t frac, unsigned *turn)
+boolean I_HeadView(float *yaw, fixed_t frac, unsigned *turn)
 {
     unsigned epoch;
     *turn = 0;
-    if (!head_aim || !head_pose(yaw, pitch, roll, &epoch))
+    if (!head_aim || !head_pose(yaw, &epoch))
         return false;
     // The player's angle contains the ticcmds up to gametic - 1; interpolated, it lies between the
     // states after gametic - 2 and gametic - 1, and so does the head yaw it corresponds to.
@@ -548,13 +491,6 @@ boolean I_HeadView(float *yaw, float *pitch, float *roll, fixed_t frac, unsigned
         *turn = (unsigned)lround(rest * (2147483648.0 / M_PI));
     }
     return true;
-}
-
-void I_PanelFraction(float *frac_w, float *frac_h)
-{
-    float a = headless ? 16.0f / 9.0f : eye_aspect; // eye width / height
-    *frac_h = XR_PANEL_FILL * SDL_min(1.0f, a / DISPLAY_ASPECT);
-    *frac_w = *frac_h * DISPLAY_ASPECT / a;
 }
 
 boolean I_DisplayPaced(void)
@@ -589,7 +525,7 @@ float I_WorldScale(void)
 
 boolean I_FadeWipes(void)
 {
-    return headless ? stereo_shot : xr_mode != XR_FLAT;
+    return !headless && xr_mode != XR_FLAT;
 }
 
 void I_SetBrightness(float b)

@@ -2,6 +2,9 @@
 
 **Status:** done · **Size:** M · **Depends on:** 02.3, 03.2
 
+> **Removed on 2026-12-18.** The GPU renderer (epic 04) replaced the stereo software renderer described
+> here, and id's `r_*` files are close to the original again. Commit `98069d6` is the last one with it.
+
 ## Goal
 Yaw, pitch and roll of the head move the image in the software renderer, so you can look around in
 DOOM on the glasses. This completes milestone **M2**.

@@ -251,14 +251,15 @@ static void follow_glasses(void)
     print_state();
 }
 
-bool xr_head_angles(float *yaw, float *pitch, float *roll, unsigned *epoch)
+bool xr_head_yaw(float *yaw, unsigned *epoch)
 {
     if (xr.mode == XR_FLAT || !xr.imu || !xr.tracking || !imu_ready(xr.imu))
         return false;
     float q[4];
     imu_get_pose(xr.imu, q, epoch);
     mat4 head = mat4_from_quat(q, false);
-    head_angles(&head, yaw, pitch, roll);
+    float pitch, roll;
+    head_angles(&head, yaw, &pitch, &roll);
     return true;
 }
 
@@ -339,7 +340,6 @@ void xr_begin_frame(XrFrame *f)
     for (int i = 0; i < 2; i++) {
         float ex = xr.mode == XR_MONO ? 0.0f : (i == 0 ? -0.5f : 0.5f) * xr.ipd;
         XrEye *e = &f->eye[i];
-        e->index = i;
         e->viewport[0] = i * eye_w;
         e->viewport[1] = 0;
         e->viewport[2] = eye_w;

@@ -52,19 +52,6 @@ static const char rcsid[] = "$Id: r_main.c,v 1.5 1997/02/03 22:45:12 b1 Exp $";
 
 int			viewangleoffset;
 
-// DOOM 3D: render-only sideways eye offset for stereo (src/stereo_sw.c); 0 = mono.
-fixed_t			r_eyeoffset;
-
-// DOOM 3D (task 03.3): render-only extra view angle for the part of the head's yaw the player's
-// angle doesn't contain yet. Unlike viewangleoffset it keeps the weapon sprites.
-angle_t			r_headyaw;
-
-// DOOM 3D (task 03.2): settings that vanilla hard-codes, so a high-resolution view with another field
-// of view can be set up (src/stereo_sw.c). The vanilla values reproduce the original exactly.
-int			r_fieldofview = FIELDOFVIEW;	// fine angles
-fixed_t			r_lightscale = FRACUNIT;	// maps scale to the light index of a 320-wide 90° view
-fixed_t			r_maxscale = 64*FRACUNIT;	// wall scale clamp
-
 // increment every time a check is made
 int			validcount = 1;		
 
@@ -114,7 +101,7 @@ int			viewangletox[FINEANGLES/2];
 // The xtoviewangleangle[] table maps a screen pixel
 // to the lowest viewangle that maps back to x ranges
 // from clipangle to -clipangle.
-angle_t			xtoviewangle[MAXWIDTH+1];
+angle_t			xtoviewangle[SCREENWIDTH+1];
 
 
 // UNUSED.
@@ -468,7 +455,7 @@ fixed_t R_ScaleFromGlobalAngle (angle_t visangle)
 {
     fixed_t		scale;
     // DOOM 3D: unsigned, as in Chocolate Doom. A wall seen exactly edge-on gives ANG180 here, which
-    // as an int indexed finesine at -4096 (out of bounds); wide high-resolution views hit that.
+    // as an int indexed finesine at -4096 (out of bounds).
     angle_t		anglea;
     angle_t		angleb;
     int			sinea;
@@ -506,13 +493,13 @@ fixed_t R_ScaleFromGlobalAngle (angle_t visangle)
     {
 	scale = FixedDiv (num, den);
 
-	if (scale > r_maxscale)
-	    scale = r_maxscale;
+	if (scale > 64*FRACUNIT)
+	    scale = 64*FRACUNIT;
 	else if (scale < 256)
 	    scale = 256;
     }
     else
-	scale = r_maxscale;
+	scale = 64*FRACUNIT;
 	
     return scale;
 }
@@ -570,11 +557,8 @@ void R_InitTextureMapping (void)
     //
     // Calc focallength
     //  so FIELDOFVIEW angles covers SCREENWIDTH.
-    // DOOM 3D: from the unshifted half width, not centerxfrac, so a stereo eye can shift its
-    // projection centre without changing the focal length, and with r_fieldofview instead of
-    // FIELDOFVIEW. Identical in vanilla (centerxfrac == (viewwidth/2)<<FRACBITS there).
-    focallength = FixedDiv ((viewwidth/2)<<FRACBITS,
-			    finetangent[FINEANGLES/4+r_fieldofview/2] );
+    focallength = FixedDiv (centerxfrac,
+			    finetangent[FINEANGLES/4+FIELDOFVIEW/2] );
 	
     for (i=0 ; i<FINEANGLES/2 ; i++)
     {
@@ -598,11 +582,9 @@ void R_InitTextureMapping (void)
     // Scan viewangletox[] to generate xtoviewangle[]:
     //  xtoviewangle will give the smallest view angle
     //  that maps to x.	
-    // DOOM 3D: right to left, so i only grows (viewangletox falls as i rises); restarting at 0
-    // for every x is O(width*4096). Same result.
-    i = 0;
-    for (x=viewwidth;x>=0;x--)
+    for (x=0;x<=viewwidth;x++)
     {
+	i = 0;
 	while (viewangletox[i]>x)
 	    i++;
 	xtoviewangle[x] = (i<<ANGLETOFINESHIFT)-ANG90;
@@ -621,9 +603,6 @@ void R_InitTextureMapping (void)
     }
 	
     clipangle = xtoviewangle[0];
-    // DOOM 3D: a shifted centre makes the view asymmetric; clip to the wider side.
-    if (centerxfrac != ((viewwidth/2)<<FRACBITS) && -xtoviewangle[viewwidth] > clipangle)
-	clipangle = -xtoviewangle[viewwidth];
 }
 
 
@@ -863,15 +842,8 @@ void R_SetupFrame (player_t* player)
     viewplayer = player;
     viewx = player->mo->x;
     viewy = player->mo->y;
-    viewangle = player->mo->angle + viewangleoffset + r_headyaw;
+    viewangle = player->mo->angle + viewangleoffset;
     extralight = player->extralight;
-
-    // DOOM 3D: stereo eye, r_eyeoffset map units along the view's right vector (sin a, -cos a).
-    if (r_eyeoffset)
-    {
-	viewx += FixedMul (r_eyeoffset, finesine[viewangle>>ANGLETOFINESHIFT]);
-	viewy -= FixedMul (r_eyeoffset, finecosine[viewangle>>ANGLETOFINESHIFT]);
-    }
 
     viewz = player->viewz;
     

@@ -56,7 +56,7 @@ visplane_t*		floorplane;
 visplane_t*		ceilingplane;
 
 // ?
-#define MAXOPENINGS	MAXWIDTH*64
+#define MAXOPENINGS	SCREENWIDTH*64
 short			openings[MAXOPENINGS];
 short*			lastopening;
 
@@ -66,15 +66,15 @@ short*			lastopening;
 //  floorclip starts out SCREENHEIGHT
 //  ceilingclip starts out -1
 //
-short			floorclip[MAXWIDTH];
-short			ceilingclip[MAXWIDTH];
+short			floorclip[SCREENWIDTH];
+short			ceilingclip[SCREENWIDTH];
 
 //
 // spanstart holds the start of a plane span
 // initialized to 0 at start
 //
-int			spanstart[MAXHEIGHT];
-int			spanstop[MAXHEIGHT];
+int			spanstart[SCREENHEIGHT];
+int			spanstop[SCREENHEIGHT];
 
 //
 // texture mapping
@@ -82,15 +82,15 @@ int			spanstop[MAXHEIGHT];
 lighttable_t**		planezlight;
 fixed_t			planeheight;
 
-fixed_t			yslope[MAXHEIGHT];
-fixed_t			distscale[MAXWIDTH];
+fixed_t			yslope[SCREENHEIGHT];
+fixed_t			distscale[SCREENWIDTH];
 fixed_t			basexscale;
 fixed_t			baseyscale;
 
-fixed_t			cachedheight[MAXHEIGHT];
-fixed_t			cacheddistance[MAXHEIGHT];
-fixed_t			cachedxstep[MAXHEIGHT];
-fixed_t			cachedystep[MAXHEIGHT];
+fixed_t			cachedheight[SCREENHEIGHT];
+fixed_t			cacheddistance[SCREENHEIGHT];
+fixed_t			cachedxstep[SCREENHEIGHT];
+fixed_t			cachedystep[SCREENHEIGHT];
 
 
 
@@ -204,9 +204,8 @@ void R_ClearPlanes (void)
     angle = (viewangle-ANG90)>>ANGLETOFINESHIFT;
 	
     // scale will be unit scale at SCREENWIDTH/2 distance
-    // DOOM 3D: projection (the focal length) rather than centerxfrac; equal in vanilla.
-    basexscale = FixedDiv (finecosine[angle],projection);
-    baseyscale = -FixedDiv (finesine[angle],projection);
+    basexscale = FixedDiv (finecosine[angle],centerxfrac);
+    baseyscale = -FixedDiv (finesine[angle],centerxfrac);
 }
 
 
@@ -251,7 +250,7 @@ R_FindPlane
     check->height = height;
     check->picnum = picnum;
     check->lightlevel = lightlevel;
-    check->minx = MAXWIDTH;
+    check->minx = SCREENWIDTH;
     check->maxx = -1;
     
     memset (check->top,0xff,sizeof(check->top));
@@ -298,7 +297,7 @@ R_CheckPlane
     }
 
     for (x=intrl ; x<= intrh ; x++)
-	if (pl->top[x] != 0xffff)
+	if (pl->top[x] != 0xff)
 	    break;
 
     if (x > intrh)
@@ -361,37 +360,6 @@ R_MakeSpans
 
 
 
-// DOOM 3D (task 03.3): the colour above the sky texture, see R_DrawPlanes.
-#define SKYFADE		24	// texels over which the columns fade into it
-
-static const byte skydither[4][4] =	// ordered dither thresholds, 1..16
-{
-    { 1, 9, 3,11},
-    {13, 5,15, 7},
-    { 4,12, 2,10},
-    {16, 8,14, 6}
-};
-
-static byte R_SkyFillColor (void)
-{
-    static int	cachedtexture = -1;
-    static byte	color;
-    int		count[256];
-    int		i;
-
-    if (skytexture == cachedtexture)
-	return color;
-    memset (count, 0, sizeof count);
-    for (i = 0 ; i < 256 ; i++)
-	count[R_GetColumn (skytexture, i)[0]]++;
-    color = 0;
-    for (i = 1 ; i < 256 ; i++)
-	if (count[i] > count[color])
-	    color = i;
-    cachedtexture = skytexture;
-    return color;
-}
-
 //
 // R_DrawPlanes
 // At the end of each frame.
@@ -405,7 +373,6 @@ void R_DrawPlanes (void)
     int			x;
     int			stop;
     int			angle;
-    int			skytop;		// DOOM 3D: first row inside the sky texture
 				
 #ifdef RANGECHECK
     if (ds_p - drawsegs > MAXDRAWSEGS)
@@ -438,7 +405,6 @@ void R_DrawPlanes (void)
 	    //  by INVUL inverse mapping.
 	    dc_colormap = colormaps;
 	    dc_texturemid = skytexturemid;
-	    skytop = centery - skytexturemid/dc_iscale;
 	    for (x=pl->minx ; x <= pl->maxx ; x++)
 	    {
 		dc_yl = pl->top[x];
@@ -449,32 +415,7 @@ void R_DrawPlanes (void)
 		    angle = (viewangle + xtoviewangle[x])>>ANGLETOSKYSHIFT;
 		    dc_x = x;
 		    dc_source = R_GetColumn(skytexture, angle);
-		    // DOOM 3D (task 03.3): above the top of the sky texture (looking up in a
-		    // pitched view) the column would wrap around and repeat the texture. Those
-		    // rows get one colour (the most common one in the texture's top row),
-		    // dithered into each column's own top pixel over SKYFADE texels so there is
-		    // no edge. Vanilla views never reach above the texture.
-		    if (dc_yl < skytop)
-		    {
-			int	y;
-			int	yh = dc_yh < skytop ? dc_yh : skytop-1;
-			byte	top = dc_colormap[dc_source[0]];
-			byte	fill = dc_colormap[R_SkyFillColor ()];
-
-			for (y = dc_yl ; y <= yh ; y++)
-			{
-			    int		j = ((skytop - y) * dc_iscale) >> FRACBITS;
-			    byte	c = j * 16 < SKYFADE * skydither[y&3][x&3] ? top : fill;
-			    byte*	dest = ylookup[y] + columnofs[x<<detailshift];
-
-			    dest[0] = c;
-			    if (detailshift)
-				dest[1] = c;
-			}
-			dc_yl = yh + 1;
-		    }
-		    if (dc_yl <= dc_yh)
-			colfunc ();
+		    colfunc ();
 		}
 	    }
 	    continue;
@@ -496,8 +437,8 @@ void R_DrawPlanes (void)
 
 	planezlight = zlight[light];
 
-	pl->top[pl->maxx+1] = 0xffff;
-	pl->top[pl->minx-1] = 0xffff;
+	pl->top[pl->maxx+1] = 0xff;
+	pl->top[pl->minx-1] = 0xff;
 		
 	stop = pl->maxx + 1;
 

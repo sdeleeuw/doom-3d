@@ -47,46 +47,35 @@ for demo in demo1 demo2 demo3; do
     fi
 done
 
-# Rendering per eye (task 03.1) must not change the game: demo1 rendered in stereo has to end in the
-# same state. -timedemo renders every tic, so both eyes are drawn thousands of times.
-if ! $update; then
-    "$bin" -iwad "$iwad" -headless -sbs -eyesep 16 -config "$tmp/test.cfg" -timedemo demo1 \
-        -statdump "$tmp/stereo.txt" > "$tmp/stereo.log" 2>&1 || true
-    if diff -u "$expected/demo1.txt" "$tmp/stereo.txt" > "$tmp/stereo.diff"; then
-        echo "PASS demo1 (stereo)"
-    else
-        echo "FAIL demo1 (stereo): rendering per eye changed the game state"
-        head -n 20 "$tmp/stereo.diff"
-        failed=1
-    fi
-fi
-
-# Head motion in the stereo renderer (task 03.3) is render-only as well: demo2 with a simulated head
-# looking 30 degrees up and rolled 12 degrees (y-shearing, the sky above its texture, overscan).
-if ! $update; then
-    DOOM3D_FAKE_HEAD_PITCH=30 DOOM3D_FAKE_HEAD_ROLL=12 \
-        "$bin" -iwad "$iwad" -headless -sbs -config "$tmp/test.cfg" -timedemo demo2 \
-        -statdump "$tmp/head-stereo.txt" > "$tmp/head-stereo.log" 2>&1 || true
-    if diff -u "$expected/demo2.txt" "$tmp/head-stereo.txt" > "$tmp/head-stereo.diff"; then
-        echo "PASS demo2 (stereo, head pitch and roll)"
-    else
-        echo "FAIL demo2 (stereo, head pitch and roll): head motion changed the game state"
-        head -n 20 "$tmp/head-stereo.diff"
-        failed=1
-    fi
-fi
-
 # Interpolation between tics (task 03.4) writes interpolated positions only while rendering and puts
-# the real ones back: demo3 rendered at a fixed fraction of 0.5 (in stereo) has to end in the same state.
+# the real ones back: demo3 rendered at a fixed fraction of 0.5 has to end in the same state.
 if ! $update; then
     DOOM3D_INTERP_FRAC=0.5 \
-        "$bin" -iwad "$iwad" -headless -sbs -config "$tmp/test.cfg" -timedemo demo3 \
+        "$bin" -iwad "$iwad" -headless -config "$tmp/test.cfg" -timedemo demo3 \
         -statdump "$tmp/interp.txt" > "$tmp/interp.log" 2>&1 || true
     if diff -u "$expected/demo3.txt" "$tmp/interp.txt" > "$tmp/interp.diff"; then
         echo "PASS demo3 (interpolated)"
     else
         echo "FAIL demo3 (interpolated): interpolation changed the game state"
         head -n 20 "$tmp/interp.diff"
+        failed=1
+    fi
+fi
+
+# What you actually play: the GPU renderer, per eye, with interpolation. SDL's offscreen driver gives
+# it a GL context without a window, and without seeing the glasses. Needs a working EGL driver.
+if ! $update; then
+    SDL_VIDEO_DRIVER=offscreen DOOM3D_INTERP_FRAC=0.5 \
+        "$bin" -iwad "$iwad" -gpu -sbs -display 0 -noimu -nosound -config "$tmp/test.cfg" \
+        -timedemo demo3 -statdump "$tmp/gpu.txt" > "$tmp/gpu.log" 2>&1 || true
+    if grep -q "Video initialisation failed" "$tmp/gpu.log"; then
+        echo "SKIP demo3 (GPU renderer, stereo): no OpenGL ES 3 without a window here"
+    elif diff -u "$expected/demo3.txt" "$tmp/gpu.txt" > "$tmp/gpu.diff" 2>&1; then
+        echo "PASS demo3 (GPU renderer, stereo)"
+    else
+        echo "FAIL demo3 (GPU renderer, stereo): rendering changed the game state, or it crashed"
+        head -n 20 "$tmp/gpu.diff"
+        tail -n 3 "$tmp/gpu.log"
         failed=1
     fi
 fi

@@ -24,24 +24,18 @@ tests/run-demos.sh --update                            # only after an intended 
 
 The expected files contain only numbers and hashes, no game data, so they may be committed.
 
-### Stereo rendering keeps the game unchanged (`demo1 (stereo)`)
-
-demo1 is played once more with both eyes rendered (`-headless -sbs -eyesep 16`) and must end in the
-same state as `tests/expected/demo1.txt`. That proves rendering per eye (task 03.1) has no effect on
-the game.
-
-### Head motion keeps the game unchanged (`demo2 (stereo, head pitch and roll)`)
-
-demo2 is played in stereo with a simulated head looking 30° up and rolled 12°
-(`DOOM3D_FAKE_HEAD_PITCH=30 DOOM3D_FAKE_HEAD_ROLL=12`) and must end in the same state as
-`tests/expected/demo2.txt`. This covers y-shearing, the sky fill above the sky texture and the
-overscan of task 03.3. In demo playback the head never turns the player, so only rendering changes.
-
 ### Interpolation keeps the game unchanged (`demo3 (interpolated)`)
 
-demo3 is played in stereo with every frame rendered halfway between two tics
+demo3 is played with every frame rendered halfway between two tics
 (`DOOM3D_INTERP_FRAC=0.5`) and must end in the same state as `tests/expected/demo3.txt`. That proves
 the interpolation of task 03.4 only changes positions while rendering and puts the real ones back.
+
+### The GPU renderer keeps the game unchanged (`demo3 (GPU renderer, stereo)`)
+
+The tests above use `-headless`, which always means the original software renderer. This one plays
+demo3 with the GPU renderer, side by side and interpolated, as on the glasses. SDL's offscreen video
+driver (`SDL_VIDEO_DRIVER=offscreen`) provides OpenGL ES without opening a window, and can't reach
+the glasses. Where that isn't available the test says SKIP.
 
 ### Head tracking through the ticcmd (`headtrack`)
 

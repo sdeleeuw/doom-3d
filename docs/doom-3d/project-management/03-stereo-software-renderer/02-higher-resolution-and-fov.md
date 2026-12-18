@@ -2,6 +2,9 @@
 
 **Status:** done · **Size:** L · **Depends on:** 03.1
 
+> **Removed on 2026-12-18.** The GPU renderer (epic 04) replaced the stereo software renderer described
+> here, and id's `r_*` files are close to the original again. Commit `98069d6` is the last one with it.
+
 ## Goal
 Each eye is rendered at a resolution and field of view that fit the glasses: 16:9, 42.2° horizontal,
 square pixels. Lighting and proportions stay the same as in the original.

@@ -78,7 +78,7 @@ static const char rcsid[] = "$Id: d_main.c,v 1.8 1997/02/03 22:45:09 b1 Exp $";
 #include "d_main.h"
 
 #include "iwad.h"
-#include "stereo_sw.h"
+#include "view3d.h"
 
 //
 // D-DoomLoop()
@@ -268,7 +268,7 @@ void D_Display (void)
     
     // draw the view directly
     if (gamestate == GS_LEVEL && !automapactive && gametic)
-	D3_RenderPlayerView (&players[displayplayer]);	// DOOM 3D: once per eye in stereo
+	D3_RenderPlayerView (&players[displayplayer]);	// DOOM 3D: src/view3d.c
 
     if (gamestate == GS_LEVEL && gametic)
 	HU_Drawer ();

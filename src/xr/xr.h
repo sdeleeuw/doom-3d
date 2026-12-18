@@ -40,7 +40,6 @@ typedef struct {
 } XrConfig;
 
 typedef struct {
-    int index;           /* 0 left, 1 right */
     int viewport[4];     /* x, y, w, h in pixels */
     mat4 proj, view;     /* off-axis projection; world -> eye */
     float pos[3];        /* eye position in world space */
@@ -70,10 +69,10 @@ XrConfig xr_current_config(void);
 bool xr_handle_event(const SDL_Event *e);
 void xr_recenter(void);
 
-/* Head angles (radians; yaw left, pitch up and roll counterclockwise positive) read now, for code
- * that runs at its own rate (game logic, the software renderer). False when there is no live
- * tracking. *epoch changes on every recenter: rebase instead of treating the jump as motion. */
-bool xr_head_angles(float *yaw, float *pitch, float *roll, unsigned *epoch);
+/* Head yaw (radians, left positive) read now, for code that runs at its own rate (game logic).
+ * False when there is no live tracking. *epoch changes on every recenter: rebase instead of treating
+ * the jump as motion. */
+bool xr_head_yaw(float *yaw, unsigned *epoch);
 
 /* Samples the head orientation as late as possible: call right before rendering. */
 void xr_begin_frame(XrFrame *f);
@@ -93,40 +92,21 @@ void xr_present_indexed(const XrFrame *f, const unsigned char *pixels, int w, in
                         bool follow_yaw);
 /* Layers for xr_present_layers. */
 typedef struct {
-    const unsigned char *view[2]; /* per eye (left, right), rendered for exactly that eye's frustum
-                                   * (horizontal FOV fov_deg, the eye's aspect ratio, convergence at the
-                                   * screen distance); NULL = none */
-    int view_w, view_h;
-    const unsigned char *panel;      /* 2D virtual screen on top, as in xr_present_indexed; NULL = none */
-    const unsigned char *panel_mask; /* per panel pixel, 0 = transparent; NULL = opaque */
+    /* 3D content of the caller, drawn per eye with the depth buffer cleared. May change any GL
+     * state; brightness is world_dim, fades included. */
+    void (*world)(const XrEye *eye, float brightness);
+    float world_dim; /* brightness of the world, 1 = normal (e.g. 0.5 behind a menu) */
+    const unsigned char *panel;      /* 8-bit indexed image over it: straight ahead of the head at the
+                                      * screen distance, letterboxed over the window in FLAT */
+    const unsigned char *panel_mask; /* per panel pixel, 0 = transparent */
     int panel_w, panel_h;
     float panel_aspect;
-    /* Pose: the views were rendered for a head with this yaw and pitch (radians), straight ahead
-     * of it, so both layers are placed there (head-locked as of rendering); the difference with the
-     * head now, and all of its roll, then show as motion of the picture. Without a pose they are
-     * placed as in xr_present_indexed. */
-    bool posed;
-    float pose_yaw, pose_pitch;
-    /* Half extent of the views as tangents (overscan: more than the eye's frustum); 0 = exactly the
-     * eye's frustum. */
-    float view_tan_w, view_tan_h;
-    float view_dim; /* brightness of the views, 0 or 1 = normal (e.g. 0.5 behind a menu) */
-    bool reuse; /* the images are the ones of the previous call: skip uploading them */
-    /* Drawn per eye before the views and the panel, with the depth buffer cleared: 3D content of
-     * the caller (the GPU renderer). May change any GL state; brightness as view_dim, fades
-     * included. NULL = none. */
-    void (*world)(const XrEye *eye, float brightness);
+    bool reuse; /* the panel is the one of the previous call: skip uploading it */
 } XrLayers;
 
-/* Draws a full-view stereo image per eye with a 2D panel on top. With follow_yaw both turn with the
- * head's yaw. In FLAT only the panel is drawn. */
+/* Draws a 3D world per eye with a 2D panel on top that turns with the head (yaw and pitch). */
 void xr_present_layers(const XrFrame *f, const XrLayers *l, const unsigned char *palette_rgba,
-                       bool palette_changed, bool follow_yaw);
+                       bool palette_changed);
 
 /* Brightness of everything drawn from now on, 0 (black) to 1 (normal, the default); for fades. */
 void xr_set_brightness(float b);
-
-/* Same with a separate image per eye (pixels[0] left, pixels[1] right); FLAT shows the left one. */
-void xr_present_indexed_eyes(const XrFrame *f, const unsigned char *const pixels[2], int w, int h,
-                             const unsigned char *palette_rgba, bool palette_changed, float aspect,
-                             bool follow_yaw);

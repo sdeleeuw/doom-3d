@@ -166,7 +166,7 @@ R_RenderMaskedSegRange
 	{
 	    if (!fixedcolormap)
 	    {
-		index = FixedMul (spryscale, r_lightscale)>>LIGHTSCALESHIFT;	// DOOM 3D: r_lightscale
+		index = spryscale>>LIGHTSCALESHIFT;
 
 		if (index >=  MAXLIGHTSCALE )
 		    index = MAXLIGHTSCALE-1;
@@ -263,14 +263,10 @@ void R_RenderSegLoop (void)
 	{
 	    // calculate texture offset
 	    angle = (rw_centerangle + xtoviewangle[rw_x])>>ANGLETOFINESHIFT;
-	    // DOOM 3D: a wall seen exactly edge-on reaches 90 degrees here, one past the end of
-	    // finetangent (wide high-resolution views hit that); use the last entry.
-	    if (angle >= FINEANGLES/2)
-		angle = FINEANGLES/2-1;
 	    texturecolumn = rw_offset-FixedMul(finetangent[angle],rw_distance);
 	    texturecolumn >>= FRACBITS;
 	    // calculate lighting
-	    index = FixedMul (rw_scale, r_lightscale)>>LIGHTSCALESHIFT;	// DOOM 3D: r_lightscale
+	    index = rw_scale>>LIGHTSCALESHIFT;
 
 	    if (index >=  MAXLIGHTSCALE )
 		index = MAXLIGHTSCALE-1;

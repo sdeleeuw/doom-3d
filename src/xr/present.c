@@ -1,8 +1,7 @@
 /* Drawing 8-bit indexed images (plus a 256-colour palette) for all eyes:
- * - xr_present_indexed[_eyes]: one image, letterboxed (FLAT) or as a virtual screen in the plane of
- *   zero disparity (SBS/MONO);
- * - xr_present_layers: a full-view image per eye (already rendered in stereo for this eye's
- *   frustum) with an optional masked 2D panel on top. */
+ * - xr_present_indexed: one image, letterboxed (FLAT) or as a virtual screen in the plane of zero
+ *   disparity (SBS/MONO);
+ * - xr_present_layers: the caller's 3D world per eye with a masked 2D panel on top. */
 #include <math.h>
 #include <string.h>
 
@@ -10,7 +9,7 @@
 #include "xr.h"
 
 
-enum { TEX_EYE0, TEX_EYE1, TEX_PANEL, TEX_MASK, TEX_PALETTE, NUM_TEX };
+enum { TEX_PANEL, TEX_MASK, TEX_PALETTE, NUM_TEX };
 
 static GLuint program, vao, tex[NUM_TEX];
 static GLint u_mvp, u_use_mask, u_dim;
@@ -135,14 +134,13 @@ static mat4 place(const XrFrame *f, float half_w, float half_h, float yaw, float
     return mat4_mul(mat4_rot_y(yaw), mat4_mul(mat4_rot_x(pitch), model));
 }
 
-/* Draws the quad `model` for every eye, textured with texture t, or t + eye index when per_eye. */
-static void draw_all_eyes(const XrFrame *f, mat4 model, int t, bool per_eye)
+/* Draws the quad `model` with the bound texture for every eye. */
+static void draw_all_eyes(const XrFrame *f, mat4 model)
 {
     for (int i = 0; i < f->eyes; i++) {
         const XrEye *e = &f->eye[i];
         mat4 mvp = mat4_mul(e->proj, mat4_mul(e->view, model));
         glUniformMatrix4fv(u_mvp, 1, GL_FALSE, mvp.m);
-        glBindTexture(GL_TEXTURE_2D, tex[per_eye ? t + e->index : t]);
         glViewport(e->viewport[0], e->viewport[1], e->viewport[2], e->viewport[3]);
         glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     }
@@ -198,8 +196,15 @@ void xr_present_indexed(const XrFrame *f, const unsigned char *pixels, int w, in
                         const unsigned char *palette_rgba, bool palette_changed, float aspect,
                         bool follow_yaw)
 {
-    const unsigned char *both[2] = {pixels, pixels};
-    xr_present_indexed_eyes(f, both, w, h, palette_rgba, palette_changed, aspect, follow_yaw);
+    begin(f, palette_rgba, palette_changed);
+    upload(TEX_PANEL, pixels, w, h);
+    if (f->mode == XR_FLAT) {
+        draw_letterboxed(f, aspect);
+        return;
+    }
+    float half_w, half_h;
+    panel_size(f, aspect, &half_w, &half_h);
+    draw_all_eyes(f, place(f, half_w, half_h, follow_yaw ? follow_lazily(f) : 0.0f, 0.0f));
 }
 
 void xr_set_brightness(float b)
@@ -207,31 +212,10 @@ void xr_set_brightness(float b)
     brightness = b < 0.0f ? 0.0f : b > 1.0f ? 1.0f : b;
 }
 
-void xr_present_indexed_eyes(const XrFrame *f, const unsigned char *const pixels[2], int w, int h,
-                             const unsigned char *palette_rgba, bool palette_changed, float aspect,
-                             bool follow_yaw)
-{
-    begin(f, palette_rgba, palette_changed);
-    /* Texture EYE1 only when the eyes differ; otherwise both eyes use EYE0. */
-    bool stereo = f->mode != XR_FLAT && pixels[1] != pixels[0];
-    upload(TEX_EYE0, pixels[0], w, h);
-    if (stereo)
-        upload(TEX_EYE1, pixels[1], w, h);
-
-    if (f->mode == XR_FLAT) {
-        glBindTexture(GL_TEXTURE_2D, tex[TEX_EYE0]);
-        draw_letterboxed(f, aspect);
-        return;
-    }
-    float half_w, half_h;
-    panel_size(f, aspect, &half_w, &half_h);
-    draw_all_eyes(f, place(f, half_w, half_h, follow_yaw ? follow_lazily(f) : 0.0f, 0.0f), TEX_EYE0, stereo);
-}
-
 /* The caller's 3D world for every eye; afterwards the state begin() set up. */
 static void draw_world(const XrFrame *f, const XrLayers *l)
 {
-    float b = (l->view_dim > 0 ? l->view_dim : 1.0f) * brightness;
+    float b = l->world_dim * brightness;
     for (int i = 0; i < f->eyes; i++) {
         const XrEye *e = &f->eye[i];
         glViewport(e->viewport[0], e->viewport[1], e->viewport[2], e->viewport[3]);
@@ -245,58 +229,26 @@ static void draw_world(const XrFrame *f, const XrLayers *l)
 }
 
 void xr_present_layers(const XrFrame *f, const XrLayers *l, const unsigned char *palette_rgba,
-                       bool palette_changed, bool follow_yaw)
+                       bool palette_changed)
 {
     begin(f, palette_rgba, palette_changed);
-    if (l->world)
-        draw_world(f, l);
+    draw_world(f, l);
     screen_placed = false; /* full-screen 2D starts ahead of you again next time */
-    if (l->panel && !l->reuse) {
-        if (l->panel_mask) {
-            glActiveTexture(GL_TEXTURE2);
-            upload(TEX_MASK, l->panel_mask, l->panel_w, l->panel_h);
-            glActiveTexture(GL_TEXTURE0);
-        }
+
+    glUniform1i(u_use_mask, 1);
+    glActiveTexture(GL_TEXTURE2);
+    glBindTexture(GL_TEXTURE_2D, tex[TEX_MASK]);
+    if (!l->reuse)
+        upload(TEX_MASK, l->panel_mask, l->panel_w, l->panel_h);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, tex[TEX_PANEL]);
+    if (!l->reuse)
         upload(TEX_PANEL, l->panel, l->panel_w, l->panel_h);
-    }
-    if (f->mode == XR_FLAT) { /* no stereo view here: just the panel, over the world if there is one */
-        if (l->panel) {
-            bool masked = l->world && l->panel_mask;
-            glUniform1i(u_use_mask, masked);
-            if (masked) {
-                glActiveTexture(GL_TEXTURE2);
-                glBindTexture(GL_TEXTURE_2D, tex[TEX_MASK]);
-                glActiveTexture(GL_TEXTURE0);
-            }
-            glBindTexture(GL_TEXTURE_2D, tex[TEX_PANEL]);
-            draw_letterboxed(f, l->panel_aspect);
-        }
+    if (f->mode == XR_FLAT) {
+        draw_letterboxed(f, l->panel_aspect);
         return;
     }
-    float yaw = l->posed ? l->pose_yaw : follow_yaw ? f->yaw : 0.0f;
-    float pitch = l->posed ? l->pose_pitch : 0.0f;
-    if (l->view[0]) {
-        if (!l->reuse) {
-            upload(TEX_EYE0, l->view[0], l->view_w, l->view_h);
-            upload(TEX_EYE1, l->view[1], l->view_w, l->view_h);
-        }
-        /* The eye's frustum at the screen distance (or the overscan around it), so each pixel lies
-         * along the ray it was rendered for. */
-        float half_w = l->view_tan_w > 0 ? f->screen_dist * l->view_tan_w : f->screen_half_w;
-        float half_h = l->view_tan_h > 0 ? f->screen_dist * l->view_tan_h : f->screen_half_h;
-        glUniform1f(u_dim, (l->view_dim > 0 ? l->view_dim : 1.0f) * brightness);
-        draw_all_eyes(f, place(f, half_w, half_h, yaw, pitch), TEX_EYE0, true);
-        glUniform1f(u_dim, brightness);
-    }
-    if (l->panel) {
-        float half_w, half_h;
-        panel_size(f, l->panel_aspect, &half_w, &half_h);
-        glUniform1i(u_use_mask, l->panel_mask != NULL);
-        if (l->panel_mask) {
-            glActiveTexture(GL_TEXTURE2);
-            glBindTexture(GL_TEXTURE_2D, tex[TEX_MASK]);
-            glActiveTexture(GL_TEXTURE0);
-        }
-        draw_all_eyes(f, place(f, half_w, half_h, yaw, pitch), TEX_PANEL, false);
-    }
+    float half_w, half_h;
+    panel_size(f, l->panel_aspect, &half_w, &half_h);
+    draw_all_eyes(f, place(f, half_w, half_h, f->yaw, f->pitch));
 }

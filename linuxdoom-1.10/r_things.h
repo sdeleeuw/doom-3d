@@ -36,8 +36,8 @@ extern vissprite_t	vsprsortedhead;
 
 // Constant arrays used for psprite clipping
 //  and initializing clipping.
-extern short		negonearray[MAXWIDTH];
-extern short		screenheightarray[MAXWIDTH];
+extern short		negonearray[SCREENWIDTH];
+extern short		screenheightarray[SCREENWIDTH];
 
 // vars for R_DrawMaskedColumn
 extern short*		mfloorclip;
@@ -46,9 +46,6 @@ extern fixed_t		spryscale;
 extern fixed_t		sprtopscreen;
 
 extern fixed_t		pspritescale;
-extern fixed_t		r_weaponscale;		// DOOM 3D: see r_things.c
-extern int		r_weaponcentery;
-extern int		r_weaponbottom;
 extern fixed_t		pspriteiscale;
 
 

@@ -78,16 +78,8 @@ lighttable_t**	spritelights;
 
 // constant arrays
 //  used for psprite clipping and initializing clipping
-short		negonearray[MAXWIDTH];
-short		screenheightarray[MAXWIDTH];
-
-// DOOM 3D (task 03.5): where the stereo views draw the weapon (src/stereo_sw.c), so it sits over
-// the 2D panel as in the original: screen pixels per weapon pixel, its centre row and the row it is
-// clipped at. r_weaponscale 0 = vanilla.
-fixed_t		r_weaponscale;
-int		r_weaponcentery;
-int		r_weaponbottom;
-static short	weaponclip[MAXWIDTH];
+short		negonearray[SCREENWIDTH];
+short		screenheightarray[SCREENWIDTH];
 
 
 //
@@ -308,7 +300,7 @@ void R_InitSprites (char** namelist)
 {
     int		i;
 	
-    for (i=0 ; i<MAXWIDTH ; i++)
+    for (i=0 ; i<SCREENWIDTH ; i++)
     {
 	negonearray[i] = -1;
     }
@@ -602,7 +594,7 @@ void R_ProjectSprite (mobj_t* thing)
     else
     {
 	// diminished light
-	index = FixedMul (xscale, r_lightscale)>>(LIGHTSCALESHIFT-detailshift);	// DOOM 3D: r_lightscale
+	index = xscale>>(LIGHTSCALESHIFT-detailshift);
 
 	if (index >= MAXLIGHTSCALE) 
 	    index = MAXLIGHTSCALE-1;
@@ -773,27 +765,6 @@ void R_DrawPlayerSprites (void)
     mfloorclip = screenheightarray;
     mceilingclip = negonearray;
     
-    // DOOM 3D (task 03.3): the weapon is held in front of the eyes, so it ignores the horizon
-    // shift of a pitched view (y-shearing moves centery). In vanilla centery is always
-    // viewheight/2 and this changes nothing. Task 03.5: stereo views place it themselves.
-    {
-    int		savedcentery = centery;
-    fixed_t	savedcenteryfrac = centeryfrac;
-    fixed_t	savedscale = pspritescale;
-    fixed_t	savediscale = pspriteiscale;
-
-    centery = viewheight/2;
-    if (r_weaponscale)
-    {
-	centery = r_weaponcentery;
-	pspritescale = r_weaponscale;
-	pspriteiscale = FixedDiv (FRACUNIT, r_weaponscale);
-	for (i=0 ; i<viewwidth ; i++)
-	    weaponclip[i] = r_weaponbottom;
-	mfloorclip = weaponclip;
-    }
-    centeryfrac = centery<<FRACBITS;
-
     // add all active psprites
     for (i=0, psp=viewplayer->psprites;
 	 i<NUMPSPRITES;
@@ -801,12 +772,6 @@ void R_DrawPlayerSprites (void)
     {
 	if (psp->state)
 	    R_DrawPSprite (psp);
-    }
-
-    centery = savedcentery;
-    centeryfrac = savedcenteryfrac;
-    pspritescale = savedscale;
-    pspriteiscale = savediscale;
     }
 }
 
@@ -877,8 +842,8 @@ void R_SortVisSprites (void)
 void R_DrawSprite (vissprite_t* spr)
 {
     drawseg_t*		ds;
-    short		clipbot[MAXWIDTH];
-    short		cliptop[MAXWIDTH];
+    short		clipbot[SCREENWIDTH];
+    short		cliptop[SCREENWIDTH];
     int			x;
     int			r1;
     int			r2;

@@ -13,7 +13,7 @@ platform layer, the renderer and the music are new:
 - the original 35 Hz game, drawn at the display's rate with interpolation;
 - sound effects, and music on an emulated OPL3 (the AdLib / Sound Blaster sound of the DOS version).
 
-The original software renderer is still there (`-software`), and id's own notes are in `README.TXT`.
+The original software renderer is still there (`-software`, without 3D), and id's own notes are in `README.TXT`.
 
 ## Getting started
 
@@ -103,7 +103,7 @@ The settings are in `~/.doomrc`, written when the game exits. Options on the com
 | Setting | Option | Meaning | Default |
 |---|---|---|---|
 | `xr_mode` | `-xr`, `-flat`, `-sbs`, `-mono` | `auto`: the glasses in 3D mode, otherwise a window | `auto` |
-| `xr_renderer` | `-gpu`, `-software` | GPU renderer or the original one | `gpu` |
+| `xr_renderer` | `-gpu`, `-software` | GPU renderer, or the original one (no 3D) | `gpu` |
 | `xr_ipd_mm` | `-ipd <mm>` | eye distance; never set it above your own | 63 |
 | `xr_fov_tenths` | `-fov <deg>` | field of view per eye; 42.2° is true to life, 90° is classic DOOM | 900 (90°) |
 | `xr_world_scale` | `-scale <n>` | map units per metre | 32 |

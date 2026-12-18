@@ -11,7 +11,7 @@ Milestones, in order:
 
 1. **It runs again**: the 1997 code builds with a modern 64-bit toolchain, runs through SDL3 on
    Wayland, and plays the shareware episode with sound.
-2. **DOOM on the glasses**: the original software renderer draws once per eye, side by side, with head
+2. **DOOM on the glasses** (since replaced by milestone 3): the original software renderer draws once per eye, side by side, with head
    yaw/pitch from the glasses' IMU. Menus and the status bar sit on a virtual screen.
 3. **A real 3D world**: a GPU renderer (OpenGL ES 3) draws the level as true geometry with full 3DoF
    head tracking and correct stereo.
@@ -54,6 +54,7 @@ Added by this project:
 - `src/platform/`: SDL3 replacements for `i_video.c`, `i_sound.c` and `i_system.c`.
 - `src/xr/`: the glasses: display selection, stereo math and the IMU, ported from the skill's `reference/` code.
 - `src/gl/`: the GPU renderer.
+- `src/view3d.c`: one frame: the 3D view, and the 2D screen over it.
 - `src/music/`: the OPL music player.
 - `tools/`: scripts and small test programs (fetching the WAD, comparing the renderers, music to WAV, glasses test).
 - `third_party/`: vendored libraries, pinned to a release tag or commit, each with its LICENSE and a line in
@@ -73,10 +74,10 @@ Added by this project:
 - Check the picture without looking at the screen: `DOOM3D_SCREENSHOT=out.png
   DOOM3D_SCREENSHOT_FRAME=400 ./build/doom3d -iwad wads/doom1.wad -headless`, then view the PNG
   (`DOOM3D_SCREENSHOT_TIC=<n>` instead: at game tic n, the same game state at any frame rate)
-- Check stereo without the glasses: add `-sbs` to a `-headless` screenshot run; the PNG then shows
-  both eyes' 3D views side by side (960×540 each, 90° (`xr_fov_tenths`), without the 2D layer). `-eyewidth <px>`
-  sets the eye resolution, `-fov <deg>` the field of view, `-eyesep <units>` exaggerates the eye
-  separation (default 2 units = 63 mm)
+- Check the GPU renderer without a window, in stereo: `SDL_VIDEO_DRIVER=offscreen ./build/doom3d -iwad
+  wads/doom1.wad -config /tmp/x.cfg -gpu -sbs -display 0 -noimu -nosound`, with `DOOM3D_SCREENSHOT`
+  (1024×768, both eyes side by side). This can't reach the glasses, so it is always safe. Head
+  tracking is the one thing it doesn't show
 - Play a demo as fast as possible: `-timedemo demo1` (ends with "timed N gametics", via I_Error)
 - Use a throwaway config in tests so the user's `~/.doomrc` stays untouched: `-config /tmp/x.cfg`
 - On the glasses (`-xr`, the default `auto`: SBS when the glasses are in 3D mode, otherwise a
@@ -86,23 +87,20 @@ Added by this project:
   `-fov <deg>`, `-display <n>`, `-headaim` (turning your head turns the player), `-scale <units per m>`
   (world scale for stereo, default 32), `-flash <percent>` (strength of the red and yellow palette flashes on the
   glasses, default 50), `-msaa <samples>` (default 4 with the GPU renderer), `-nocrosshair` / `-crosshair`
-  (aiming dot of the GPU renderer, `xr_crosshair`, default on), `-tallpixels` (stereo views
-  stretched 1.2× in height, like 320x200 on a 4:3 CRT; default square pixels). Hotkeys (Home recenter, End tracking, PgUp/PgDn IPD) are listed in `src/xr/xr.h`. Without glasses, `-sbs -display 0 -noimu`
+  (aiming dot of the GPU renderer, `xr_crosshair`, default on). Hotkeys (Home recenter, End tracking, PgUp/PgDn IPD) are listed in `src/xr/xr.h`. Without glasses, `-sbs -display 0 -noimu`
   shows the stereo layout on the laptop screen (fullscreen; combine with `DOOM3D_SCREENSHOT`)
 - F12 while playing saves what the window shows (both eyes on the glasses) to
   `screenshots/doom3d-NNN.png` and prints the IPD, screen distance, FOV and world scale with it
 - Frames are drawn at the display rate with interpolation between the 35 Hz tics; `-tics35` turns
   that off. `DOOM3D_INTERP_FRAC=<0..1>` forces the fraction (also in `-timedemo`, for tests)
 - `DOOM3D_STATS=1` prints fps, the slowest frame and the head angles every 2 s.
-  `DOOM3D_FAKE_HEAD_YAW=<deg/s>` simulates a head turning steadily, `DOOM3D_FAKE_HEAD_PITCH=<deg>` and
-  `DOOM3D_FAKE_HEAD_ROLL=<deg>` a head held at an angle (each implies `-headaim`; works headless, so
-  `-headless -sbs` screenshots show y-shearing and overscan)
+  `DOOM3D_FAKE_HEAD_YAW=<deg/s>` simulates a head turning steadily as game input (implies `-headaim`)
 - Test the glasses module without DOOM: `nix-shell --run 'make xr-test'`, then `./build/xr_test`
   (coloured squares at 1, 3 and 8 m; same options and screenshot variable)
 - The 3D view comes from the GPU renderer (epic 04, `xr_renderer "gpu"`, the default) or the
-  original software renderer (`-software`, `xr_renderer "software"`). The GPU renderer needs a
-  window, so test it with `-flat -noimu` and `DOOM3D_SCREENSHOT` (without `-headless`);
-  `-headless`, and so the tests, always use the software renderer. In a flat window the GPU
+  original software renderer (`-software`, `xr_renderer "software"`), which is mono: on the glasses
+  it shows the original picture on the virtual screen. `-headless` always means the software
+  renderer; test the GPU renderer offscreen (above) or with `-flat -noimu`. In a flat window the GPU
   renderer draws as vanilla does (projection, light by depth, sprites parallel to the screen)
 - Compare the two renderers: `nix-shell --run 'make all compare'`, then
   `tools/compare-renderers.sh [outdir] [maps...]` (opens a flat window per shot; percentages per

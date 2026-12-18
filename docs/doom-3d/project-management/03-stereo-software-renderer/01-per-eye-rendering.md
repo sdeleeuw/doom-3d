@@ -2,6 +2,9 @@
 
 **Status:** done · **Size:** M · **Depends on:** 02.2
 
+> **Removed on 2026-12-18.** The GPU renderer (epic 04) replaced the stereo software renderer described
+> here, and id's `r_*` files are close to the original again. Commit `98069d6` is the last one with it.
+
 ## Goal
 The original software renderer draws the 3D view twice per frame, once for each eye, from two
 viewpoints `ipd` apart. Each eye gets its own framebuffer. This is the first real stereo 3D on the

@@ -534,9 +534,9 @@ void GL_CaptureView(player_t *player, fixed_t frac)
     // The camera (task 04.8). The head looks along the player's angle plus the part of the head's
     // yaw that hasn't reached the player yet (I_HeadView); with the head's yaw then, that fixes
     // where the map lies in tracking space. Between captures only the head moves.
-    float head_yaw = 0, head_pitch, head_roll;
+    float head_yaw = 0;
     unsigned turn = 0;
-    if (!I_HeadView(&head_yaw, &head_pitch, &head_roll, frac, &turn))
+    if (!I_HeadView(&head_yaw, frac, &turn))
         head_yaw = 0;
     angle_t a = player->mo->angle + turn;
     cam.x = to_f(player->mo->x);

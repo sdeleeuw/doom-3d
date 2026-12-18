@@ -16,25 +16,13 @@ int I_HeadTurn(void);
 // fresh head pose (the glasses run at 60 Hz, the game at 35); otherwise it sleeps briefly.
 void I_Idle(void);
 
-// Whether the 3D view should be rendered per eye (stereo_sw.c), and with which eye separation (the
-// IPD, metres) and virtual
-// screen distance (metres), horizontal field of view per eye (degrees), eye aspect ratio
-// (width / height) and world scale (map units per metre, decision B5). True on the glasses in SBS
-// mode, and with -headless -sbs for tests.
-boolean I_StereoEyes(float *ipd_m, float *dist_m, float *fov_deg, float *aspect, float *units_per_m);
-
-// Head pose for the stereo renderer (task 03.3), sampled right before the 3D view is rendered.
-// False: render without head motion (head aim off, or no tracking). *yaw, *pitch, *roll: the head's
-// angles in radians (left, up and counterclockwise positive). *turn: the head yaw since the last
-// ticcmd the game has run, which the player's angle doesn't contain yet, in angle units (2^32 per
-// turn) to add to the view angle; 0 when the head doesn't steer the player (demo playback).
+// The head's yaw for the 3D view, sampled when the view is captured. False: no head motion (head aim
+// off, or no tracking). *yaw: radians, left positive. *turn: the head yaw since the last ticcmd the
+// game has run, which the player's angle doesn't contain yet, in angle units (2^32 per turn) to add
+// to the view angle; 0 when the head doesn't steer the player (demo playback).
 // frac: where between the previous and the last tic the frame is interpolated (task 03.4); the
 // player's angle is interpolated too, so the head's part of it is taken at the same point.
-boolean I_HeadView(float *yaw, float *pitch, float *roll, fixed_t frac, unsigned *turn);
-
-// Where the 2D panel (the 320x200 screen) lies over the stereo 3D view: its width and height as
-// fractions of the eye's view, centred (task 03.5: the weapon is placed as in the original).
-void I_PanelFraction(float *frac_w, float *frac_h);
+boolean I_HeadView(float *yaw, fixed_t frac, unsigned *turn);
 
 // True when showing a frame waits for the display (vsync), so the game loop may draw frames
 // between tics without spinning (task 03.4). False without a window (tests).
