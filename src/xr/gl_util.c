@@ -38,11 +38,3 @@ GLuint gl_program(const char *vs, const char *fs) {
     }
     return p;
 }
-
-bool gl_has_extension(const char *name) {
-    GLint n = 0;
-    glGetIntegerv(GL_NUM_EXTENSIONS, &n);
-    for (GLint i = 0; i < n; i++)
-        if (!strcmp((const char *)glGetStringi(GL_EXTENSIONS, (GLuint)i), name)) return true;
-    return false;
-}

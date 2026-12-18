@@ -13,19 +13,15 @@
 //   -headaim, -noheadaim  turning your head turns the player (xr_head_aim; task 02.3, variant A)
 //   -ipd <mm>, -dist <m>, -fov <deg>   xr_ipd_mm, xr_screen_dist_cm, xr_fov_tenths
 //   -scale <units per m>  xr_world_scale
-//   -depth <factor>     xr_depth_tenths: eye separation as a multiple of the IPD (default 1)
 //   -display <n>        display index for the glasses (default: found automatically)
 //   -msaa <samples>     anti-aliasing in stereo modes (default 4 with the GPU renderer, else 0)
 //   -crosshair, -nocrosshair   xr_crosshair: a dot where shots go (GPU renderer)
-//   -depthsprites, -nodepthsprites   xr_depth_sprites (default off): sprites with depth from
-//                       cache/depth_sprites (GPU renderer; Delete toggles); -depthdir <dir> to load
-//                       them from elsewhere
 //   -flash <percent>    xr_flash_percent: strength of the red and yellow flashes on the glasses
 //   -headless           no window at all (tests)
 // DOOM3D_SCREENSHOT=file.png writes frame DOOM3D_SCREENSHOT_FRAME (default 60) as PNG and quits,
 // so output can be checked without looking at the screen. DOOM3D_SCREENSHOT_TIC=n takes the first
 // frame of game tic n instead: the same game state whatever the frame rate. Alt+Enter toggles
-// fullscreen (window mode). The xr hotkeys (Home, End, PgUp/PgDn, Insert) are described in src/xr/xr.h.
+// fullscreen (window mode). The xr hotkeys (Home, End, PgUp/PgDn) are described in src/xr/xr.h.
 
 #include <math.h>
 #include <stdio.h>
@@ -70,9 +66,7 @@ int xr_cfg_ipd_mm, xr_cfg_screen_dist_cm, xr_cfg_fov_tenths, xr_cfg_imu, xr_cfg_
 char *xr_cfg_renderer; // "gpu" or "software"
 int xr_cfg_flash_percent; // task 04.9
 int xr_cfg_crosshair;     // task 04.7
-int xr_cfg_depth_sprites; // task 05.4
 int xr_cfg_world_scale; // map units per metre (decision B5): sets the eye separation in the map
-int xr_cfg_depth_tenths; // stereo strength: the eyes are rendered this many tenths of the IPD apart
 char *xr_cfg_imu_axes;
 static byte palette_rgba[256 * 4];
 static boolean palette_dirty = true;
@@ -115,9 +109,6 @@ static XrMode parse_mode(const char *name)
 static int world_scale = 32;
 #define WORLD_SCALE_MIN 8
 #define WORLD_SCALE_MAX 64
-static int depth_tenths = 10;
-#define DEPTH_MIN 10
-#define DEPTH_MAX 80
 
 // After an xr hotkey: store the new values for M_SaveDefaults and show them in the game.
 static void xr_hotkey_used(SDL_Keycode key)
@@ -192,8 +183,6 @@ void I_InitGraphics(void)
     cfg.fov_deg = arg_float("-fov", xr_cfg_fov_tenths / 10.0f);
     world_scale = (int)arg_float("-scale", (float)xr_cfg_world_scale);
     world_scale = world_scale < WORLD_SCALE_MIN ? WORLD_SCALE_MIN : world_scale > WORLD_SCALE_MAX ? WORLD_SCALE_MAX : world_scale;
-    depth_tenths = (int)lroundf(arg_float("-depth", xr_cfg_depth_tenths / 10.0f) * 10.0f);
-    depth_tenths = depth_tenths < DEPTH_MIN ? DEPTH_MIN : depth_tenths > DEPTH_MAX ? DEPTH_MAX : depth_tenths;
     cfg.display = (int)arg_float("-display", -1);
     // A flat textured quad gains nothing from MSAA; the GPU renderer's 3D edges do (task 04.10).
     cfg.msaa = (int)arg_float("-msaa", I_WorldGL() ? 4.0f : 0.0f);
@@ -382,9 +371,8 @@ static void take_requested_shot(void)
     }
     boolean ok = xr_write_screenshot(path);
     XrConfig c = xr_current_config();
-    printf("%s %s | IPD %.0f mm | depth %d.%dx | screen %.2f m | FOV %.1f | world scale %d\n",
-           ok ? "Saved" : "FAILED to save", path, c.ipd_m * 1000.0f, depth_tenths / 10, depth_tenths % 10,
-           c.screen_dist_m, c.fov_deg, world_scale);
+    printf("%s %s | IPD %.0f mm | screen %.2f m | FOV %.1f | world scale %d\n", ok ? "Saved" : "FAILED to save",
+           path, c.ipd_m * 1000.0f, c.screen_dist_m, c.fov_deg, world_scale);
     fflush(stdout);
     snprintf(msg, sizeof msg, ok ? "SAVED %s" : "SCREENSHOT FAILED", path);
     players[consoleplayer].message = msg;
@@ -443,7 +431,7 @@ boolean I_StereoEyes(float *ipd_m, float *dist_m, float *fov_deg, float *aspect,
         if (!stereo_shot)
             return false;
         *units_per_m = arg_float("-scale", (float)xr_cfg_world_scale);
-        *ipd_m = arg_float("-ipd", (float)xr_cfg_ipd_mm) / 1000.0f * arg_float("-depth", xr_cfg_depth_tenths / 10.0f);
+        *ipd_m = arg_float("-ipd", (float)xr_cfg_ipd_mm) / 1000.0f;
         *dist_m = arg_float("-dist", xr_cfg_screen_dist_cm / 100.0f);
         *fov_deg = arg_float("-fov", xr_cfg_fov_tenths / 10.0f);
         *aspect = 16.0f / 9.0f;
@@ -452,7 +440,7 @@ boolean I_StereoEyes(float *ipd_m, float *dist_m, float *fov_deg, float *aspect,
     if (xr_mode != XR_SBS)
         return false;
     XrConfig c = xr_current_config();
-    *ipd_m = c.ipd_m * depth_tenths / 10.0f;
+    *ipd_m = c.ipd_m;
     *dist_m = c.screen_dist_m;
     *fov_deg = c.fov_deg;
     *aspect = eye_aspect;
@@ -580,7 +568,7 @@ boolean I_WorldGL(void)
     if (gl < 0) {
         if (M_CheckParm("-software"))
             gl = 0;
-        else if (M_CheckParm("-gpu") || M_CheckParm("-gl"))
+        else if (M_CheckParm("-gpu"))
             gl = 1;
         else
             gl = !xr_cfg_renderer || strcasecmp(xr_cfg_renderer, "software") != 0;
@@ -592,29 +580,6 @@ boolean I_WorldGL(void)
 boolean I_Crosshair(void)
 {
     return (xr_cfg_crosshair || M_CheckParm("-crosshair")) && !M_CheckParm("-nocrosshair");
-}
-
-static int depth_sprites_on = -1;
-
-boolean I_DepthSprites(void)
-{
-    if (depth_sprites_on < 0)
-        depth_sprites_on =
-            (xr_cfg_depth_sprites || M_CheckParm("-depthsprites")) && !M_CheckParm("-nodepthsprites");
-    return depth_sprites_on;
-}
-
-// Delete: depth sprites on or off (task 05.4), for comparison; stored as xr_depth_sprites.
-static boolean depth_sprites_key(const SDL_Event *e)
-{
-    if (e->type != SDL_EVENT_KEY_DOWN || e->key.key != SDLK_DELETE || !I_WorldGL())
-        return false;
-    if (!e->key.repeat) {
-        depth_sprites_on = !I_DepthSprites();
-        xr_cfg_depth_sprites = depth_sprites_on;
-        players[consoleplayer].message = depth_sprites_on ? "DEPTH SPRITES ON" : "DEPTH SPRITES OFF";
-    }
-    return true;
 }
 
 float I_WorldScale(void)
@@ -709,7 +674,7 @@ void I_StartTic(void)
 
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
-        if (shot_key(&e) || depth_sprites_key(&e))
+        if (shot_key(&e))
             continue;
         if (xr_handle_event(&e)) {
             xr_hotkey_used(e.key.key);

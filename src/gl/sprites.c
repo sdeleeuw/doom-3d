@@ -12,7 +12,6 @@
 
 #include "doomstat.h"
 #include "gl/level.h"
-#include "gl/depth_sprites.h"
 #include "gl/sprites.h"
 #include "gl/textures.h"
 #include "m_swap.h"
@@ -22,8 +21,8 @@
 #include "xr/gl_util.h"
 #include "z_zone.h"
 
-#define SF_FULLBRIGHT GL_THING_FULLBRIGHT
-#define SF_SHADOW GL_THING_SHADOW
+#define SF_FULLBRIGHT 1 // FF_FULLBRIGHT: colormap 0
+#define SF_SHADOW 2     // MF_SHADOW: the fuzz effect (spectres, partial invisibility)
 
 typedef struct {
     float x, y, z; // map units
@@ -185,12 +184,6 @@ static void add_thing(const mobj_t *thing, const player_t *viewer, float right_x
     if (top - height < floor && thing->z <= thing->subsector->sector->floorheight)
         top = floor + height;
 
-    int relief = GL_DepthSpriteFor(lump); // task 05.4
-    if (relief >= 0) {
-        GL_AddDepthSprite(relief, lump, flip, x, y, top, rx, ry, light, flags, viewer);
-        return;
-    }
-
     sprite_vertex_t v = {.id = (short)GL_SPRITE_ID(lump), .light = light, .flags = flags};
     sprite_vertex_t bl = v, br = v, tr = v, tl = v;
     bl.x = tl.x = x - rx * left;
@@ -224,7 +217,6 @@ void GL_CaptureSprites(const player_t *viewer, angle_t view_angle)
     }
     num_verts = num_fuzz = 0;
     capture_serial++;
-    GL_ClearDepthSprites();
     float right_x = 0.0f, right_y = 0.0f;
     if (GL_FlatView()) {
         double a = view_angle * (2.0 * M_PI / 4294967296.0);
@@ -242,11 +234,6 @@ void GL_CaptureSprites(const player_t *viewer, angle_t view_angle)
     num_opaque = num_verts;
     for (int i = 0; i < num_fuzz; i++)
         push(&verts, &num_verts, &verts_alloc, fuzz_verts[i]);
-}
-
-const char *GL_SpriteFragmentShader(void)
-{
-    return fragment_src;
 }
 
 static void init(void)
@@ -278,23 +265,12 @@ static void init(void)
     glBindVertexArray(0);
 }
 
-static void draw_billboards(const mat4 *mvp, float brightness, float eye_x, float eye_y, float dir_x, float dir_y,
-                            int extralight, int fixedmap);
-
+// The opaque billboards, then the fuzzy ones.
 void GL_DrawSprites(const mat4 *mvp, float brightness, float eye_x, float eye_y, float dir_x, float dir_y,
                     int extralight, int fixedmap)
 {
-    unsigned frame = capture_serial;
-    GL_DrawDepthSprites(mvp, brightness, eye_x, eye_y, dir_x, dir_y, extralight, fixedmap, frame, false);
-    if (num_verts)
-        draw_billboards(mvp, brightness, eye_x, eye_y, dir_x, dir_y, extralight, fixedmap);
-    GL_DrawDepthSprites(mvp, brightness, eye_x, eye_y, dir_x, dir_y, extralight, fixedmap, frame, true);
-}
-
-// The opaque billboards, then the fuzzy ones.
-static void draw_billboards(const mat4 *mvp, float brightness, float eye_x, float eye_y, float dir_x, float dir_y,
-                            int extralight, int fixedmap)
-{
+    if (!num_verts)
+        return;
     if (!program)
         init();
     glBindVertexArray(vao);

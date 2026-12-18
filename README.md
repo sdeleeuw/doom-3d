@@ -63,8 +63,6 @@ Added for the glasses and for development:
 | PgUp / PgDn | eye distance (IPD) +1 / −1 mm |
 | F12 | screenshot into `screenshots/` |
 | Alt + Enter | full screen (window only) |
-| Insert, Shift + Insert | swap the eyes, same image for both eyes (debugging) |
-| Delete | sprites with depth on / off (an experiment, see task 05.4; needs generated files) |
 
 ## On the glasses
 
@@ -108,7 +106,6 @@ The settings are in `~/.doomrc`, written when the game exits. Options on the com
 | `xr_renderer` | `-gpu`, `-software` | GPU renderer or the original one | `gpu` |
 | `xr_ipd_mm` | `-ipd <mm>` | eye distance; never set it above your own | 63 |
 | `xr_fov_tenths` | `-fov <deg>` | field of view per eye; 42.2° is true to life, 90° is classic DOOM | 900 (90°) |
-| `xr_depth_tenths` | `-depth <factor>` | strength of the 3D effect | 10 (1×) |
 | `xr_world_scale` | `-scale <n>` | map units per metre | 32 |
 | `xr_screen_dist_cm` | `-dist <m>` | distance of the virtual screen | 300 (3 m) |
 | `xr_imu` | `-noimu` | use the motion sensor | 1 |

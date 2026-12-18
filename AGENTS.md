@@ -55,8 +55,8 @@ Added by this project:
 - `src/xr/`: the glasses: display selection, stereo math and the IMU, ported from the skill's `reference/` code.
 - `src/gl/`: the GPU renderer.
 - `src/music/`: the OPL music player.
-- `tools/`: offline tools (WAD extraction, sprite → voxel → GLB). These are Python with numpy.
-- `third_party/`: vendored single-header libraries, pinned to a release tag or commit, each with its LICENSE and a line in
+- `tools/`: scripts and small test programs (fetching the WAD, comparing the renderers, music to WAV, glasses test).
+- `third_party/`: vendored libraries, pinned to a release tag or commit, each with its LICENSE and a line in
   `THIRD_PARTY.md`.
 - `wads/`: game data. **Gitignored.** See "Game data" below.
 
@@ -84,11 +84,10 @@ Added by this project:
   options override them. Agents: never test with `-xr`, `-sbs` or `-mono` while the user may be
   wearing the glasses, and always use `-flat` with a throwaway `-config`. Force with `-sbs` / `-mono`; also `-noimu`, `-ipd <mm>`, `-dist <m>`,
   `-fov <deg>`, `-display <n>`, `-headaim` (turning your head turns the player), `-scale <units per m>`
-  (world scale for stereo, default 32), `-depth <factor>` (stereo strength: eyes rendered that many
-  IPDs apart, default 1), `-flash <percent>` (strength of the red and yellow palette flashes on the
+  (world scale for stereo, default 32), `-flash <percent>` (strength of the red and yellow palette flashes on the
   glasses, default 50), `-msaa <samples>` (default 4 with the GPU renderer), `-nocrosshair` / `-crosshair`
   (aiming dot of the GPU renderer, `xr_crosshair`, default on), `-tallpixels` (stereo views
-  stretched 1.2× in height, like 320x200 on a 4:3 CRT; default square pixels). Hotkeys (Home recenter, End tracking, PgUp/PgDn IPD, Insert swap eyes, Shift+Insert mono) are listed in `src/xr/xr.h`. Without glasses, `-sbs -display 0 -noimu`
+  stretched 1.2× in height, like 320x200 on a 4:3 CRT; default square pixels). Hotkeys (Home recenter, End tracking, PgUp/PgDn IPD) are listed in `src/xr/xr.h`. Without glasses, `-sbs -display 0 -noimu`
   shows the stereo layout on the laptop screen (fullscreen; combine with `DOOM3D_SCREENSHOT`)
 - F12 while playing saves what the window shows (both eyes on the glasses) to
   `screenshots/doom3d-NNN.png` and prints the IPD, screen distance, FOV and world scale with it
@@ -111,16 +110,6 @@ Added by this project:
 - Regression check (deterministic demo playback): `nix-shell --run 'make test'`
 - Music without the game (task 06.1): `nix-shell --run 'make mus-render'`, then
   `build/mus_render wads/doom1.wad D_E1M1 /tmp/e1m1.wav 30` (WAV through the OPL player)
-- Model tools (epic 05, Python with numpy and Pillow from `shell.nix`, output in `cache/`, never
-  committed): `nix-shell --run 'python3 -I tools/states_from_info.py && python3 -I
-  tools/extract_sprites.py'` writes `cache/states.json` and `cache/sprites/` (images, JSON and a
-  contact sheet per sprite); then `python3 -I tools/voxelize.py [SPRITE ...]` and
-  `python3 -I tools/voxel_preview.py [SPRITE ...]` write `cache/voxels/` (models and preview sheets);
-  `python3 -I tools/mesh_voxels.py [SPRITE ...]` writes `cache/models/` (GLB per frame). Check the
-  models with `nix-shell --run 'make glb-check' && build/glb_check cache/models/*/*.glb`.
-  `python3 -I tools/depth_sprites.py [SPRITE ...]` writes `cache/depth_sprites/` (a depth image per
-  sprite lump, from the voxels), which the GPU renderer can draw as sprites with depth (task 05.4;
-  off by default since the user preferred flat sprites: `-depthsprites` or Delete to compare)
 
 Keep these commands accurate when the build changes.
 

@@ -2,6 +2,9 @@
 
 **Status:** done · **Size:** XL · **Depends on:** 05.1
 
+> **Removed on 2026-12-18.** The sprites stay flat (decision B7), so the code and tools described here
+> are no longer in the repository. Commit `98069d6` is the last one that has them.
+
 ## Goal
 Automatically generate a coloured voxel model for each sprite frame from its 8 rotations
 (decision B7), good enough that monsters on the glasses have real depth. Sprites with only rotation 0

@@ -19,7 +19,7 @@ static struct {
     SDL_Window *win;
     SDL_GLContext ctx;
     Imu *imu;
-    bool tracking, swap, mono;
+    bool tracking;
     float ipd, dist, hfov;
     bool stats;
     Uint64 stats_t0, prev_frame, worst;
@@ -51,9 +51,8 @@ XrConfig xr_default_config(void)
 static void print_state(void)
 {
     static const char *names[] = {"auto", "flat", "SBS", "mono"};
-    printf("xr: %s | IPD %.0f mm | screen distance %.2f m | FOV %.1f° | tracking %s%s\n", names[xr.mode],
-           xr.ipd * 1000.0f, xr.dist, xr.hfov * 180.0f / (float)M_PI, xr.tracking ? "on" : "off",
-           xr.swap ? " | eyes swapped" : "");
+    printf("xr: %s | IPD %.0f mm | screen distance %.2f m | FOV %.1f° | tracking %s\n", names[xr.mode],
+           xr.ipd * 1000.0f, xr.dist, xr.hfov * 180.0f / (float)M_PI, xr.tracking ? "on" : "off");
     fflush(stdout);
 }
 
@@ -168,7 +167,6 @@ bool xr_init(const XrConfig *cfg)
     if (stereo && cfg->use_imu)
         xr.imu = imu_open(cfg->imu_axes);
     xr.tracking = xr.imu != NULL;
-    xr.mono = xr.mode == XR_MONO;
     xr.stats_t0 = xr.prev_frame = SDL_GetTicksNS();
     print_state();
     return true;
@@ -272,7 +270,6 @@ bool xr_handle_event(const SDL_Event *e)
     }
     if (e->type != SDL_EVENT_KEY_DOWN)
         return false;
-    bool shift = (e->key.mod & SDL_KMOD_SHIFT) != 0;
     switch (e->key.key) {
     case SDLK_HOME:
         xr_recenter();
@@ -285,12 +282,6 @@ bool xr_handle_event(const SDL_Event *e)
         break;
     case SDLK_PAGEDOWN:
         xr.ipd = SDL_max(IPD_MIN, xr.ipd - 0.001f);
-        break;
-    case SDLK_INSERT:
-        if (shift)
-            xr.mono = !xr.mono;
-        else
-            xr.swap = !xr.swap;
         break;
     default:
         return false;
@@ -346,11 +337,10 @@ void xr_begin_frame(XrFrame *f)
     }
 
     for (int i = 0; i < 2; i++) {
-        float ex = xr.mono ? 0.0f : (i == 0 ? -0.5f : 0.5f) * xr.ipd;
-        int slot = xr.swap ? 1 - i : i;
+        float ex = xr.mode == XR_MONO ? 0.0f : (i == 0 ? -0.5f : 0.5f) * xr.ipd;
         XrEye *e = &f->eye[i];
         e->index = i;
-        e->viewport[0] = slot * eye_w;
+        e->viewport[0] = i * eye_w;
         e->viewport[1] = 0;
         e->viewport[2] = eye_w;
         e->viewport[3] = ph;

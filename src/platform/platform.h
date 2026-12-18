@@ -17,7 +17,7 @@ int I_HeadTurn(void);
 void I_Idle(void);
 
 // Whether the 3D view should be rendered per eye (stereo_sw.c), and with which eye separation (the
-// IPD times the depth setting, metres) and virtual
+// IPD, metres) and virtual
 // screen distance (metres), horizontal field of view per eye (degrees), eye aspect ratio
 // (width / height) and world scale (map units per metre, decision B5). True on the glasses in SBS
 // mode, and with -headless -sbs for tests.
@@ -44,15 +44,11 @@ boolean I_DisplayPaced(void);
 // where a melting 2D screen in front of the 3D view looks like a glitch (task 03.5).
 boolean I_FadeWipes(void);
 
-// The 3D view comes from the GPU renderer (epic 04, -gl; needs a window).
+// The 3D view comes from the GPU renderer (epic 04, -gpu; needs a window).
 boolean I_WorldGL(void);
 
 // Show a crosshair (task 04.7: xr_crosshair, -crosshair / -nocrosshair).
 boolean I_Crosshair(void);
-
-// Draw sprites with depth where there is a depth image (task 05.4: xr_depth_sprites,
-// -depthsprites / -nodepthsprites, toggled with Delete).
-boolean I_DepthSprites(void);
 
 // Map units per metre (decision B5: xr_world_scale, -scale).
 float I_WorldScale(void);

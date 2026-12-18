@@ -1,6 +1,9 @@
 # 05.4 — Depth sprites in the renderer
 
-**Status:** done, not adopted: off by default (see Outcome) · **Size:** L · **Depends on:** 05.3, 04.6
+**Status:** done, not adopted (see Outcome) · **Size:** L · **Depends on:** 05.3, 04.6
+
+> **Removed on 2026-12-18.** The sprites stay flat (decision B7), so the code and tools described here
+> are no longer in the repository. Commit `98069d6` is the last one that has them.
 
 ## Goal
 The GPU renderer gives things real depth on the glasses, with the right animation frame, rotation

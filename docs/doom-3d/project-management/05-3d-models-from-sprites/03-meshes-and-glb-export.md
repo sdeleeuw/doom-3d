@@ -2,6 +2,9 @@
 
 **Status:** done · **Size:** M · **Depends on:** 05.2
 
+> **Removed on 2026-12-18.** The sprites stay flat (decision B7), so the code and tools described here
+> are no longer in the repository. Commit `98069d6` is the last one that has them.
+
 ## Goal
 Convert voxel models into compact triangle meshes and store them as GLB files the engine can load
 quickly and standard viewers can open.

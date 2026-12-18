@@ -2,9 +2,9 @@
 // mixed in software into an SDL3 audio stream, together with the music (task 06.1, OPL emulation
 // in src/music/; -nomusic turns it off).
 //
-// Options: -nosound / -nosfx (no output; -headless implies it), -pitchshift (random pitch variation
-// as in this source release; the DOS v1.9 executable didn't do it), -sndnearest (nearest-neighbour
-// resampling for a grittier sound; default is linear).
+// Options: -nosound / -nosfx (no output; -headless implies it), -sndnearest (nearest-neighbour
+// resampling for a grittier sound; default is linear). The random pitch variation of this source
+// release is left out: the DOS v1.9 executable didn't have it.
 
 #include <stdio.h>
 #include <string.h>
@@ -42,7 +42,7 @@ static SDL_AudioStream *stream;
 static channel_t channels[MIX_CHANNELS];
 static sound_t sounds[NUMSFX];
 static int next_handle = 1;
-static boolean pitch_shift, nearest;
+static boolean nearest;
 
 // Reads a DMX sound lump: u16 format (3), u16 sample rate, u32 sample count, samples. The samples
 // carry 16 bytes of padding at both ends, which DMX didn't play.
@@ -120,7 +120,6 @@ static void SDLCALL mix(void *userdata, SDL_AudioStream *as, int additional, int
 
 void I_InitSound(void)
 {
-    pitch_shift = M_CheckParm("-pitchshift") != 0;
     nearest = M_CheckParm("-sndnearest") != 0;
     for (int i = 1; i < NUMSFX; i++)
         load_sound(i);
@@ -163,16 +162,14 @@ int I_GetSfxLumpNum(sfxinfo_t *sfx)
 // vol 0..15: this source passes the menu volume unscaled (the "*8" to DMX's 0..127 is commented
 // out in d_main.c). sep 0..255 with 128 in the middle, low values to the left; same curve as the
 // original Linux mixer: a channel fades out quadratically toward the other side.
-static void set_params(channel_t *ch, int vol, int sep, int pitch)
+static void set_params(channel_t *ch, int vol, int sep)
 {
     float v = vol > 15 ? 1.0f : vol / 15.0f;
     sep += 1;
     ch->left = v * (1.0f - (float)(sep * sep) / 65536.0f);
     sep = 257 - sep;
     ch->right = v * (1.0f - (float)(sep * sep) / 65536.0f);
-    if (!pitch_shift)
-        pitch = NORM_PITCH;
-    ch->step = (double)ch->sound->rate / MIX_RATE * SDL_pow(2.0, (pitch - NORM_PITCH) / 64.0);
+    ch->step = (double)ch->sound->rate / MIX_RATE;
 }
 
 static channel_t *find_channel(int handle)
@@ -185,6 +182,7 @@ static channel_t *find_channel(int handle)
 
 int I_StartSound(int id, int vol, int sep, int pitch, int priority)
 {
+    (void)pitch;     // see the top of this file
     (void)priority;  // s_sound.c already picked which sound to drop
     const sfxinfo_t *sfx = &S_sfx[id];
     const sound_t *s = sfx->data;
@@ -206,7 +204,7 @@ int I_StartSound(int id, int vol, int sep, int pitch, int priority)
     ch->sound = s;
     ch->pos = 0;
     ch->handle = handle;
-    set_params(ch, vol, sep, pitch);
+    set_params(ch, vol, sep);
     SDL_UnlockAudioStream(stream);
     return handle;
 }
@@ -234,12 +232,13 @@ int I_SoundIsPlaying(int handle)
 
 void I_UpdateSoundParams(int handle, int vol, int sep, int pitch)
 {
+    (void)pitch;
     if (!stream)
         return;
     SDL_LockAudioStream(stream);
     channel_t *ch = find_channel(handle);
     if (ch)
-        set_params(ch, vol, sep, pitch);
+        set_params(ch, vol, sep);
     SDL_UnlockAudioStream(stream);
 }
 

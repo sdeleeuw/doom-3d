@@ -2,6 +2,9 @@
 
 **Status:** done · **Size:** M · **Depends on:** 01.3
 
+> **Removed on 2026-12-18.** The sprites stay flat (decision B7), so the code and tools described here
+> are no longer in the repository. Commit `98069d6` is the last one that has them.
+
 ## Goal
 A Python tool that reads the WAD and writes every sprite frame and rotation as images plus metadata
 into `cache/`. This is the input for the voxel generator. Nothing generated goes into git.

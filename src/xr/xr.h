@@ -8,7 +8,6 @@
  *   Home            recenter: the current head direction becomes "straight ahead"
  *   End             head tracking on/off
  *   PgUp / PgDn     IPD +/- 1 mm (50..75 mm)
- *   Insert          swap eyes (debug)        Shift+Insert  mono on/off (debug)
  */
 #pragma once
 
