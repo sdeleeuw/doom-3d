@@ -734,7 +734,7 @@ int	R_TextureNumForName (char* name)
 
 //
 // R_ComposeTexture
-// DOOM 3D (task 04.3), see r_data.h. Patches are drawn in order, like R_GenerateComposite, but
+// DOOM 3D, see r_data.h. Patches are drawn in order, like R_GenerateComposite, but
 // with the gaps between posts kept as gaps. Like R_GenerateLookup, a column covered by a single
 // patch comes straight from that patch, so its originy is ignored (SKY1, TEKWALL5, the DIRT
 // switches and a few more rely on that).

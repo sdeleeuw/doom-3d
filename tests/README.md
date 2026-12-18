@@ -28,7 +28,7 @@ The expected files contain only numbers and hashes, no game data, so they may be
 
 demo3 is played with every frame rendered halfway between two tics
 (`DOOM3D_INTERP_FRAC=0.5`) and must end in the same state as `tests/expected/demo3.txt`. That proves
-the interpolation of task 03.4 only changes positions while rendering and puts the real ones back.
+the interpolation only changes positions while rendering and puts the real ones back.
 
 ### The GPU renderer keeps the game unchanged (`demo3 (GPU renderer, stereo)`)
 
@@ -42,12 +42,12 @@ the glasses. Where that isn't available the test says SKIP.
 The last check in `make test` records a short E1M1 demo (`-record`) while a simulated head turns at
 40°/s (`DOOM3D_FAKE_HEAD_YAW=40`, which also enables head aim), then plays it back without one. The
 two state dumps must be identical and the player must have turned. That proves head tracking only
-enters the game through `ticcmd.angleturn` (task 02.3). This part runs in real time (about 4 s) and
+enters the game through `ticcmd.angleturn`. This part runs in real time (about 4 s) and
 has no expected file, because what gets recorded depends on wall-clock timing.
 
 ## How the expected values were made
 
-Recorded on 2026-12-14 with the first 64-bit build that ran (task 01.2/01.4), GCC 16.2, `-O2`.
+Recorded on 2026-12-14 with the first 64-bit build that ran, GCC 16.2, `-O2`.
 Evidence that they reflect the original game:
 
 - three consecutive runs give identical output;

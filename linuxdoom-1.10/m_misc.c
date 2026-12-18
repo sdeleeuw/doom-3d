@@ -209,7 +209,7 @@ extern	int	numChannels;
 
 extern char*	chat_macros[];
 
-// DOOM 3D: glasses settings (src/platform/i_video_sdl.c, task 02.4)
+// DOOM 3D: glasses settings (src/platform/i_video_sdl.c)
 extern char*	xr_cfg_mode;
 extern char*	xr_cfg_renderer;
 extern int	xr_cfg_ipd_mm;
@@ -291,14 +291,14 @@ default_t	defaults[] =
 
     // DOOM 3D: glasses. Integers in mm, cm and tenths of a degree, like the rest of the file.
     {"xr_mode", .strlocation = &xr_cfg_mode, .strdefault = "auto" },	// auto (the glasses if in 3D mode, else a window), flat, sbs, mono
-    {"xr_renderer", .strlocation = &xr_cfg_renderer, .strdefault = "gpu" },	// gpu (epic 04) or software
+    {"xr_renderer", .strlocation = &xr_cfg_renderer, .strdefault = "gpu" },	// gpu or software
     {"xr_ipd_mm",&xr_cfg_ipd_mm, 63},
     {"xr_screen_dist_cm",&xr_cfg_screen_dist_cm, 300},
-    {"xr_fov_tenths",&xr_cfg_fov_tenths, 900},	// 90°: the user's choice; the optics show 42.2° (B3)
+    {"xr_fov_tenths",&xr_cfg_fov_tenths, 900},	// 90°: the user's choice; the optics show 42.2°
     {"xr_imu",&xr_cfg_imu, 1},
     {"xr_imu_axes", .strlocation = &xr_cfg_imu_axes, .strdefault = "-x,+z,+y" },
     {"xr_head_aim",&xr_cfg_head_aim, 1},
-    {"xr_world_scale",&xr_cfg_world_scale, 32},	// map units per metre (B5)
+    {"xr_world_scale",&xr_cfg_world_scale, 32},	// map units per metre
     {"xr_flash_percent",&xr_cfg_flash_percent, 50}	// strength of damage/pickup flashes on the glasses
 
 };

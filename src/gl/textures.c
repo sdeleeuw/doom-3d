@@ -1,4 +1,4 @@
-// GPU renderer (task 04.3): texture atlas and COLORMAP; see textures.h.
+// GPU renderer: texture atlas and COLORMAP; see textures.h.
 
 #include <stdlib.h>
 #include <string.h>

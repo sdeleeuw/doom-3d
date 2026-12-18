@@ -1,19 +1,19 @@
 #ifndef D3_GL_LEVEL_H
 #define D3_GL_LEVEL_H
 
-// GPU renderer (epic 04): the level as real 3D geometry in OpenGL ES 3, drawn per eye with the
+// GPU renderer: the level as real 3D geometry in OpenGL ES 3, drawn per eye with the
 // head pose of the moment the frame is shown.
 //
 // Split in two because game state and GL live at different moments:
 // - GL_CaptureView runs where the software renderer would render (D_Display, in the interpolated
-//   state of task 03.4) and copies what the frame needs: camera, sector heights and light. It
+//   state, see interp.h) and copies what the frame needs: camera, sector heights and light. It
 //   doesn't touch GL.
 // - GL_DrawWorld runs in the presenter for each eye, possibly several times per capture (I_Idle
 //   shows the same capture with a newer head pose), and only uses the copy.
 //
 // Coordinates: map units throughout. A map point (x, y, z) is (x, z, -y) in GL space (X right,
 // Y up, -Z ahead), so north is ahead at angle 90°; the camera matrix scales by the world scale
-// (map units per metre) and puts the player's eyes at the head's origin (task 04.8).
+// (map units per metre) and puts the player's eyes at the head's origin.
 
 #include "d_player.h"
 #include "doomtype.h"
@@ -30,7 +30,7 @@ void GL_LevelChanged(void);
 void GL_SetFlatView(boolean on);
 boolean GL_FlatView(void);
 
-// Buffer and texture uploads since the last GL_StatsText (task 04.5: the level geometry is
+// Buffer and texture uploads since the last GL_StatsText (the level geometry is
 // uploaded once per level, the tables and sprites once per capture).
 typedef struct {
     int world, tables, sprites;

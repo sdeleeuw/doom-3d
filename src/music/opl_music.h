@@ -1,7 +1,7 @@
 #ifndef D3_MUSIC_OPL_MUSIC_H
 #define D3_MUSIC_OPL_MUSIC_H
 
-// Music (task 06.1): DOOM's MUS songs played on an emulated OPL3 (Nuked-OPL3) with the game's
+// Music: DOOM's MUS songs played on an emulated OPL3 (Nuked-OPL3) with the game's
 // GENMIDI instrument bank, as the DOS version's AdLib / Sound Blaster music.
 //
 // The game thread calls the functions below with the audio stream locked; the audio thread calls

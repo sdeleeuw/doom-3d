@@ -1,4 +1,4 @@
-// GPU renderer (task 04.6): sprites as billboards; see sprites.h.
+// GPU renderer: sprites as billboards; see sprites.h.
 //
 // As R_ProjectSprite: the frame and rotation of thing->sprite / thing->frame, the rotation picked
 // from the angle between the viewer and the thing (one frame for both eyes, seen from the eye

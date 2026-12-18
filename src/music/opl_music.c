@@ -1,4 +1,4 @@
-// Music on an emulated OPL3 (task 06.1); see opl_music.h.
+// Music on an emulated OPL3; see opl_music.h.
 //
 // Written from the formats' descriptions (MUS, GENMIDI, the OPL register map), with Chocolate
 // Doom's i_oplmusic.c as a reference for how DMX behaves, not as copied code. Simplifications, to

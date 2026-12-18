@@ -1,7 +1,7 @@
 #ifndef D3_GL_SPRITES_H
 #define D3_GL_SPRITES_H
 
-// GPU renderer (task 04.6): things (monsters, items, decorations, projectiles) as upright
+// GPU renderer: things (monsters, items, decorations, projectiles) as upright
 // billboards. Captured with the rest of the view (level.h), drawn per eye after the walls.
 
 #include "d_player.h"

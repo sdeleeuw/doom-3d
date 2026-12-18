@@ -132,7 +132,7 @@ void P_Ticker (void)
 {
     int		i;
     
-    // DOOM 3D (task 03.4): remember where everything is, to interpolate frames up to the next tic.
+    // DOOM 3D: remember where everything is, to interpolate frames up to the next tic.
     D3_InterpSaveTic ();
 
     // run the tic

@@ -675,7 +675,7 @@ void TryRunTics (void)
     else
 	counts = availabletics;
     
-    // DOOM 3D (task 03.4): nothing to run yet; return so D_Display draws another (interpolated)
+    // DOOM 3D: nothing to run yet; return so D_Display draws another (interpolated)
     // frame instead of waiting here for the next tic. The display's vsync paces the loop.
     if (availabletics < 1 && D3_InterpNoWait ())
 	return;

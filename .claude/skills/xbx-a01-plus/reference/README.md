@@ -2,7 +2,7 @@
 
 Working C code for these glasses, taken from an earlier prototype (two small stereo demos: coloured
 cubes, and a PBR model in an HDR environment). It is tested on the XBX A01+ on this laptop
-(Intel Iris Xe, Mesa, Wayland, SDL 3.4, GLES 3.2). Port from here into `src/xr/` (task 02.1); do not
+(Intel Iris Xe, Mesa, Wayland, SDL 3.4, GLES 3.2). It has been ported to `src/xr/`; do not
 build this directory as-is.
 
 | File | What it does |

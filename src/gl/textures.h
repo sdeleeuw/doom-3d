@@ -1,10 +1,10 @@
 #ifndef D3_GL_TEXTURES_H
 #define D3_GL_TEXTURES_H
 
-// GPU renderer (task 04.3): DOOM's wall textures and flats as palette indices in one atlas, with
+// GPU renderer: DOOM's wall textures and flats as palette indices in one atlas, with
 // COLORMAP for the light bands. Texture ids: wall textures 0..numtextures-1, then the flats
-// (GL_FLAT_ID), then the sprite patches (GL_SPRITE_ID, task 04.6). Animation and switches go through the side and sector tables (level.c), which hold
-// ids after texturetranslation / flattranslation.
+// (GL_FLAT_ID), then the sprite patches (GL_SPRITE_ID). Animation and switches go through the
+// side and sector tables (level.c), which hold ids after texturetranslation / flattranslation.
 
 #include "xr/gl_util.h"
 

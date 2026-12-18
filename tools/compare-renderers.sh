@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Screenshot the start of each shareware map with the software and the GPU renderer in a flat
-# window and compare them pixel by pixel (task 04.3). Monsters are left out, so both runs see the
+# window and compare them pixel by pixel. Monsters are left out, so both runs see the
 # same scene. Writes sw-MAP.png, gl-MAP.png and diff-MAP.png to the output directory.
 #
 #   tools/compare-renderers.sh [outdir] [maps...]     default: /tmp/doom3d-compare, E1M1..E1M9

@@ -1,5 +1,5 @@
 // Sound interface (replaces linuxdoom-1.10/i_sound.c and the sndserv process): sound effects are
-// mixed in software into an SDL3 audio stream, together with the music (task 06.1, OPL emulation
+// mixed in software into an SDL3 audio stream, together with the music (OPL emulation
 // in src/music/; -nomusic turns it off).
 //
 // Options: -nosound / -nosfx (no output; -headless implies it). The 11 kHz samples are resampled
@@ -109,7 +109,7 @@ static void SDLCALL mix(void *userdata, SDL_AudioStream *as, int additional, int
                 ch->pos += ch->step;
             }
         }
-        OPL_MusicRender(buf, n); // task 06.1
+        OPL_MusicRender(buf, n);
         for (int i = 0; i < 2 * n; i++)
             buf[i] = buf[i] > 1.0f ? 1.0f : buf[i] < -1.0f ? -1.0f : buf[i];
         SDL_PutAudioStreamData(as, buf, (int)(sizeof(float) * 2 * n));
@@ -240,7 +240,7 @@ void I_UpdateSoundParams(int handle, int vol, int sep, int pitch)
     SDL_UnlockAudioStream(stream);
 }
 
-// Music (task 06.1): one song at a time, on the emulated OPL3 (src/music/opl_music.c), mixed in
+// Music: one song at a time, on the emulated OPL3 (src/music/opl_music.c), mixed in
 // with the sound effects.
 static void *song_data;
 

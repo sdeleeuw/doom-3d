@@ -1,4 +1,4 @@
-// Interpolation between tics for rendering at the display rate (task 03.4); see interp.h.
+// Interpolation between tics for rendering at the display rate; see interp.h.
 
 #include <stdint.h>
 #include <stdlib.h>

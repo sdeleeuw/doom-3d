@@ -1,6 +1,6 @@
-// GPU renderer (epic 04): level geometry and the camera; see level.h.
+// GPU renderer: level geometry and the camera; see level.h.
 //
-// Walls (task 04.1) are built once per level from the segs. Heights are not stored in the vertices:
+// Walls are built once per level from the segs. Heights are not stored in the vertices:
 // doors and lifts move, so a vertex says *which* height it uses (a sector's floor or ceiling) and the
 // vertex shader looks it up in a per-sector table that is copied at every capture. The texture's
 // vertical reference (pegging) is stored the same way, so textures move with doors as in the
@@ -35,7 +35,7 @@
 #define VF_MID 32    // middle,
 #define VF_BOTTOM 48 // lower (bits 4-5)
 #define VF_CEILING 64 // flat: the sector's ceiling texture (otherwise its floor's)
-#define VF_SKY 128      // sky surface (task 04.4): coloured by view direction, not by texture
+#define VF_SKY 128      // sky surface: coloured by view direction, not by texture
 #define VF_MASKED 256   // two-sided middle texture: z_ref = front sector, v_ref = back sector,
 #define VF_PEGBOTTOM 512 //   lower unpegged,
 #define VF_MASK_TOP 1024 //   the vertex is on the texture's top edge (otherwise its bottom)
@@ -374,7 +374,7 @@ static void build_walls(void)
     walls_uploaded = false;
 }
 
-// Floors and ceilings (task 04.2). A subsector is convex, but its segs only cover the parts of its
+// Floors and ceilings. A subsector is convex, but its segs only cover the parts of its
 // boundary that lie on lines; the rest lies on BSP partition lines. So its polygon is a box around
 // the map clipped by the half-plane of every node on the way from the root, and then by its segs.
 
@@ -530,7 +530,7 @@ void GL_CaptureView(player_t *player, fixed_t frac)
     extra_light = player->extralight;
     fixed_map = player->fixedcolormap ? player->fixedcolormap : -1;
 
-    // The camera (task 04.8). The head looks along the player's angle plus the part of the head's
+    // The camera. The head looks along the player's angle plus the part of the head's
     // yaw that hasn't reached the player yet (I_HeadView); with the head's yaw then, that fixes
     // where the map lies in tracking space. Between captures only the head moves.
     float head_yaw = 0;

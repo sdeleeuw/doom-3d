@@ -6,12 +6,12 @@
 //   -xr                 on the glasses in SBS if they are in 3D mode, otherwise a window (xr_mode
 //                       "auto", the default)
 //   -flat, -fullscreen, -1 .. -6 (window scale)   ordinary window ("flat")
-//   -gpu, -software     3D view from the GPU renderer (epic 04, xr_renderer "gpu", the default) or
+//   -gpu, -software     3D view from the GPU renderer (xr_renderer "gpu", the default) or
 //                       the original software renderer ("software", on the glasses as a flat
 //                       picture on the virtual screen); -headless is always software
 //   -sbs, -mono         force stereo / same image for both eyes on the glasses
 //   -noimu              no head tracking (xr_imu)
-//   -headaim, -noheadaim  turning your head turns the player (xr_head_aim; task 02.3, variant A)
+//   -headaim, -noheadaim  turning your head turns the player (xr_head_aim)
 //   -ipd <mm>, -dist <m>, -fov <deg>   xr_ipd_mm, xr_screen_dist_cm, xr_fov_tenths
 //   -scale <units per m>  xr_world_scale
 //   -display <n>        display index for the glasses (default: found automatically)
@@ -64,8 +64,8 @@ static XrMode xr_mode;
 char *xr_cfg_mode;
 int xr_cfg_ipd_mm, xr_cfg_screen_dist_cm, xr_cfg_fov_tenths, xr_cfg_imu, xr_cfg_head_aim;
 char *xr_cfg_renderer; // "gpu" or "software"
-int xr_cfg_flash_percent; // task 04.9
-int xr_cfg_world_scale; // map units per metre (decision B5): sets the eye separation in the map
+int xr_cfg_flash_percent; // see I_SetPalette
+int xr_cfg_world_scale; // map units per metre: sets the eye separation in the map
 char *xr_cfg_imu_axes;
 static byte palette_rgba[256 * 4];
 static boolean palette_dirty = true;
@@ -173,7 +173,7 @@ void I_InitGraphics(void)
     world_scale = (int)arg_float("-scale", (float)xr_cfg_world_scale);
     world_scale = world_scale < WORLD_SCALE_MIN ? WORLD_SCALE_MIN : world_scale > WORLD_SCALE_MAX ? WORLD_SCALE_MAX : world_scale;
     cfg.display = (int)arg_float("-display", -1);
-    // A flat textured quad gains nothing from MSAA; the GPU renderer's 3D edges do (task 04.10).
+    // A flat textured quad gains nothing from MSAA; the GPU renderer's 3D edges do.
     cfg.msaa = (int)arg_float("-msaa", I_WorldGL() ? 4.0f : 0.0f);
     cfg.fullscreen = M_CheckParm("-fullscreen") != 0;
     cfg.window_w = SCREENWIDTH * scale;
@@ -194,7 +194,7 @@ void I_ShutdownGraphics(void)
     window = NULL;
 }
 
-// Task 04.9: on the glasses a sudden full-field colour change is unpleasant, so the red (damage,
+// On the glasses a sudden full-field colour change is unpleasant, so the red (damage,
 // berserk) and yellow (pickup) palettes 1-12 are blended back towards the normal palette 0 by
 // xr_flash_percent (-flash). The radiation suit's green (13) stays. A window keeps the original.
 void I_SetPalette(byte *palette)
@@ -321,7 +321,7 @@ static void present(boolean reuse)
     if (have_world) { // the world for the head as it is now, the panel head-locked
         XrLayers l = {
             .world = GL_DrawWorld,
-            .world_dim = menuactive ? 0.5f : 1.0f, // the menu over a dimmed 3D view (task 03.5)
+            .world_dim = menuactive ? 0.5f : 1.0f, // the menu over a dimmed 3D view
             .panel = world.overlay,
             .panel_mask = world.mask,
             .panel_w = SCREENWIDTH,
@@ -402,7 +402,7 @@ void I_FinishUpdate(void)
     take_requested_shot();
     xr_end_frame();
 
-    // Frames are drawn as fast as the swap allows (task 03.4). Where the swap doesn't wait for
+    // Frames are drawn as fast as the swap allows. Where the swap doesn't wait for
     // vsync (a hidden window, some drivers) keep at least MIN_FRAME_NS between frames.
     static Uint64 last;
     Uint64 now = SDL_GetTicksNS();
@@ -450,7 +450,7 @@ static void set_applied(float yaw, unsigned epoch, boolean valid)
     applied[i].yaw = yaw;
 }
 
-// Variant A of decision B4: the yaw change since the previous ticcmd goes into angleturn, so head
+// Looking is aiming: the yaw change since the previous ticcmd goes into angleturn, so head
 // turning is ordinary game input (recorded in demos, deterministic). The rounding rest carries over
 // to the next tic, so the player never drifts away from the head. A recenter (hotkey, or the
 // automatic one at every level start) only moves the head's zero direction: we rebase instead of

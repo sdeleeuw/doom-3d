@@ -47,7 +47,7 @@ for demo in demo1 demo2 demo3; do
     fi
 done
 
-# Interpolation between tics (task 03.4) writes interpolated positions only while rendering and puts
+# Interpolation between tics writes interpolated positions only while rendering and puts
 # the real ones back: demo3 rendered at a fixed fraction of 0.5 has to end in the same state.
 if ! $update; then
     DOOM3D_INTERP_FRAC=0.5 \
@@ -80,7 +80,7 @@ if ! $update; then
     fi
 fi
 
-# Head tracking must reach the game only through the ticcmd (task 02.3): record a short demo while a
+# Head tracking must reach the game only through the ticcmd: record a short demo while a
 # simulated head turns steadily, then play it back without one. Both runs must end in the same state.
 # Runs in real time (about 4 s); no expected file, since the recording depends on wall-clock timing.
 (

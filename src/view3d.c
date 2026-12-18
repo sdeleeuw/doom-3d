@@ -29,7 +29,7 @@ static boolean frame_has_world;
 
 void D3_RenderPlayerView(player_t *player)
 {
-    // Task 03.4: between tics, render an interpolated state; the real one is back afterwards.
+    // Between tics, render an interpolated state; the real one is back afterwards.
     fixed_t frac = D3_InterpFrac();
     D3_InterpBegin(frac);
     frame_has_world = I_WorldGL();
@@ -37,7 +37,7 @@ void D3_RenderPlayerView(player_t *player)
         GL_CaptureView(player, frac);
         for (int y = 0; y < viewheight; y++)
             memset(screens[0] + (viewwindowy + y) * SCREENWIDTH + viewwindowx, KEY, scaledviewwidth);
-        // The weapon (task 04.7): drawn by the original code into the 2D screen, so it lies on the
+        // The weapon: drawn by the original code into the 2D screen, so it lies on the
         // panel exactly as on a monitor, over the world.
         R_SetupFrame(player);
         R_DrawPlayerSprites();
@@ -49,7 +49,7 @@ void D3_RenderPlayerView(player_t *player)
 
 static boolean shown_world; // the last frame shown had a 3D world
 
-// Task 03.5: tics to fade the old screen out and the new one in.
+// Tics to fade the old screen out and the new one in.
 #define FADE_OUT_TICS 8
 #define FADE_IN_TICS 12
 

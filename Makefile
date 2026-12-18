@@ -60,7 +60,7 @@ xr-test: $(BUILD)/xr_test
 $(BUILD)/xr_test: $(BUILD)/tools/xr_test.o $(XR_OBJS)
 	$(CC) $(LDFLAGS) -o $@ $^ $(LDLIBS)
 
-# Renders a song to WAV through the OPL player (task 06.1): build/mus_render WAD LUMP out.wav [s]
+# Renders a song to WAV through the OPL player: build/mus_render WAD LUMP out.wav [s]
 mus-render: $(BUILD)/mus_render
 
 $(BUILD)/mus_render: $(BUILD)/tools/mus_render.o $(BUILD)/src/music/opl_music.o $(BUILD)/src/third_party_impl.o

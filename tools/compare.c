@@ -1,5 +1,5 @@
-// Pixel comparison of two screenshots, for checking the GPU renderer against the software renderer
-// (task 04.3). Both images must have the same size.
+// Pixel comparison of two screenshots, for checking the GPU renderer against the software renderer.
+// Both images must have the same size.
 //
 //   build/compare [-g COLSxROWS] a.png b.png [diff.png]
 //

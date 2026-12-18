@@ -682,7 +682,7 @@ void R_ExecuteSetViewSize (void)
 
     setsizeneeded = false;
 
-    // DOOM 3D (task 04.7): the GPU renderer's world fills the whole view anyway; a smaller view
+    // DOOM 3D: the GPU renderer's world fills the whole view anyway; a smaller view
     // window would only shrink the weapon and leave a gap between it and the status bar.
     if (I_WorldGL () && setblocks < 10)
 	setblocks = 10;

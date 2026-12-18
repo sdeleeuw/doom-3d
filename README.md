@@ -138,7 +138,6 @@ Other useful options: `-warp 1 3` (start in E1M3), `-skill 1` to `5`, `-nomusic`
 
 ## More
 
-- `docs/doom-3d/project-management/`: the plan, the decisions and what was learned per task
 - `AGENTS.md`: all commands for building, testing and debugging
 - `CONTRIBUTING.md`: how to contribute, and what must never be committed
 - `THIRD_PARTY.md`: third-party code and credits

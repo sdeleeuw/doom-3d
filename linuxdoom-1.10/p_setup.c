@@ -595,8 +595,8 @@ P_SetupLevel
 	
     totalkills = totalitems = totalsecret = wminfo.maxfrags = 0;
     wminfo.partime = 180;
-    D3_InterpLevelStart ();	// DOOM 3D (task 03.4)
-    GL_LevelChanged ();		// DOOM 3D (epic 04)
+    D3_InterpLevelStart ();	// DOOM 3D
+    GL_LevelChanged ();		// DOOM 3D
     for (i=0 ; i<MAXPLAYERS ; i++)
     {
 	players[i].killcount = players[i].secretcount 

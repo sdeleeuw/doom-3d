@@ -1,7 +1,7 @@
 #ifndef D3_INTERP_H
 #define D3_INTERP_H
 
-// Rendering at the display rate with interpolation between tics (task 03.4).
+// Rendering at the display rate with interpolation between tics.
 //
 // The game keeps running at 35 tics per second. At the start of every tic the positions that move
 // (things, player view height, weapon sprites, floor and ceiling heights) are copied to a side
