@@ -22,7 +22,9 @@ OPTFLAGS ?= -O2 -g
 CFLAGS   += $(OPTFLAGS) -std=gnu11 -pthread -fwrapv -fno-strict-aliasing -MMD -MP
 WARN_NEW     := -Wall -Wextra
 # Vanilla code gets fewer warnings; enough to catch real porting bugs without drowning them.
+# The second line turns off kinds that only gave false alarms or missing read checks in id's code.
 WARN_VANILLA := -Wall -Wno-unused -Wno-parentheses -Wno-misleading-indentation \
+                -Wno-maybe-uninitialized -Wno-unused-result -Wno-format-overflow -Wno-dangling-pointer -Wno-pointer-sign \
                 -Wpointer-to-int-cast -Wint-to-pointer-cast
 LDFLAGS  += -pthread
 LDLIBS   += $(shell pkg-config --libs $(PKGS)) -lm

@@ -465,9 +465,10 @@ void G_DoLoadLevel (void)
 
     // DOOM determines the sky texture to be used
     // depending on the current episode, and the game version.
-    if ( (gamemode == commercial)
-	 || ( gamemode == pack_tnt )
-	 || ( gamemode == pack_plut ) )
+    // DOOM 3D: id also compared with pack_tnt and pack_plut, which are
+    //  missions, not modes: pack_plut equals retail, so The Ultimate DOOM
+    //  had the sky of episode 1 everywhere.
+    if (gamemode == commercial)
     {
 	skytexture = R_TextureNumForName ("SKY3");
 	if (gamemap < 12)

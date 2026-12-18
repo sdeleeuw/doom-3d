@@ -410,6 +410,10 @@ R_PointToDist
 	dy = temp;
     }
 	
+    // DOOM 3D: exactly on the point, 0/0 gave an index far outside the table.
+    if (!dx)
+	return 0;
+
     angle = (tantoangle[ FixedDiv(dy,dx)>>DBITS ]+ANG90) >> ANGLETOFINESHIFT;
 
     // use as cosine
