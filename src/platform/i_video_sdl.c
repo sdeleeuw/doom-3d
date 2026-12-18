@@ -16,7 +16,6 @@
 //   -scale <units per m>  xr_world_scale
 //   -display <n>        display index for the glasses (default: found automatically)
 //   -msaa <samples>     anti-aliasing in stereo modes (default 4 with the GPU renderer, else 0)
-//   -crosshair, -nocrosshair   xr_crosshair: a dot where shots go (GPU renderer)
 //   -flash <percent>    xr_flash_percent: strength of the red and yellow flashes on the glasses
 //   -headless           no window at all (tests)
 // DOOM3D_SCREENSHOT=file.png writes frame DOOM3D_SCREENSHOT_FRAME (default 60) as PNG and quits,
@@ -66,7 +65,6 @@ char *xr_cfg_mode;
 int xr_cfg_ipd_mm, xr_cfg_screen_dist_cm, xr_cfg_fov_tenths, xr_cfg_imu, xr_cfg_head_aim;
 char *xr_cfg_renderer; // "gpu" or "software"
 int xr_cfg_flash_percent; // task 04.9
-int xr_cfg_crosshair;     // task 04.7
 int xr_cfg_world_scale; // map units per metre (decision B5): sets the eye separation in the map
 char *xr_cfg_imu_axes;
 static byte palette_rgba[256 * 4];
@@ -511,11 +509,6 @@ boolean I_WorldGL(void)
         gl = gl && !M_CheckParm("-headless"); // may be asked before I_InitGraphics
     }
     return gl;
-}
-
-boolean I_Crosshair(void)
-{
-    return (xr_cfg_crosshair || M_CheckParm("-crosshair")) && !M_CheckParm("-nocrosshair");
 }
 
 float I_WorldScale(void)

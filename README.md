@@ -110,7 +110,6 @@ The settings are in `~/.doomrc`, written when the game exits. Options on the com
 | `xr_screen_dist_cm` | `-dist <m>` | distance of the virtual screen | 300 (3 m) |
 | `xr_imu` | `-noimu` | use the motion sensor | 1 |
 | `xr_head_aim` | `-headaim`, `-noheadaim` | turning your head turns the player | 1 |
-| `xr_crosshair` | `-crosshair`, `-nocrosshair` | a dot where shots go | 1 |
 | `xr_flash_percent` | `-flash <percent>` | strength of the red and yellow flashes on the glasses | 50 |
 
 Other useful options: `-warp 1 3` (start in E1M3), `-skill 1` to `5`, `-nomusic`, `-nosound`,

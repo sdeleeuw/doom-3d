@@ -25,7 +25,7 @@ echo 'screenblocks 10' > "$cfg"
 
 shot() { # renderer map file
     DOOM3D_SCREENSHOT=$3 DOOM3D_SCREENSHOT_TIC=105 \
-        "$bin" -iwad "$root/wads/doom1.wad" -config "$cfg" -flat -noimu -nocrosshair \
+        "$bin" -iwad "$root/wads/doom1.wad" -config "$cfg" -flat -noimu \
         -nomonsters -skill 3 -warp 1 "$2" "-$1" > "$out/log-$1-$2.txt" 2>&1 || true
     [ -s "$3" ] || { echo "no screenshot for $1 E1M$2, see $out/log-$1-$2.txt"; exit 1; }
 }

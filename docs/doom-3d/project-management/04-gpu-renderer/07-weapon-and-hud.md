@@ -63,3 +63,4 @@ readable, and you can see where you are aiming.
 - 2026-12-15, closed with the weapon on the head-locked 2D panel (vanilla's own drawing): the
   user finds it good on the glasses, so the weapon as a quad in 3D (step 1) is not built. Revisit
   if the flat weapon looks out of place next to the 3D models of epic 05.
+- 2026-12-18: the crosshair was removed at the user's request. The original has none.

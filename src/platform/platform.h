@@ -35,9 +35,6 @@ boolean I_FadeWipes(void);
 // The 3D view comes from the GPU renderer (epic 04, -gpu; needs a window).
 boolean I_WorldGL(void);
 
-// Show a crosshair (task 04.7: xr_crosshair, -crosshair / -nocrosshair).
-boolean I_Crosshair(void);
-
 // Map units per metre (decision B5: xr_world_scale, -scale).
 float I_WorldScale(void);
 

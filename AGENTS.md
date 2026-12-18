@@ -86,8 +86,7 @@ Added by this project:
   wearing the glasses, and always use `-flat` with a throwaway `-config`. Force with `-sbs` / `-mono`; also `-noimu`, `-ipd <mm>`, `-dist <m>`,
   `-fov <deg>`, `-display <n>`, `-headaim` (turning your head turns the player), `-scale <units per m>`
   (world scale for stereo, default 32), `-flash <percent>` (strength of the red and yellow palette flashes on the
-  glasses, default 50), `-msaa <samples>` (default 4 with the GPU renderer), `-nocrosshair` / `-crosshair`
-  (aiming dot of the GPU renderer, `xr_crosshair`, default on). Hotkeys (Home recenter, End tracking, PgUp/PgDn IPD) are listed in `src/xr/xr.h`. Without glasses, `-sbs -display 0 -noimu`
+  glasses, default 50), `-msaa <samples>` (default 4 with the GPU renderer). Hotkeys (Home recenter, End tracking, PgUp/PgDn IPD) are listed in `src/xr/xr.h`. Without glasses, `-sbs -display 0 -noimu`
   shows the stereo layout on the laptop screen (fullscreen; combine with `DOOM3D_SCREENSHOT`)
 - F12 while playing saves what the window shows (both eyes on the glasses) to
   `screenshots/doom3d-NNN.png` and prints the IPD, screen distance, FOV and world scale with it
