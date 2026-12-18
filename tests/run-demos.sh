@@ -3,14 +3,14 @@
 # game state (-statdump) and compare it with tests/expected/. DOOM is deterministic, so any
 # difference means game behaviour changed. See tests/README.md.
 #
-#   tests/run-demos.sh [binary]            compare (default binary: build/doom3d)
+#   tests/run-demos.sh [binary]            compare (default binary: build/doom-3d)
 #   tests/run-demos.sh --update [binary]   rewrite tests/expected/ from this binary
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 update=false
 if [ "${1:-}" = "--update" ]; then update=true; shift; fi
-bin=$(realpath "${1:-$root/build/doom3d}")
+bin=$(realpath "${1:-$root/build/doom-3d}")
 iwad=$root/doom1.wad
 expected=$root/tests/expected
 

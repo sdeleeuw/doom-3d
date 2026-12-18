@@ -74,14 +74,14 @@ Added by this project:
 - Build: `nix-shell --run make` (objects and binary in `build/`; `make -k` lists all errors)
 - Build with AddressSanitizer and UBSan: `nix-shell --run 'make debug'` (into `build/debug/`); run
   it with `ASAN_OPTIONS=detect_leaks=0`, since vanilla frees nothing at exit
-- Run: `./build/doom3d -iwad doom1.wad`. By default (`xr_mode "auto"`) that is the glasses
+- Run: `./build/doom-3d -iwad doom1.wad`. By default (`xr_mode "auto"`) that is the glasses
   when they are connected and in 3D mode, otherwise a window on the laptop screen (`-flat` forces
   the window; `-fullscreen`, `-1`..`-6` scale)
 - Run without a window (tests, agents): add `-headless`
 - Check the picture without looking at the screen: `DOOM3D_SCREENSHOT=out.png
-  DOOM3D_SCREENSHOT_FRAME=400 ./build/doom3d -iwad doom1.wad -headless`, then view the PNG
+  DOOM3D_SCREENSHOT_FRAME=400 ./build/doom-3d -iwad doom1.wad -headless`, then view the PNG
   (`DOOM3D_SCREENSHOT_TIC=<n>` instead: at game tic n, the same game state at any frame rate)
-- Check the GPU renderer without a window, in stereo: `SDL_VIDEO_DRIVER=offscreen ./build/doom3d -iwad
+- Check the GPU renderer without a window, in stereo: `SDL_VIDEO_DRIVER=offscreen ./build/doom-3d -iwad
   doom1.wad -config /tmp/x.cfg -gpu -sbs -display 0 -noimu -nosound`, with `DOOM3D_SCREENSHOT`
   (1024×768, both eyes side by side). This can't reach the glasses, so it is always safe. Head
   tracking is the one thing it doesn't show
@@ -96,7 +96,7 @@ Added by this project:
   glasses, default 50), `-msaa <samples>` (default 4 with the GPU renderer). Hotkeys (Home recenter, End tracking, PgUp/PgDn IPD) are listed in `src/xr/xr.h`. Without glasses, `-sbs -display 0 -noimu`
   shows the stereo layout on the laptop screen (fullscreen; combine with `DOOM3D_SCREENSHOT`)
 - F12 while playing saves what the window shows (both eyes on the glasses) to
-  `screenshots/doom3d-NNN.png` and prints the IPD, screen distance, FOV and world scale with it
+  `screenshots/doom-3d-NNN.png` and prints the IPD, screen distance, FOV and world scale with it
 - Frames are drawn at the display rate with interpolation between the 35 Hz tics; `-tics35` turns
   that off. `DOOM3D_INTERP_FRAC=<0..1>` forces the fraction (also in `-timedemo`, for tests)
 - `DOOM3D_STATS=1` prints fps, the slowest frame and the head angles every 2 s.

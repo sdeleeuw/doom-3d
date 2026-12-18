@@ -18,7 +18,7 @@ changes. It takes a few seconds.
 
 ```sh
 nix-shell --run 'make test'                            # release build
-ASAN_OPTIONS=detect_leaks=0 tests/run-demos.sh build/debug/doom3d   # with sanitizers
+ASAN_OPTIONS=detect_leaks=0 tests/run-demos.sh build/debug/doom-3d   # with sanitizers
 tests/run-demos.sh --update                            # only after an intended change; explain it
 ```
 
@@ -62,6 +62,6 @@ that are finished, and these demos end mid-level. To compare by eye, play the sa
 and check that they end the same way (the player dies at the end, at the same spot):
 
 ```sh
-./build/doom3d -iwad doom1.wad -playdemo demo1
+./build/doom-3d -iwad doom1.wad -playdemo demo1
 nix run nixpkgs#chocolate-doom -- -iwad doom1.wad -playdemo demo1
 ```

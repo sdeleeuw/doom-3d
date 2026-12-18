@@ -23,7 +23,7 @@ build tools and libraries come from `shell.nix`:
 
 ```sh
 nix-shell --run make
-./build/doom3d                  # you supply doom1.wad, see "Game data"
+./build/doom-3d                  # you supply doom1.wad, see "Game data"
 ```
 
 Without Nix you need a C compiler, GNU make, pkg-config, SDL3, the OpenGL ES 3 headers and library

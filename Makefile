@@ -3,7 +3,7 @@
 
 CC      ?= cc
 BUILD   ?= build
-TARGET  := $(BUILD)/doom3d
+TARGET  := $(BUILD)/doom-3d
 
 # The 1997 platform layer (X11 video, OSS sound, UDP network, Unix system) is replaced by
 # src/platform/, so it is not built.

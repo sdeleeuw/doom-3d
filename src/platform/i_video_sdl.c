@@ -341,7 +341,7 @@ static void present(boolean reuse)
     palette_dirty = false;
 }
 
-// F12: save what the window shows right now (both eyes on the glasses) as screenshots/doom3d-NNN.png,
+// F12: save what the window shows right now (both eyes on the glasses) as screenshots/doom-3d-NNN.png,
 // written from the back buffer just before the swap. F12 is only DOOM's spy key in multiplayer.
 static boolean shot_requested;
 
@@ -363,7 +363,7 @@ static void take_requested_shot(void)
     mkdir("screenshots", 0755);
     char path[64];
     for (int n = 0; n < 1000; n++) {
-        snprintf(path, sizeof path, "screenshots/doom3d-%03d.png", n);
+        snprintf(path, sizeof path, "screenshots/doom-3d-%03d.png", n);
         if (access(path, F_OK) != 0)
             break;
     }
