@@ -2,9 +2,9 @@
 // mixed in software into an SDL3 audio stream, together with the music (task 06.1, OPL emulation
 // in src/music/; -nomusic turns it off).
 //
-// Options: -nosound / -nosfx (no output; -headless implies it), -sndnearest (nearest-neighbour
-// resampling for a grittier sound; default is linear). The random pitch variation of this source
-// release is left out: the DOS v1.9 executable didn't have it.
+// Options: -nosound / -nosfx (no output; -headless implies it). The 11 kHz samples are resampled
+// linearly: the user preferred that to the grittier sound of playing them as they are. The random
+// pitch variation of this source release is left out: the DOS v1.9 executable didn't have it.
 
 #include <stdio.h>
 #include <string.h>
@@ -42,7 +42,6 @@ static SDL_AudioStream *stream;
 static channel_t channels[MIX_CHANNELS];
 static sound_t sounds[NUMSFX];
 static int next_handle = 1;
-static boolean nearest;
 
 // Reads a DMX sound lump: u16 format (3), u16 sample rate, u32 sample count, samples. The samples
 // carry 16 bytes of padding at both ends, which DMX didn't play.
@@ -98,7 +97,7 @@ static void SDLCALL mix(void *userdata, SDL_AudioStream *as, int additional, int
                     break;
                 }
                 float v;
-                if (nearest || p + 1 >= s->length) {
+                if (p + 1 >= s->length) {
                     v = s->samples[p];
                 } else {
                     float t = (float)(ch->pos - p);
@@ -120,7 +119,6 @@ static void SDLCALL mix(void *userdata, SDL_AudioStream *as, int additional, int
 
 void I_InitSound(void)
 {
-    nearest = M_CheckParm("-sndnearest") != 0;
     for (int i = 1; i < NUMSFX; i++)
         load_sound(i);
 

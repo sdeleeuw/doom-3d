@@ -45,7 +45,7 @@ follows later in [06.1](../06-finishing/01-music.md).
 
 ## Progress
 - `src/platform/i_sound_sdl.c`: 16-channel float mixer in an SDL3 audio stream callback (44.1 kHz
-  stereo), linear resampling (`-sndnearest` for nearest), the original quadratic panning curve,
+  stereo), linear resampling (nearest was an option until 2026-12-18, when the user compared both and chose linear), the original quadratic panning curve,
   thread safety via `SDL_LockAudioStream`. All sounds are decoded at start-up; the 16 padding bytes
   at both ends of DMX samples are skipped. Sounds missing from the IWAD (the DOOM II ones in the
   shareware) fall back to `dspistol`, as in vanilla.
