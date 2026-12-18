@@ -15,8 +15,8 @@ Milestones, in order:
    yaw/pitch from the glasses' IMU. Menus and the status bar sit on a virtual screen.
 3. **A real 3D world**: a GPU renderer (OpenGL ES 3) draws the level as true geometry with full 3DoF
    head tracking and correct stereo.
-4. **Monsters in 3D**: sprites are converted offline into voxel/mesh models, so monsters and items
-   have depth.
+4. **Monsters in 3D** (dropped): models and depth maps generated from the sprites were tried (epic 05);
+   the user preferred the original flat sprites.
 5. **Finishing touches**: music, controls (keyboard and mouse, head aiming), comfort options and documentation.
 
 The detailed plan, one file per task, lives in `docs/doom-3d/project-management/` (see its
@@ -40,27 +40,29 @@ and GPU measurements on this laptop are in `.claude/skills/xbx-a01-plus/referenc
 
 ## Repository layout
 
-Current (upstream as released):
+From id's release:
 
 - `linuxdoom-1.10/`: the engine (game logic `p_*`, renderer `r_*`, platform layer `i_*`, WAD access
-  `w_wad.c`, zone memory `z_zone.c`). Its original `Makefile` targets 1997 X11/OSS and does **not**
-  build on a modern system yet.
-- `sndserv/`: the original separate sound server process. It will be replaced, not built.
+  `w_wad.c`, zone memory `z_zone.c`). Built by the top-level `Makefile`; its own `Makefile` targets
+  1997 X11/OSS and is kept for reference only.
+- `sndserv/`: the original separate sound server process. Replaced by `src/platform/`, not built.
 - `ipx/`, `sersrc/`: DOS network drivers, historical only. Never build or modify them.
 
-Planned, introduced by the tasks in epic 01 and later:
+Added by this project:
 
-- `Makefile`, `shell.nix`, `.gitignore`: the top-level build (`nix-shell --run make`), objects in `build/`. In place since task 01.1.
+- `Makefile`, `shell.nix`, `.gitignore`: the top-level build (`nix-shell --run make`), objects in `build/`.
 - `src/platform/`: SDL3 replacements for `i_video.c`, `i_sound.c` and `i_system.c`.
 - `src/xr/`: the glasses: display selection, stereo math and the IMU, ported from the skill's `reference/` code.
 - `src/gl/`: the GPU renderer.
+- `src/music/`: the OPL music player.
 - `tools/`: offline tools (WAD extraction, sprite → voxel → GLB). These are Python with numpy.
-- `third_party/`: vendored single-header libraries, pinned to a release tag, each with its LICENSE.
+- `third_party/`: vendored single-header libraries, pinned to a release tag or commit, each with its LICENSE and a line in
+  `THIRD_PARTY.md`.
 - `wads/`: game data. **Gitignored.** See "Game data" below.
 
 ## Commands
 
-- Fetch game data (once): `tools/fetch-wads.sh` (add `--freedoom` for the Freedoom IWADs)
+- Fetch game data (once): `nix-shell --run tools/fetch-wads.sh` (add `--freedoom` for the Freedoom IWADs)
 - Build: `nix-shell --run make` (objects and binary in `build/`; `make -k` lists all errors)
 - Build with AddressSanitizer and UBSan: `nix-shell --run 'make debug'` (into `build/debug/`); run
   it with `ASAN_OPTIONS=detect_leaks=0`, since vanilla frees nothing at exit

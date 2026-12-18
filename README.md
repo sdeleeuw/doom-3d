@@ -1,0 +1,147 @@
+# DOOM 3D
+
+id Software's DOOM (1993) in real stereoscopic 3D with head tracking, on the XREAL XBX A01+ AR
+glasses. It also plays in an ordinary window, without glasses.
+
+This is a fork of id's `linuxdoom-1.10` source release. The game logic is still the original; the
+platform layer, the renderer and the music are new:
+
+- a GPU renderer (OpenGL ES 3) that draws the level as real geometry, once per eye, with the
+  original palette and light bands;
+- head tracking: turning your head turns the player, and looking up and down works too;
+- menus, status bar and weapon on a virtual screen in front of you;
+- the original 35 Hz game, drawn at the display's rate with interpolation;
+- sound effects, and music on an emulated OPL3 (the AdLib / Sound Blaster sound of the DOS version).
+
+The original software renderer is still there (`-software`), and id's own notes are in `README.TXT`.
+
+## Getting started
+
+You need Linux with a Wayland or X11 desktop and OpenGL ES 3. With [Nix](https://nixos.org) the
+build tools and libraries come from `shell.nix`:
+
+```sh
+nix-shell --run tools/fetch-wads.sh            # shareware DOOM1.WAD (episode 1), checked by SHA-1
+nix-shell --run make
+./build/doom3d -iwad wads/doom1.wad
+```
+
+Without Nix you need a C compiler, GNU make, pkg-config, SDL3, the OpenGL ES 3 headers and library
+(`glesv2`), stb (with a `stb.pc` for pkg-config), and curl, ar and tar for the WAD script. That route
+has not been tested.
+
+Game data is not part of this repository. If you own the full game, put `doom.wad` or `doom2.wad` in
+`wads/` and pass it with `-iwad`; `tools/fetch-wads.sh --freedoom` fetches the free Freedoom data
+instead. Only the shareware episode has been played through this port so far.
+
+## Keys
+
+As in the DOS version. They can be changed in `~/.doomrc`.
+
+| Key | Action |
+|---|---|
+| Arrow keys | walk and turn |
+| Ctrl | fire |
+| Space | open doors, use switches |
+| Shift | run |
+| Alt + left / right, or `,` and `.` | strafe |
+| 1 to 7 | choose a weapon |
+| Tab | map |
+| Esc | menu |
+| F2 / F3 | save / load |
+| F6 / F9 | quick save / quick load |
+| Pause | pause |
+
+The mouse works too: move to turn and walk, left button to fire.
+
+Added for the glasses and for development:
+
+| Key | Action |
+|---|---|
+| Home | recentre: where you look now becomes straight ahead |
+| End | head tracking on / off |
+| PgUp / PgDn | eye distance (IPD) +1 / −1 mm |
+| F12 | screenshot into `screenshots/` |
+| Alt + Enter | full screen (window only) |
+| Insert, Shift + Insert | swap the eyes, same image for both eyes (debugging) |
+| Delete | sprites with depth on / off (an experiment, see task 05.4; needs generated files) |
+
+## On the glasses
+
+1. Connect the glasses and switch them to **3D mode by hand**, on the glasses. They then show up as a
+   3840×1080 display. The software cannot switch the mode.
+2. Give yourself access to the motion sensor, once. It needs this udev rule, in a file numbered below
+   73, for example `/etc/udev/rules.d/70-xreal.rules`:
+
+   ```
+   SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3318", TAG+="uaccess"
+   ```
+
+   On NixOS, use `services.udev.packages`. (`services.udev.extraRules` ends up in
+   `99-local.rules`, which is too late for `uaccess` and silently does nothing.)
+
+   ```nix
+   services.udev.packages = [
+     (pkgs.writeTextFile {
+       name = "xreal-udev-rules";
+       destination = "/etc/udev/rules.d/70-xreal.rules";
+       text = ''SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3318", TAG+="uaccess"'';
+     })
+   ];
+   ```
+
+   Then unplug the glasses and plug them in again.
+3. Start the game as above. It uses the glasses when they are in 3D mode, and a window otherwise.
+4. Sit comfortably, look straight ahead and press Home.
+
+To check the sensor without the game: `python3 .claude/skills/xbx-a01-plus/scripts/imu_stream.py 3`.
+
+If you feel unwell, stop and take a break.
+
+## Settings
+
+The settings are in `~/.doomrc`, written when the game exits. Options on the command line win.
+
+| Setting | Option | Meaning | Default |
+|---|---|---|---|
+| `xr_mode` | `-xr`, `-flat`, `-sbs`, `-mono` | `auto`: the glasses in 3D mode, otherwise a window | `auto` |
+| `xr_renderer` | `-gpu`, `-software` | GPU renderer or the original one | `gpu` |
+| `xr_ipd_mm` | `-ipd <mm>` | eye distance; never set it above your own | 63 |
+| `xr_fov_tenths` | `-fov <deg>` | field of view per eye; 42.2° is true to life, 90° is classic DOOM | 900 (90°) |
+| `xr_depth_tenths` | `-depth <factor>` | strength of the 3D effect | 10 (1×) |
+| `xr_world_scale` | `-scale <n>` | map units per metre | 32 |
+| `xr_screen_dist_cm` | `-dist <m>` | distance of the virtual screen | 300 (3 m) |
+| `xr_imu` | `-noimu` | use the motion sensor | 1 |
+| `xr_head_aim` | `-headaim`, `-noheadaim` | turning your head turns the player | 1 |
+| `xr_crosshair` | `-crosshair`, `-nocrosshair` | a dot where shots go | 1 |
+| `xr_flash_percent` | `-flash <percent>` | strength of the red and yellow flashes on the glasses | 50 |
+
+Other useful options: `-warp 1 3` (start in E1M3), `-skill 1` to `5`, `-nomusic`, `-nosound`,
+`-fullscreen`, `-1` to `-6` (window size).
+
+## Troubleshooting
+
+- **It opens a window instead of using the glasses**: they are not in 3D mode. The display must be
+  3840×1080.
+- **"udev rule active?" and no head tracking**: the rule from step 2 is missing or numbered too high,
+  or the glasses were not plugged in again after adding it.
+- **No head tracking while another program uses the glasses**: only one program can read the sensor
+  at a time.
+- **The view slowly drifts sideways**: normal for this sensor (it has no compass correction). Press
+  Home.
+- **Double vision or tired eyes**: lower the eye distance with PgDn.
+- **My savegames are gone**: they are written to the directory you start the game from.
+
+## More
+
+- `docs/doom-3d/project-management/`: the plan, the decisions and what was learned per task
+- `AGENTS.md`: all commands for building, testing and debugging
+- `CONTRIBUTING.md`: how to contribute, and what must never be committed
+- `THIRD_PARTY.md`: third-party code and credits
+
+## Licence
+
+The code is GPL 2 (`LICENSE.TXT`). Files from 1997 still carry a header naming the older DOOM Source
+Code License; id released the same source under the GPL later. Third-party parts have their own
+licences, see `THIRD_PARTY.md`. The game data belongs to id Software and is not covered by any of
+these. DOOM is a trademark of id Software; this is an unofficial hobby project.

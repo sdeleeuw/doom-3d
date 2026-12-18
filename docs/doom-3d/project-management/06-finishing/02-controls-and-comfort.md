@@ -1,6 +1,6 @@
 # 06.2 — Controls and comfort
 
-**Status:** open · **Size:** M · **Depends on:** 02.3, 04.8
+**Status:** done (nothing to build, see Outcome) · **Size:** M · **Depends on:** 02.3, 04.8
 
 ## Goal
 DOOM is comfortable to play with the glasses for longer sessions: keyboard and mouse as in the DOS
@@ -36,9 +36,22 @@ gamepad. Gamepad support is dropped.
 
 ## Acceptance criteria
 - [ ] A full playthrough of E1M1–E1M3 with the keyboard and the glasses is possible.
-- [ ] Snap turn and smooth turn both work; the choice is saved.
+- ~~Snap turn and smooth turn both work; the choice is saved.~~ (dropped)
 - [ ] Sounds come from the right direction when turning the head.
-- [ ] `make test` passes with all defaults (no change to demo behaviour).
+- [x] `make test` passes with all defaults (no change to demo behaviour).
+
+## Outcome (2026-12-18)
+The user wants DOOM as they remember it from MS-DOS and plays it comfortably on the glasses, so the
+planned extras are dropped and the defaults stay as they are:
+- gamepad: not wanted;
+- snap turn: not needed, they turn with the keyboard and their head (smooth turning);
+- view bob stays on: "nee, geen last van" (it doesn't bother them);
+- vertical aim: not needed, vanilla's autoaim stays;
+- sound direction: follows from head aim. The head turns the player through `angleturn`, and
+  `S_AdjustSoundParams` uses the player's angle. Reasoned from the code, not tested separately. With
+  `-noheadaim` sounds don't follow the head.
+
+The snap-turn criterion is void. `make test` passes: 7/7, no game code changed for this task.
 
 ## Risks and notes
 - Comfort is personal; offer options rather than one fixed choice, and record what works for the

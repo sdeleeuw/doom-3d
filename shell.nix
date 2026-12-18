@@ -5,6 +5,7 @@ pkgs.mkShell {
     gcc
     gnumake
     pkg-config
+    curl # tools/fetch-wads.sh
     sdl3
     libGL # libglvnd: EGL and GLES headers and libraries
     stb # stb_image_write: PNG screenshots for checking output without the glasses

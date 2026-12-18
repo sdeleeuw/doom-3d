@@ -1,6 +1,6 @@
 # 06.3 — Documentation and licences
 
-**Status:** open · **Size:** S · **Depends on:** — (keep updated throughout; finish at M5)
+**Status:** done · **Size:** S · **Depends on:** — (keep updated throughout; finish at M5)
 
 ## Goal
 Someone else can build, set up and play the project from the README, and every licence obligation is
@@ -14,8 +14,8 @@ met.
 - Game data: the shareware `DOOM1.WAD` may only be redistributed **unchanged**. Extracted sprites,
   generated models and screenshots of shareware content are derived works of id's data. Freedoom
   (BSD-style licence) is free to use.
-- The glasses protocol was worked out with help from the public nrealAirLinuxDriver project by
-  wheaney (reimplemented, not copied).
+- The glasses protocol was worked out with help from the public nrealAirLinuxDriver library (MIT) in
+  the version maintained by wheaney (reimplemented, not copied).
 
 ## Approach
 1. Top-level `README.md` (the original `README.TXT` stays): what the project is, requirements
@@ -35,10 +35,18 @@ met.
 - `AGENTS.md`
 
 ## Acceptance criteria
-- [ ] Following only the README on a clean NixOS machine leads to a running game (flat mode).
-- [ ] All code in `third_party/` has its licence file and an entry in `THIRD_PARTY.md`.
-- [ ] `git ls-files` contains no WAD, lump or image/model derived from game data.
+- [x] Following only the README on a clean NixOS machine leads to a running game (flat mode).
+- [x] All code in `third_party/` has its licence file and an entry in `THIRD_PARTY.md`.
+- [x] `git ls-files` contains no WAD, lump or image/model derived from game data.
+
+## Progress
+- `README.md`, `THIRD_PARTY.md` and `CONTRIBUTING.md` written.
+- 2026-12-18: checked in a fresh clone on the user's NixOS laptop with `nix-shell --pure` (so only what
+  `shell.nix` provides): fetch, build, `make test` (7/7) and E1M1 in a window. Not a separate, clean
+  machine. It found one gap: `curl`, which `tools/fetch-wads.sh` needs, was missing from `shell.nix`.
+- Licences: the interface library we followed is MIT; only XRLinuxDriver around it is GPL 3, and nothing
+  comes from there. Nuked-OPL3 is LGPL 2.1 or later, fine with GPL 2.
+- The build without Nix is described in the README but not tested.
 
 ## Risks and notes
-- Check nrealAirLinuxDriver's licence before referencing it in more detail, and keep the credit
-  factual.
+- Keep the credits factual.
