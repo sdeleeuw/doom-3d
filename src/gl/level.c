@@ -549,6 +549,21 @@ void GL_CaptureView(player_t *player, fixed_t frac)
     GL_CaptureSprites(player, a);
 }
 
+// Whether a ray at height z meets what is drawn between two sectors, seen from `from`: the wall
+// above the opening (a closed door) or below it, or a grate or fence in it.
+static boolean blocked(const line_t *li, const sector_t *from, const sector_t *to, float z)
+{
+    const float *f = &sector_data[(from - sectors) * 8], *b = &sector_data[(to - sectors) * 8];
+    if (z <= b[0] || z >= b[1])
+        return true;
+    const side_t *side = &sides[li->sidenum[from == li->frontsector ? 0 : 1]];
+    if (!side->midtexture)
+        return false;
+    float lo = fmaxf(f[0], b[0]), hi = fminf(f[1], b[1]), h = texture_height(texturetranslation[side->midtexture]);
+    float top = (li->flags & ML_DONTPEGBOTTOM ? lo + h : hi) + to_f(side->rowoffset); // as in the vertex shader
+    return z <= top && z >= top - h;
+}
+
 // One ray from the camera through the map, sector by sector: the t where it meets something, or max.
 static float trace_ray(const float dir[3], float max)
 {
@@ -571,6 +586,8 @@ static float trace_ray(const float dir[3], float max)
             if (along < 0.0f || along > 1.0f || hit < t || hit >= t_exit ||
                 (det > 0.0f ? li->backsector : li->frontsector) != sec)
                 continue;
+            if (li->frontsector == li->backsector && hit <= t) // just crossed, still in the same sector
+                continue;
             t_exit = hit;
             exit = li;
         }
@@ -581,10 +598,16 @@ static float trace_ray(const float dir[3], float max)
             return dir[2] > 0.0f && sec->ceilingpic == skyflatnum ? max : t_edge < t ? t : t_edge;
         if (!exit)
             return max;
+        const sector_t *from = sec;
         sec = exit->frontsector == sec ? exit->backsector : exit->frontsector;
         t = t_exit;
         if (!sec)
             return t;
+        float z = cam.z + dir[2] * t;
+        if (blocked(exit, from, sec, z)) {
+            boolean sky = from->ceilingpic == skyflatnum && sec->ceilingpic == skyflatnum;
+            return sky && z >= sector_data[(sec - sectors) * 8 + 1] ? max : t;
+        }
     }
     return max;
 }
