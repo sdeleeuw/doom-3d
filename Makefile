@@ -1,4 +1,4 @@
-# Top-level build for DOOM 3D. Run inside the Nix shell: nix-shell --run make
+# Top-level build for DOOM 3D. README.md lists what it needs; with Nix: nix-shell --run make
 # linuxdoom-1.10/Makefile is id's original (X11/OSS) build and is kept for reference only.
 
 CC      ?= cc

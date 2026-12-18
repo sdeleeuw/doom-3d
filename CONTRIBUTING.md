@@ -16,7 +16,7 @@ pictures meant to be published, play with [Freedoom](https://freedoom.github.io)
 
 ## Before you commit
 
-- `nix-shell --run 'make test'` must pass. It plays the built-in demos and compares the end state: the
+- `make test` must pass. It plays the built-in demos and compares the end state: the
   game itself has to stay exactly as it was. Head tracking, interpolation and stereo only affect
   drawing, or go through `ticcmd_t` like any other input.
 - Change the files in `linuxdoom-1.10/` as little as possible and keep their style. New code goes in

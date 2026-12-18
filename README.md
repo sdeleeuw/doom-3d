@@ -18,16 +18,32 @@ The original software renderer is still there (`-software`, without 3D), and id'
 
 ## Getting started
 
-You need Linux with a Wayland or X11 desktop and OpenGL ES 3. With [Nix](https://nixos.org) the
-build tools and libraries come from `shell.nix`:
+You need Linux with a Wayland or X11 desktop and OpenGL ES 3. Install the build tools and libraries for
+your system, build with `make`, and put a WAD next to it (see [Game data](#game-data)).
+
+### Debian
+
+Debian 13 (trixie) or newer; older versions don't have SDL3.
+
+```sh
+sudo apt install build-essential pkg-config libsdl3-dev libgles-dev libstb-dev
+make
+./build/doom-3d
+```
+
+### Nix and NixOS
+
+`shell.nix` provides everything:
 
 ```sh
 nix-shell --run make
-./build/doom-3d                  # you supply doom1.wad, see "Game data"
+./build/doom-3d
 ```
 
-Without Nix you need a C compiler, GNU make, pkg-config, SDL3, the OpenGL ES 3 headers and library
-(`glesv2`) and stb (with a `stb.pc` for pkg-config). That route has not been tested.
+### Other distributions
+
+You need a C compiler, GNU make, pkg-config, SDL3, the OpenGL ES 3 headers and library, and the
+[stb](https://github.com/nothings/stb) headers. `pkg-config --exists sdl3 glesv2 stb` must succeed.
 
 ### Game data
 
@@ -42,6 +58,12 @@ Save it as `doom1.wad` in the root of the repository, where `make test` looks fo
 the full games and [Freedoom](https://freedoom.github.io) should work as well, but have not been played
 through. The game looks for the standard file names (in lower case) in the directory you start it from,
 or in `$DOOMWADDIR`; `-iwad <file>` picks any other one. Git ignores `*.wad`: never commit game data.
+
+### Checking the build
+
+`make test` plays the demos from the shareware WAD without opening a window (with Nix:
+`nix-shell --run 'make test'`). Building and testing has been done on NixOS, Debian 13 and Debian
+testing; playing on the glasses only on NixOS.
 
 ## Keys
 
@@ -77,11 +99,12 @@ Added for the glasses and for development:
 
 1. Connect the glasses and switch them to **3D mode by hand**, on the glasses. They then show up as a
    3840×1080 display. The software cannot switch the mode.
-2. Give yourself access to the motion sensor, once. It needs this udev rule, in a file numbered below
-   73, for example `/etc/udev/rules.d/70-xreal.rules`:
+2. Give yourself access to the motion sensor, once. It needs a udev rule, in a file numbered below 73.
+   On Debian and most other distributions:
 
-   ```
-   SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3318", TAG+="uaccess"
+   ```sh
+   echo 'SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3318", TAG+="uaccess"' |
+     sudo tee /etc/udev/rules.d/70-xreal.rules
    ```
 
    On NixOS, use `services.udev.packages`. (`services.udev.extraRules` ends up in

@@ -70,6 +70,9 @@ Added by this project:
 
 ## Commands
 
+The user works on NixOS, hence `nix-shell --run`. Elsewhere install the packages from `README.md` and run
+the `make` commands directly.
+
 - Game data: the user supplies `doom1.wad` in the root, see "Game data" in `README.md`
 - Build: `nix-shell --run make` (objects and binary in `build/`; `make -k` lists all errors)
 - Build with AddressSanitizer and UBSan: `nix-shell --run 'make debug'` (into `build/debug/`); run
