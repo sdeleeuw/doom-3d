@@ -1097,12 +1097,17 @@ void M_QuitResponse(int ch)
 
 void M_QuitDOOM(int choice)
 {
-  // We pick index 0 which is language sensitive,
-  //  or one at random, between 1 and maximum number.
+  // DOOM 3D: as in the DOS version, each game has eight messages: index 0
+  //  and its own seven. The others in the list were never used there.
+  int msg = gametic%8;
+
+  if (msg && gamemode == commercial)
+    msg += 7;
+
   if (language != english )
     sprintf(endstring,"%s\n\n"DOSY, endmsg[0] );
   else
-    sprintf(endstring,"%s\n\n"DOSY, endmsg[ (gametic%(NUM_QUITMESSAGES-2))+1 ]);
+    sprintf(endstring,"%s\n\n"DOSY, endmsg[msg]);
   
   M_StartMessage(endstring,M_QuitResponse,true);
 }
