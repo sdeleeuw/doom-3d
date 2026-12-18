@@ -1,18 +1,17 @@
 # Contributing
 
-Build and run instructions are in `README.md`; all development commands are in `AGENTS.md`, which
-applies to people as much as to coding agents.
+Build and run instructions are in `README.md`; what you need to know to change the code is in
+`AGENTS.md`, which applies to people as much as to coding agents.
 
 ## Never commit game data
 
 The code is GPL, the game data is not. Do not commit, or attach to issues:
 
 - WAD files or lumps taken from them;
-- anything derived from them: extracted sprites, textures, sounds and music, generated depth images
-  or models, and **screenshots and videos of the game**.
+- anything derived from them: extracted sprites, textures, sounds and music, and **screenshots and
+  videos of the game**.
 
-Git ignores `*.wad`, and the directories `cache/`, `build/` and `screenshots/` for generated files. For
-pictures meant to be published, play with [Freedoom](https://freedoom.github.io).
+Git ignores `*.wad`, `build/` and `screenshots/`. For pictures meant to be published, play with [Freedoom](https://freedoom.github.io).
 
 ## Before you commit
 

@@ -199,7 +199,7 @@ To see every change in id's files: `git diff master doom-3d -- linuxdoom-1.10`.
 
 ## More
 
-- `AGENTS.md`: all commands for building, testing and debugging
+- `AGENTS.md`: how the code is organised, how to test and debug it, and the rules for changing it
 - `CONTRIBUTING.md`: how to contribute, and what must never be committed
 - `THIRD_PARTY.md`: third-party code and credits
 

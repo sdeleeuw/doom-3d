@@ -8,7 +8,8 @@ description: How to drive the XREAL XBX A01+ AR glasses (USB 3318:0442) on Linux
 Everything below was measured on the user's own unit (calibrated 2026-06-09) on
 NixOS/GNOME Wayland with an Intel Iris Xe (Alder Lake). Verified, working reference code is in
 `reference/` next to this file (`imu.c`, `stereo.c`; behaviour and measurements in
-`reference/README.md`). Once ported to `src/xr/`, that copy is authoritative.
+`reference/README.md`). It has been ported to `src/xr/`, and that
+copy is authoritative.
 
 ## 1. What the device is
 
