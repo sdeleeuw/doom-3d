@@ -13,7 +13,8 @@ platform layer, the renderer and the music are new:
 - the original 35 Hz game, drawn at the display's rate with interpolation;
 - sound effects, and music on an emulated OPL3 (the AdLib / Sound Blaster sound of the DOS version).
 
-The original software renderer is still there (`-software`, without 3D), and id's own notes are in `README.TXT`.
+The original software renderer is still there (`-software`, without 3D), and id's own notes are in
+`README.TXT`. See [What changed](#what-changed-from-ids-source) for the differences from id's source.
 
 ## Getting started
 
@@ -135,6 +136,43 @@ Other useful options: `-warp 1 3` (start in E1M3), `-skill 1` to `5`, `-nomusic`
   Home.
 - **Double vision or tired eyes**: lower the eye distance with PgDn.
 - **My savegames are gone**: they are written to the directory you start the game from.
+
+## What changed from id's source
+
+The aim was to add 3D and leave the game alone. How monsters, weapons, damage and levels work is
+unchanged: the demos on the WAD still play to the end, and `make test` checks that they keep ending in
+the same state.
+
+**Replaced.** The parts that talked to a 1997 Linux system are no longer built; `src/` takes their place.
+
+| Original | Now |
+|---|---|
+| `i_video.c` (X11) | SDL3 window, keyboard and mouse; the glasses (`src/platform/`, `src/xr/`) |
+| `i_sound.c` and `sndserv/` | sound effects through SDL3 |
+| no music in the Linux release | the original songs on an emulated OPL3 (`src/music/`) |
+| `i_system.c` | SDL3 timing (`src/platform/`) |
+| `i_net.c` | nothing: single player only |
+
+**Added.** The GPU renderer (`src/gl/`), head tracking (`src/xr/`), drawing between the game's 35 tics
+per second (`src/interp.c`), and the tests.
+
+**Changed in id's own files.** About 270 lines in `linuxdoom-1.10/`, spread over 19 files:
+
+- *To run on a 64-bit system:* pointer sizes, structures read from the WAD, savegames, and a few bugs
+  that did no visible harm in 1997, such as reading or writing just outside a buffer.
+- *To connect the new parts:* drawing the 3D view, head turns as player input, remembering positions
+  for interpolation, handing textures to the GPU renderer, and the `xr_*` settings.
+- *For convenience:* `-iwad <file>`, and playing the version 1.9 demos of the released WADs.
+
+**What you may notice:**
+
+- savegames from other versions of DOOM don't load, nor do these load elsewhere;
+- with the GPU renderer the view always has the full width, so the smaller screen sizes have no effect;
+- on the glasses, screens fade through black instead of melting, the red and yellow flashes are
+  softer, and the 3D view is dimmed behind the menu;
+- sound effects are smoothed a little.
+
+To see every change in id's files: `git diff master doom-3d -- linuxdoom-1.10`.
 
 ## More
 
