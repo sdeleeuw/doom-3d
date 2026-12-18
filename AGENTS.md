@@ -17,7 +17,7 @@ Milestones, in order:
    head tracking and correct stereo.
 4. **Monsters in 3D**: sprites are converted offline into voxel/mesh models, so monsters and items
    have depth.
-5. **Finishing touches**: music, controls (gamepad, head aiming), comfort options and documentation.
+5. **Finishing touches**: music, controls (keyboard and mouse, head aiming), comfort options and documentation.
 
 The detailed plan, one file per task, lives in `docs/doom-3d/project-management/` (see its
 `README.md` for the roadmap, decisions and the task file template). Read the relevant task file before

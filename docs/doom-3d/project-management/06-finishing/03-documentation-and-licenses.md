@@ -20,7 +20,7 @@ met.
 ## Approach
 1. Top-level `README.md` (the original `README.TXT` stays): what the project is, requirements
    (NixOS/nix-shell or the package list for other distributions), `tools/fetch-wads.sh`, building,
-   running flat and on the glasses, keys and gamepad, settings, troubleshooting.
+   running flat and on the glasses, keys, settings, troubleshooting.
 2. Glasses setup: put the glasses in 3D mode, the udev rule (`70-xreal.rules` with `uaccess`, and the
    NixOS snippet via `services.udev.packages`), checking the IMU with the skill's scripts.
 3. `THIRD_PARTY.md`: each third-party component with version, licence and location; licence files

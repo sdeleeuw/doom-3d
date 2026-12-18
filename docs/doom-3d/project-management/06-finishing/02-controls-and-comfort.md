@@ -3,8 +3,11 @@
 **Status:** open · **Size:** M · **Depends on:** 02.3, 04.8
 
 ## Goal
-DOOM is comfortable to play with the glasses for longer sessions: good gamepad support, aiming that
-fits head tracking, and options against motion sickness.
+DOOM is comfortable to play with the glasses for longer sessions: keyboard and mouse as in the DOS
+version, aiming that fits head tracking, and options against motion sickness.
+
+**No gamepad** (2026-12-18): for the user DOOM is an MS-DOS memory, and they don't want to play it on a
+gamepad. Gamepad support is dropped.
 
 ## Background
 - `g_game.c:G_BuildTiccmd` turns input into `ticcmd_t` (`forwardmove`, `sidemove`, `angleturn`,
@@ -15,8 +18,7 @@ fits head tracking, and options against motion sickness.
 - `s_sound.c:S_AdjustSoundParams` pans sounds relative to the player's angle.
 
 ## Approach
-1. **Gamepad** (SDL3 gamepad API): left stick move/strafe, right stick turn, triggers fire/use,
-   bumpers weapon switch, start = menu. Dead zones and sensitivity as settings. Hot-plug.
+1. ~~Gamepad~~: dropped, see Goal.
 2. **Head aiming**: per decision B4 (02.3). Add an in-game toggle to compare variants.
 3. **Turning**: smooth turn with adjustable speed, and **snap turn** (30°/45° steps) as a comfort
    option; snap turns go through `angleturn` as well.
@@ -27,14 +29,13 @@ fits head tracking, and options against motion sickness.
 6. **Sound follows the head**: add the head yaw to the listener angle in `S_AdjustSoundParams`. Sound
    is not part of the game state, so this is safe.
 7. Other comfort settings: flash intensity (04.9), eye height offset, world scale (04.8), an optional
-   vignette while turning with the stick.
+   vignette while turning.
 
 ## Files
 - `linuxdoom-1.10/g_game.c`, `p_user.c` (render-side bob), `s_sound.c`, `m_menu.c` (options)
-- new: `src/platform/gamepad.c`
 
 ## Acceptance criteria
-- [ ] A full playthrough of E1M1–E1M3 with a gamepad and the glasses is possible.
+- [ ] A full playthrough of E1M1–E1M3 with the keyboard and the glasses is possible.
 - [ ] Snap turn and smooth turn both work; the choice is saved.
 - [ ] Sounds come from the right direction when turning the head.
 - [ ] `make test` passes with all defaults (no change to demo behaviour).
