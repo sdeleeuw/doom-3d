@@ -64,8 +64,7 @@ On Debian, enable the `non-free` component, install the package, and copy the fi
 The WADs of the full games and [Freedoom](https://freedoom.github.io) should work as well, but have not
 been played through. The game looks for `doom1.wad`, `doom.wad`, `doomu.wad`, `doom2.wad`,
 `plutonia.wad` and `tnt.wad` (in lower case) in the directory you start it from, or in `$DOOMWADDIR`.
-For any other file, such as Freedoom, use `-iwad <file>`. Do that for The Ultimate DOOM too
-(`-iwad doom.wad`), or the game leaves out episode 4.
+For any other file, such as Freedoom, use `-iwad <file>`.
 
 Git ignores `*.wad`: never commit game data.
 

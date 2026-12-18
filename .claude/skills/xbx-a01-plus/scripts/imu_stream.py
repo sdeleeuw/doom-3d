@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
-Leest de IMU (gyro/accelerometer/magnetometer) van een XREAL XBX A01+ (3318:0442) uit.
+Reads the IMU (gyro/accelerometer/magnetometer) of an XREAL XBX A01+ (3318:0442).
 
-Volgt exact de open-path van wheaney's xrealInterfaceLibrary (mcu_hid.c / imu_hid.c),
-bootstrap oorspronkelijk ontdekt door taowen/ar-glass-lib:
+Follows the open path of wheaney's xrealInterfaceLibrary exactly (mcu_hid.c / imu_hid.c);
+the bootstrap was first discovered by taowen/ar-glass-lib:
   MCU (USB-interface 0): bootstrap 0x26, 0x57, 0x12(1), 0x02(1), 0x34, 0x35,
-                         SDK-versie 0x31 "3.1.1", daarna elke 100 ms heartbeat 0x1A.
-  IMU (USB-interface 1): 0x19 stop, 0x19 start -> 64-byte pakketten met signature 01 02.
+                         SDK version 0x31 "3.1.1", then heartbeat 0x1A every 100 ms.
+  IMU (USB-interface 1): 0x19 stop, 0x19 start -> 64-byte packets with signature 01 02.
 
-Gebruik:  python3 .claude/skills/xbx-a01-plus/scripts/imu_stream.py [seconden]
+Usage:  python3 .claude/skills/xbx-a01-plus/scripts/imu_stream.py [seconds]
 """
 import glob
 import os
@@ -53,7 +53,7 @@ def imu_packet(msgid, data=b""):
 
 
 def write(fd, pkt):
-    os.write(fd, b"\x00" + pkt)  # 0 = geen report-ID
+    os.write(fd, b"\x00" + pkt)  # 0 = no report ID
 
 
 def read_one(fd, timeout):
@@ -63,13 +63,13 @@ def read_one(fd, timeout):
 
 
 def mcu_command(fd, msgid, data=b"", attempts=8, timeout=0.25):
-    """Stuur bootstrapcommando en wacht op een willekeurig 0xFD-antwoord."""
+    """Send a bootstrap command and wait for any 0xFD reply."""
     write(fd, mcu_packet(msgid, data))
     for _ in range(attempts):
         p = read_one(fd, timeout)
         if p and p[0] == 0xFD:
             return p
-    raise RuntimeError(f"MCU gaf geen antwoord op 0x{msgid:02x}")
+    raise RuntimeError(f"MCU gave no reply to 0x{msgid:02x}")
 
 
 def imu_command(fd, msgid, data=b"", timeout=0.5):
@@ -86,7 +86,7 @@ def heartbeat_payload():
     return struct.pack("<Q", time.monotonic_ns())
 
 
-# ---------- IMU-pakket decoderen (64 bytes) ----------
+# ---------- decode an IMU packet (64 bytes) ----------
 
 def s24(b):
     return int.from_bytes(b, "little", signed=True)
@@ -104,12 +104,12 @@ def decode(p):
 
 
 class Glasses:
-    """Verbinding met de bril: MCU-bootstrap + heartbeat-thread + IMU-stream."""
+    """Connection to the glasses: MCU bootstrap + heartbeat thread + IMU stream."""
 
     def __init__(self, verbose=True):
         devs = find_hidraw()
         if MCU_IFACE not in devs or IMU_IFACE not in devs:
-            raise RuntimeError(f"XBX A01+ niet gevonden (gevonden interfaces: {devs})")
+            raise RuntimeError(f"XBX A01+ not found (interfaces found: {devs})")
         self.mcu = os.open(devs[MCU_IFACE], os.O_RDWR)
         self.imu = os.open(devs[IMU_IFACE], os.O_RDWR)
         self._stop = threading.Event()
@@ -117,24 +117,24 @@ class Glasses:
         log = print if verbose else (lambda *a, **k: None)
         log(f"MCU = {devs[MCU_IFACE]}, IMU = {devs[IMU_IFACE]}")
         try:
-            while read_one(self.mcu, 0):  # oude data weggooien
+            while read_one(self.mcu, 0):  # discard old data
                 pass
             one = struct.pack("<I", 1)
             for msgid, data in [(0x26, b""), (0x57, b""), (0x12, one), (0x02, one), (0x34, b""), (0x35, b"")]:
                 r = mcu_command(self.mcu, msgid, data)
                 log(f"  MCU 0x{msgid:02x} -> ok ({len(r)} bytes)")
             mcu_command(self.mcu, 0x31, b"3.1.1")
-            log("  MCU SDK-versie-handshake -> ok")
+            log("  MCU SDK version handshake -> ok")
             for _ in range(2):
                 mcu_command(self.mcu, 0x1A, heartbeat_payload())
-            log("  MCU heartbeats -> ok, heartbeat-thread start")
+            log("  MCU heartbeats -> ok, starting heartbeat thread")
             self._hb.start()
 
             imu_command(self.imu, 0x19, b"\x00")
             while read_one(self.imu, 0.01):
                 pass
             r = imu_command(self.imu, 0x19, b"\x01")
-            log(f"  IMU start -> {'ok' if r else 'geen antwoord'}")
+            log(f"  IMU start -> {'ok' if r else 'no reply'}")
         except BaseException:
             self.close()
             raise
@@ -148,12 +148,12 @@ class Glasses:
             self._stop.wait(HEARTBEAT_S)
 
     def samples(self, seconds):
-        """Levert gedecodeerde IMU-samples gedurende `seconds` seconden."""
+        """Yields decoded IMU samples for `seconds` seconds."""
         end = time.monotonic() + seconds
         while (left := end - time.monotonic()) > 0:
             r, _, _ = select.select([self.imu, self.mcu], [], [], min(left, 0.2))
             if self.mcu in r:
-                os.read(self.mcu, 64)  # heartbeat-acks weggooien
+                os.read(self.mcu, 64)  # discard heartbeat acks
             if self.imu in r:
                 s = decode(os.read(self.imu, 64))
                 if s:
@@ -176,10 +176,10 @@ def main():
     try:
         g = Glasses()
     except RuntimeError as e:
-        print("Fout:", e)
+        print("Error:", e)
         return
     try:
-        print(f"\n{seconds:.0f} s lezen, beweeg de bril ...\n")
+        print(f"\n{seconds:.0f} s of reading, move the glasses ...\n")
         n = 0
         t0 = time.monotonic()
         next_print = 0.0
@@ -188,11 +188,11 @@ def main():
             now = time.monotonic()
             if now >= next_print:
                 next_print = now + 0.1
-                gy, a = s["gyro"], s["accel"]  # gyro al in °/s, accel in g
+                gy, a = s["gyro"], s["accel"]  # gyro already in °/s, accel in g
                 print(f"\r  {n / (now - t0):6.0f} Hz | gyro °/s {gy[0]:+7.1f} {gy[1]:+7.1f} {gy[2]:+7.1f}"
                       f" | accel g {a[0]:+5.2f} {a[1]:+5.2f} {a[2]:+5.2f} | {s['temp']:4.1f}°C",
                       end="", flush=True)
-        print(f"\n\n{n} IMU-samples in {seconds:.0f} s ontvangen.")
+        print(f"\n\n{n} IMU samples received in {seconds:.0f} s.")
     finally:
         g.close()
 

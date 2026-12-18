@@ -712,7 +712,8 @@ void IdentifyVersion (void)
 
     if ( !access (doomwad,R_OK) )
     {
-      gamemode = registered;
+      // DOOM 3D: The Ultimate DOOM is named doom.wad too.
+      gamemode = D3_IwadGameMode (doomwad);
       D_AddFile (doomwad);
       return;
     }
