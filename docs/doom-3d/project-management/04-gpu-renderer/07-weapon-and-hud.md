@@ -68,4 +68,5 @@ readable, and you can see where you are aiming.
   the screen distance (3 m) while the wall was at about 0.5 m, so the eyes converged in front of a
   weapon that is drawn over the wall. The panel now comes forward to 0.9 times the depth of the nearest
   wall, floor or solid thing behind the weapon (`GL_NearestDepth`, rays through the captured map; about
-  0.1 ms per frame), easing in 0.1 s and keeping its apparent size. To be confirmed on the glasses.
+  0.1 ms per frame), easing in 0.1 s and keeping its apparent size. Confirmed on the glasses
+  the same day.

@@ -1,6 +1,6 @@
 # 01.2 — 64-bit and modern compiler
 
-**Status:** in progress · **Size:** M · **Depends on:** 01.1
+**Status:** done · **Size:** M · **Depends on:** 01.1
 
 ## Goal
 The engine compiles without errors and without suspicious warnings on x86-64 Linux with a recent
@@ -72,7 +72,7 @@ Other warnings worth a look: `-Wsequence-point` (3), `-Wmaybe-uninitialized` (7)
 - [x] Builds without errors and without pointer↔int warnings, without `-fcommon` (compiles; linking
       waits for the platform layer in 01.4).
 - [x] `default.cfg` is read and written correctly, including string settings.
-- [ ] Saving and loading a savegame works (E1M1, after killing a few monsters and opening doors).
+- [x] (2026-12-18, the user) Saving and loading a savegame works (E1M1, after killing a few monsters and opening doors).
 - [x] The three demos from `DOOM1.WAD` play back without ASan/UBSan reports (apart from `-fwrapv`).
 
 ## Risks and notes

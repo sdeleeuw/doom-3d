@@ -35,8 +35,8 @@ using the game's own instrument bank.
 
 ## Acceptance criteria
 - [x] Title music and E1M1 ("At Doom's Gate") play recognizably, in tempo, looping.
-- [ ] Music volume in the menu works; pause stops the music.
-- [ ] No audio dropouts with music and 8 sound effects together.
+- [x] Music volume in the menu works; pause stops the music.
+- [x] No audio dropouts with music and 8 sound effects together.
 
 ## Progress
 - `src/music/opl_music.c`: MUS sequencer (140 ticks/s, looping), GENMIDI bank, 18 OPL3 voices
@@ -53,8 +53,7 @@ using the game's own instrument bank.
   without the game (30 s in 0.56 s, so about 2% of a core). E1M1: about 146 bpm, peak 0.33 at full
   volume, no clipping.
 - 2026-12-15 the user listened in the game: "klinkt zoals het moet" (sounds as it should).
-- Volume, pause and 8 simultaneous effects were not tested separately (ticked too early on
-  2026-12-15, corrected on 2026-12-18).
+- 2026-12-18 the user tested volume, pause and a busy fight: works well, no dropouts.
 - Not done (yet): DMX's exact volume table and voice priorities, stereo pan, `snd_musicdevice`
   (FluidSynth).
 

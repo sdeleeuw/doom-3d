@@ -31,7 +31,7 @@ This document is the overview. Each task has its own file:
 | [03 Stereo software renderer](03-stereo-software-renderer/) | original renderer per eye, high resolution, head motion, 60 Hz | **M2 — "DOOM on the glasses"**: first real 3D experience |
 | [04 GPU renderer](04-gpu-renderer/) | level as real 3D geometry in OpenGL ES 3 | **M3 — "A real 3D world"**: look around freely, correct depth |
 | [05 3D models from sprites](05-3d-models-from-sprites/) | convert sprites to voxel/mesh models | ~~M4 — "Monsters in 3D"~~ dropped: sprites stay flat (B7) |
-| [06 Finishing](06-finishing/) | music, controls, comfort, documentation | **M5 — "Done"** |
+| [06 Finishing](06-finishing/) | music, controls, comfort, documentation | **M5 — "Done"** (reached 2026-12-18) |
 
 ### Order and dependencies
 
@@ -108,7 +108,7 @@ Until then, the plan assumes the recommendation.
 | B1 | Codebase | **modernize id's `linuxdoom-1.10` ourselves**, rather than using Chocolate Doom as the base | Fits the fork and the goal of learning how it works from the source. The modernization steps are known and manageable. Chocolate Doom (GPL 2) may serve as a **reference** for tricky cases. |
 | B2 | Game data | shareware `DOOM1.WAD` for development, Freedoom for anything published; WAD and all derived assets **never in git** | License (see [06-03](06-finishing/03-documentation-and-licenses.md)). |
 | B3 | FOV on the glasses | **90° per eye** (classic DOOM), shown in the glasses' 42.2° optics; configurable (`xr_fov_tenths`, `-fov`) | 2026-12-14 the user went back and forth: 90° first (at 42.2° rooms looked small and close, walking felt slow), then 42.2° after head motion ("much more immersive"), and finally 90° again together with depth 1× (B5b). Square pixels (the 1.2 stretch of 03.3 was reverted). 42.2° is orthoscopic (angles, head motion and depth match the real world); at 90° the picture is minified and partly turns along with your head. |
-| B4 | Head and player **(open)** | **Look = aim**: turning your head steers the player via `ticcmd.angleturn`. You turn your body with keys or the mouse. | Feels natural when seated. Going through the ticcmd keeps demos and networking deterministic. Alternative: head decoupled from the player (look only). |
+| B4 | Head and player | **Look = aim**: turning your head steers the player via `ticcmd.angleturn`. You turn your body with keys or the mouse. | Feels natural when seated. Going through the ticcmd keeps demos and networking deterministic. Alternative: head decoupled from the player (look only). |
 | B5 | Scale | **1 m = 32 map units**, configurable | The player is 56 units tall, so 1.75 m. Validated in epic 03. |
 | B5b | Stereo strength | **1× the real IPD** | At the real IPD DOOM's large rooms show little depth, so a multiplier was added. On the glasses (2026-12-14) the user tried 1× to 8×: 1× felt best, 8× made them squint (task 03.3). The setting (`-depth`) was removed on 2026-12-18. |
 | B6 | GPU renderer lighting | **authentic via COLORMAP in the shader** (8-bit look with light bands), with an option for smooth lighting | Preserves the atmosphere of the original. |

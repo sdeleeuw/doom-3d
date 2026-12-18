@@ -1,6 +1,6 @@
 # 02.3 — Head tracking
 
-**Status:** in progress · **Size:** M · **Depends on:** 02.1
+**Status:** done · **Size:** M · **Depends on:** 02.1
 
 ## Goal
 The head orientation is available per rendered frame in a form that both renderers and the
@@ -40,7 +40,7 @@ game logic can use, with recenter, low latency and predictable behavior when the
 
 ## Acceptance criteria
 - [ ] A log line or overlay (debug key) shows yaw/pitch/roll; they match head movements.
-- [ ] Variant A: turning the head 90° to the left turns the player 90° to the left, with no drift
+- [x] (2026-12-18, the user, on the glasses) Variant A: turning the head 90° to the left turns the player 90° to the left, with no drift
       within 1 minute of standing still.
 - [x] A demo recorded with head tracking (`-record`) plays back identically without the glasses. That
       proves tracking only enters through the ticcmd. (Automated with a simulated head: `headtrack`
