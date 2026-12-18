@@ -64,10 +64,9 @@ Added by this project:
 - `src/xr/`: the glasses: display selection, stereo math and the IMU, ported from the skill's `reference/` code.
 - `src/gl/`: the GPU renderer.
 - `src/view3d.c`: one frame: the 3D view, and the 2D screen over it.
-- `src/music/`: the OPL music player.
+- `src/music/`: the OPL music player, with the chip emulator in `nuked-opl3/`: third-party code, kept
+  unmodified, pinned to a commit, with its LICENSE and a line in `THIRD_PARTY.md`.
 - `tools/`: scripts and small test programs (comparing the renderers, music to WAV, glasses test).
-- `third_party/`: vendored libraries, pinned to a release tag or commit, each with its LICENSE and a line in
-  `THIRD_PARTY.md`.
 - `*.wad` in the root: game data. **Gitignored.** See "Game data" below.
 
 ## Commands

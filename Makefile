@@ -15,7 +15,7 @@ SRCS := $(VANILLA_SRCS) $(NEW_SRCS)
 OBJS := $(SRCS:%.c=$(BUILD)/%.o)
 
 PKGS     := sdl3 glesv2 stb
-CPPFLAGS += -DNORMALUNIX -DLINUX -Ilinuxdoom-1.10 -Isrc -Ithird_party/nuked-opl3 $(shell pkg-config --cflags $(PKGS))
+CPPFLAGS += -DNORMALUNIX -DLINUX -Ilinuxdoom-1.10 -Isrc $(shell pkg-config --cflags $(PKGS))
 OPTFLAGS ?= -O2 -g
 # -fwrapv: fixed-point math relies on signed overflow wrapping.
 # -fno-strict-aliasing: the engine type-puns through pointers (lumps, zone blocks).
@@ -39,10 +39,10 @@ $(BUILD)/linuxdoom-1.10/%.o: linuxdoom-1.10/%.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(WARN_VANILLA) -c -o $@ $<
 
-# Third-party single-header implementations: not our code, so no warnings.
-$(BUILD)/src/third_party_impl.o: src/third_party_impl.c
-	@mkdir -p $(dir $@)
-	$(CC) $(CPPFLAGS) $(CFLAGS) -w -c -o $@ $<
+# Third-party code: not ours to fix, so no warnings.
+STB_OBJ := $(BUILD)/src/stb_impl.o
+OPL_OBJ := $(BUILD)/src/music/nuked-opl3/opl3.o
+$(STB_OBJ) $(OPL_OBJ): WARN_NEW := -w
 
 $(BUILD)/src/%.o: src/%.c
 	@mkdir -p $(dir $@)
@@ -54,7 +54,7 @@ debug:
 	$(MAKE) BUILD=build/debug OPTFLAGS="-Og -g $(SANITIZE)" LDFLAGS="$(SANITIZE)"
 
 # Standalone check of src/xr on the glasses, without DOOM.
-XR_OBJS := $(filter $(BUILD)/src/xr/%,$(OBJS)) $(BUILD)/src/third_party_impl.o
+XR_OBJS := $(filter $(BUILD)/src/xr/%,$(OBJS)) $(STB_OBJ)
 xr-test: $(BUILD)/xr_test
 
 $(BUILD)/xr_test: $(BUILD)/tools/xr_test.o $(XR_OBJS)
@@ -63,13 +63,13 @@ $(BUILD)/xr_test: $(BUILD)/tools/xr_test.o $(XR_OBJS)
 # Renders a song to WAV through the OPL player: build/mus_render WAD LUMP out.wav [s]
 mus-render: $(BUILD)/mus_render
 
-$(BUILD)/mus_render: $(BUILD)/tools/mus_render.o $(BUILD)/src/music/opl_music.o $(BUILD)/src/third_party_impl.o
+$(BUILD)/mus_render: $(BUILD)/tools/mus_render.o $(BUILD)/src/music/opl_music.o $(OPL_OBJ)
 	$(CC) $(LDFLAGS) -o $@ $^ -lm
 
 # Screenshot comparison of the two renderers (tools/compare-renderers.sh).
 compare: $(BUILD)/compare
 
-$(BUILD)/compare: $(BUILD)/tools/compare.o $(BUILD)/src/third_party_impl.o
+$(BUILD)/compare: $(BUILD)/tools/compare.o $(STB_OBJ)
 	$(CC) $(LDFLAGS) -o $@ $^ -lm
 
 $(BUILD)/tools/%.o: tools/%.c

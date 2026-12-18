@@ -5,7 +5,7 @@
 | Component | Version | Licence | Where | Used for |
 |---|---|---|---|---|
 | [DOOM source (`linuxdoom-1.10`)](https://github.com/id-Software/DOOM) | 1.10 | GPL 2 (`LICENSE.TXT`) | `linuxdoom-1.10/`, `sndserv/`, `ipx/`, `sersrc/` | the game; modified in `linuxdoom-1.10/` |
-| [Nuked-OPL3](https://github.com/nukeykt/Nuked-OPL3) | 1.8, commit `267ec68` | LGPL 2.1 or later (`third_party/nuked-opl3/LICENSE`) | `third_party/nuked-opl3/`, unmodified | the FM chip that plays the music |
+| [Nuked-OPL3](https://github.com/nukeykt/Nuked-OPL3) | 1.8, commit `267ec68` | LGPL 2.1 or later (`src/music/nuked-opl3/LICENSE`) | `src/music/nuked-opl3/`, unmodified | the FM chip that plays the music |
 
 ## Linked or compiled in from the system
 

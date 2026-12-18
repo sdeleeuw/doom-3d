@@ -20,7 +20,7 @@
 #include "w_wad.h"
 #include "z_zone.h"
 
-#include "opl3.h"
+#include "nuked-opl3/opl3.h"
 
 #define NUM_VOICES 18 // OPL3: two banks of nine two-operator channels
 #define MUS_TICK_RATE 140.0

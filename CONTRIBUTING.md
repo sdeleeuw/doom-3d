@@ -22,6 +22,6 @@ pictures meant to be published, play with [Freedoom](https://freedoom.github.io)
 - Change the files in `linuxdoom-1.10/` as little as possible and keep their style. New code goes in
   `src/`.
 - Write code, comments, commit messages and documentation in English. Say why in the commit message.
-- New third-party code goes in `third_party/` with its licence file, pinned to a version, and gets a
+- New third-party code gets its own directory in `src/` with its licence file, pinned to a version, and gets a
   line in `THIRD_PARTY.md`. The licence must be compatible with GPL 2.
 - Say what you tested, and whether it was on real glasses.
