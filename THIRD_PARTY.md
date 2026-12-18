@@ -12,7 +12,7 @@
 | Component | Licence | Used for |
 |---|---|---|
 | [SDL3](https://libsdl.org) | zlib | window, input, audio output |
-| [stb](https://github.com/nothings/stb) (`stb_image`, `stb_image_write`) | MIT or public domain, your choice | reading and writing PNG files |
+| [stb](https://github.com/nothings/stb) (`stb_image_write`) | MIT or public domain, your choice | writing PNG screenshots |
 | OpenGL ES 3, through [libglvnd](https://gitlab.freedesktop.org/glvnd/libglvnd) and the graphics driver | see there | drawing |
 
 ## Knowledge used, no code copied

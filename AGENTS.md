@@ -66,7 +66,6 @@ Added by this project:
 - `src/view3d.c`: one frame: the 3D view, and the 2D screen over it.
 - `src/music/`: the OPL music player, with the chip emulator in `nuked-opl3/`: third-party code, kept
   unmodified, pinned to a commit, with its LICENSE and a line in `THIRD_PARTY.md`.
-- `tools/`: scripts and small test programs (comparing the renderers, music to WAV, glasses test).
 - `*.wad` in the root: game data. **Gitignored.** See "Game data" below.
 
 ## Commands
@@ -102,19 +101,12 @@ Added by this project:
   that off. `DOOM3D_INTERP_FRAC=<0..1>` forces the fraction (also in `-timedemo`, for tests)
 - `DOOM3D_STATS=1` prints fps, the slowest frame and the head angles every 2 s.
   `DOOM3D_FAKE_HEAD_YAW=<deg/s>` simulates a head turning steadily as game input (implies `-headaim`)
-- Test the glasses module without DOOM: `nix-shell --run 'make xr-test'`, then `./build/xr_test`
-  (coloured squares at 1, 3 and 8 m; same options and screenshot variable)
 - The 3D view comes from the GPU renderer (`xr_renderer "gpu"`, the default) or the
   original software renderer (`-software`, `xr_renderer "software"`), which is mono: on the glasses
   it shows the original picture on the virtual screen. `-headless` always means the software
   renderer; test the GPU renderer offscreen (above) or with `-flat -noimu`. In a flat window the GPU
   renderer draws as vanilla does (projection, light by depth, sprites parallel to the screen)
-- Compare the two renderers: `nix-shell --run 'make all compare'`, then
-  `tools/compare-renderers.sh [outdir] [maps...]` (opens a flat window per shot; percentages per
-  map plus diff images)
 - Regression check (deterministic demo playback): `nix-shell --run 'make test'`
-- Music without the game: `nix-shell --run 'make mus-render'`, then
-  `build/mus_render doom1.wad D_E1M1 /tmp/e1m1.wav 30` (WAV through the OPL player)
 
 Keep these commands accurate when the build changes.
 

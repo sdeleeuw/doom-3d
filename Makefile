@@ -40,9 +40,7 @@ $(BUILD)/linuxdoom-1.10/%.o: linuxdoom-1.10/%.c
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(WARN_VANILLA) -c -o $@ $<
 
 # Third-party code: not ours to fix, so no warnings.
-STB_OBJ := $(BUILD)/src/stb_impl.o
-OPL_OBJ := $(BUILD)/src/music/nuked-opl3/opl3.o
-$(STB_OBJ) $(OPL_OBJ): WARN_NEW := -w
+$(BUILD)/src/stb_impl.o $(BUILD)/src/music/nuked-opl3/opl3.o: WARN_NEW := -w
 
 $(BUILD)/src/%.o: src/%.c
 	@mkdir -p $(dir $@)
@@ -53,29 +51,6 @@ $(BUILD)/src/%.o: src/%.c
 debug:
 	$(MAKE) BUILD=build/debug OPTFLAGS="-Og -g $(SANITIZE)" LDFLAGS="$(SANITIZE)"
 
-# Standalone check of src/xr on the glasses, without DOOM.
-XR_OBJS := $(filter $(BUILD)/src/xr/%,$(OBJS)) $(STB_OBJ)
-xr-test: $(BUILD)/xr_test
-
-$(BUILD)/xr_test: $(BUILD)/tools/xr_test.o $(XR_OBJS)
-	$(CC) $(LDFLAGS) -o $@ $^ $(LDLIBS)
-
-# Renders a song to WAV through the OPL player: build/mus_render WAD LUMP out.wav [s]
-mus-render: $(BUILD)/mus_render
-
-$(BUILD)/mus_render: $(BUILD)/tools/mus_render.o $(BUILD)/src/music/opl_music.o $(OPL_OBJ)
-	$(CC) $(LDFLAGS) -o $@ $^ -lm
-
-# Screenshot comparison of the two renderers (tools/compare-renderers.sh).
-compare: $(BUILD)/compare
-
-$(BUILD)/compare: $(BUILD)/tools/compare.o $(STB_OBJ)
-	$(CC) $(LDFLAGS) -o $@ $^ -lm
-
-$(BUILD)/tools/%.o: tools/%.c
-	@mkdir -p $(dir $@)
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(WARN_NEW) -c -o $@ $<
-
 # Demo regression test: the IWAD demos must end in exactly the recorded game state.
 test: $(TARGET)
 	tests/run-demos.sh $(TARGET)
@@ -83,6 +58,6 @@ test: $(TARGET)
 clean:
 	rm -rf build
 
-.PHONY: all debug test clean xr-test compare mus-render
+.PHONY: all debug test clean
 
 -include $(OBJS:.o=.d)

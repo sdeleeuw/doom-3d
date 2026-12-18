@@ -257,7 +257,7 @@ static void update_mouse_grab(void)
 }
 
 // The GPU world in a flat window gets vanilla's projection, so it looks like DOOM on a monitor and
-// like the software renderer (tools/compare-renderers.sh): only inside the view window of the
+// like the software renderer: only inside the view window of the
 // letterboxed 320x200 screen, 90 degrees across its width, rows 1.2 times taller than columns and
 // the horizon in the middle of the view window rather than of the whole window.
 static void vanilla_projection(XrFrame *f)
