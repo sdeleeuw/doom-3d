@@ -18,8 +18,12 @@ The original software renderer is still there (`-software`, without 3D), and id'
 
 ## Getting started
 
-You need Linux with a Wayland or X11 desktop and OpenGL ES 3. Install the build tools and libraries for
-your system, build with `make`, and put a WAD next to it (see [Game data](#game-data)).
+You need Linux with a Wayland or X11 desktop and OpenGL ES 3. It has been built and tested on NixOS,
+Debian 13 and Debian testing; it has been played on the glasses only on NixOS.
+
+1. Get the source: `git clone https://github.com/sdeleeuw/doom-3d.git && cd doom-3d`
+2. Put the game data in this directory, as `doom1.wad` (see [Game data](#game-data)).
+3. Install the build tools, build and start the game, as shown below for your system.
 
 ### Debian
 
@@ -54,20 +58,25 @@ tested with the shareware `DOOM1.WAD` version 1.9 (episode 1), for example from 
 - size: 4,196,020 bytes
 - SHA-1: `5b2e249b9c5133ec987b3ea77596381dc0d6bc1d`
 
-Save it as `doom1.wad` in the root of the repository, where `make test` looks for it too. The WADs of
-the full games and [Freedoom](https://freedoom.github.io) should work as well, but have not been played
-through. The game looks for the standard file names (in lower case) in the directory you start it from,
-or in `$DOOMWADDIR`; `-iwad <file>` picks any other one. Git ignores `*.wad`: never commit game data.
+On Debian, enable the `non-free` component, install the package, and copy the file:
+`cp /usr/share/games/doom/doom1.wad .`
+
+The WADs of the full games and [Freedoom](https://freedoom.github.io) should work as well, but have not
+been played through. The game looks for `doom1.wad`, `doom.wad`, `doomu.wad`, `doom2.wad`,
+`plutonia.wad` and `tnt.wad` (in lower case) in the directory you start it from, or in `$DOOMWADDIR`.
+For any other file, such as Freedoom, use `-iwad <file>`. Do that for The Ultimate DOOM too
+(`-iwad doom.wad`), or the game leaves out episode 4.
+
+Git ignores `*.wad`: never commit game data.
 
 ### Checking the build
 
-`make test` plays the demos from the shareware WAD without opening a window (with Nix:
-`nix-shell --run 'make test'`). Building and testing has been done on NixOS, Debian 13 and Debian
-testing; playing on the glasses only on NixOS.
+`make test` plays the demos from `doom1.wad` without opening a window (with Nix:
+`nix-shell --run 'make test'`).
 
 ## Keys
 
-As in the DOS version. They can be changed in `~/.doomrc`.
+As in the DOS version:
 
 | Key | Action |
 |---|---|
@@ -81,9 +90,17 @@ As in the DOS version. They can be changed in `~/.doomrc`.
 | Esc | menu |
 | F2 / F3 | save / load |
 | F6 / F9 | quick save / quick load |
+| F1 | help |
+| F10 | quit |
+| F11 | brightness |
 | Pause | pause |
 
-The mouse works too: move to turn and walk, left button to fire.
+The mouse works too: move to turn and walk, left button to fire, right button to walk forward, middle
+button to strafe. Double-click the right button to open doors.
+
+You can change the keys for walking, turning, strafing, running, firing and opening doors with the
+`key_*` lines in `~/.doomrc`. The values are key codes; for a letter, the ASCII code of the lower-case
+letter, for example 119 for W.
 
 Added for the glasses and for development:
 
@@ -92,7 +109,7 @@ Added for the glasses and for development:
 | Home | recentre: where you look now becomes straight ahead |
 | End | head tracking on / off |
 | PgUp / PgDn | eye distance (IPD) +1 / −1 mm |
-| F12 | screenshot into `screenshots/` |
+| F12 | screenshot, into `screenshots/` in the directory you start the game from |
 | Alt + Enter | full screen (window only) |
 
 ## On the glasses
@@ -120,11 +137,11 @@ Added for the glasses and for development:
    ];
    ```
 
-   Then unplug the glasses and plug them in again.
+   Then rebuild the system (NixOS only), unplug the glasses and plug them in again.
 3. Start the game as above. It uses the glasses when they are in 3D mode, and a window otherwise.
 4. Sit comfortably, look straight ahead and press Home.
 
-To check the sensor without the game: `python3 .claude/skills/xbx-a01-plus/scripts/imu_stream.py 3`.
+When the sensor works, the game prints "IMU: head tracking active" in the terminal.
 
 If you feel unwell, stop and take a break.
 
@@ -134,23 +151,31 @@ The settings are in `~/.doomrc`, written when the game exits. Options on the com
 
 | Setting | Option | Meaning | Default |
 |---|---|---|---|
-| `xr_mode` | `-xr`, `-flat`, `-sbs`, `-mono` | `auto`: the glasses in 3D mode, otherwise a window | `auto` |
+| `xr_mode` | `-xr`, `-flat`, `-sbs`, `-mono` | `auto` (`-xr`): the glasses in 3D mode, otherwise a window; `flat`: always a window; `sbs`: 3D on the glasses; `mono`: the glasses, with the same picture for both eyes | `auto` |
 | `xr_renderer` | `-gpu`, `-software` | GPU renderer, or the original one (no 3D) | `gpu` |
-| `xr_ipd_mm` | `-ipd <mm>` | eye distance; never set it above your own | 63 |
+| `xr_ipd_mm` | `-ipd <mm>` | eye distance, 50 to 75; never set it above your own | 63 |
 | `xr_fov_tenths` | `-fov <deg>` | field of view per eye; 42.2° is true to life, 90° is classic DOOM | 900 (90°) |
-| `xr_world_scale` | `-scale <n>` | map units per metre | 32 |
+| `xr_world_scale` | `-scale <n>` | map units per metre, 8 to 64; higher gives more depth, and the world looks smaller | 32 |
 | `xr_screen_dist_cm` | `-dist <m>` | distance of the virtual screen | 300 (3 m) |
 | `xr_imu` | `-noimu` | use the motion sensor | 1 |
 | `xr_head_aim` | `-headaim`, `-noheadaim` | turning your head turns the player | 1 |
 | `xr_flash_percent` | `-flash <percent>` | strength of the red and yellow flashes on the glasses | 50 |
 
-Other useful options: `-warp 1 3` (start in E1M3), `-skill 1` to `5`, `-nomusic`, `-nosound`,
-`-fullscreen`, `-1` to `-6` (window size).
+Other useful options:
+
+- `-warp 1 3` starts in E1M3 (for DOOM II: `-warp 3`), `-skill 1` to `5` sets the difficulty;
+- `-file <wad>` adds levels, but not to the shareware game; press Enter in the terminal when it asks;
+- `-nomusic`, `-nosound`;
+- `-fullscreen`, and `-1` to `-6` for the window size.
 
 ## Troubleshooting
 
+- **"W_InitFiles: no files found"**: the game found no WAD. Start it from the directory with
+  `doom1.wad`, or use `-iwad <file>`.
 - **It opens a window instead of using the glasses**: they are not in 3D mode. The display must be
   3840×1080.
+- **Two pictures side by side on an ordinary monitor**: an ultrawide monitor of 3840×1080 is mistaken
+  for the glasses. Start with `-flat`.
 - **"udev rule active?" and no head tracking**: the rule from step 2 is missing or numbered too high,
   or the glasses were not plugged in again after adding it.
 - **No head tracking while another program uses the glasses**: only one program can read the sensor
@@ -193,11 +218,12 @@ per second (`src/interp.c`), and the tests.
 
 - savegames from other versions of DOOM don't load, nor do these load elsewhere;
 - with the GPU renderer the view always has the full width, so the smaller screen sizes have no effect;
-- on the glasses, screens fade through black instead of melting, the red and yellow flashes are
-  softer, and the 3D view is dimmed behind the menu;
+- with the GPU renderer the 3D view is dimmed behind the menu;
+- on the glasses, screens fade through black instead of melting, and the red and yellow flashes are
+  softer;
 - sound effects are smoothed a little.
 
-To see every change in id's files: `git diff master doom-3d -- linuxdoom-1.10`.
+To see every change in id's files: `git diff origin/master origin/doom-3d -- linuxdoom-1.10`.
 
 ## More
 
