@@ -676,7 +676,7 @@ void M_SaveGame (int choice)
 //
 //      M_QuickSave
 //
-char    tempstring[80];
+char    tempstring[160];	// DOOM 3D: 80 was too small for QLPROMPT with a long name
 
 void M_QuickSaveResponse(int ch)
 {
@@ -1743,7 +1743,7 @@ void M_Drawer (void)
     static short	y;
     short		i;
     short		max;
-    char		string[40];
+    char		string[160];	// DOOM 3D: 40 overflowed on long lines
     int			start;
 
     inhelpscreens = false;
@@ -1759,7 +1759,7 @@ void M_Drawer (void)
 	    for (i = 0;i < strlen(messageString+start);i++)
 		if (*(messageString+start+i) == '\n')
 		{
-		    memset(string,0,40);
+		    memset(string,0,sizeof(string));
 		    strncpy(string,messageString+start,i);
 		    start += i+1;
 		    break;

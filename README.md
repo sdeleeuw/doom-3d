@@ -207,8 +207,9 @@ per second (`src/interp.c`), and the tests.
 
 - *To run on a 64-bit system:* pointer sizes, structures read from the WAD, savegames, and a few bugs
   that did no visible harm in 1997, such as reading or writing just outside a buffer.
-- *Two bugs fixed:* the later episodes of The Ultimate DOOM had the sky of episode 1, and the software
-  renderer could crash when you stood exactly on the corner of a wall.
+- *Bugs fixed:* the later episodes of The Ultimate DOOM had the sky of episode 1, the software renderer
+  could crash when you stood exactly on the corner of a wall, and so could some of the questions on the
+  screen, such as the one before you quit.
 - *To connect the new parts:* drawing the 3D view, head turns as player input, remembering positions
   for interpolation, handing textures to the GPU renderer, and the `xr_*` settings.
 - *For convenience:* `-iwad <file>`, and playing the version 1.9 demos of the released WADs.
