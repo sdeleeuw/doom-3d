@@ -3,7 +3,9 @@
 **Status:** done · **Size:** S · **Depends on:** 01.1
 
 > **Changed on 2026-12-18.** `tools/fetch-wads.sh` and `wads/README.md` were removed: users supply the
-> WAD themselves. The tested version and its checksum are in the root `README.md`.
+> WAD themselves, in the root of the repository (there is no `wads/` directory any more, and the engine
+> searches the current directory, as the original does). The tested version and its checksum are in the
+> root `README.md`.
 
 ## Goal
 A single script that puts the game data in `wads/` reproducibly and verified, without the data ever

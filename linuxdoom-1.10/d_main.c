@@ -580,10 +580,9 @@ void IdentifyVersion (void)
 #ifdef NORMALUNIX
     char *home;
     char *doomwaddir;
-    struct stat st;
     doomwaddir = getenv("DOOMWADDIR");
     if (!doomwaddir)
-	doomwaddir = !stat("wads", &st) && S_ISDIR(st.st_mode) ? "wads" : ".";
+	doomwaddir = ".";
 
     // Commercial.
     doom2wad = malloc(strlen(doomwaddir)+16);	// vanilla sizes were off by one

@@ -62,6 +62,6 @@ that are finished, and these demos end mid-level. To compare by eye, play the sa
 and check that they end the same way (the player dies at the end, at the same spot):
 
 ```sh
-./build/doom3d -iwad wads/doom1.wad -playdemo demo1
-nix run nixpkgs#chocolate-doom -- -iwad wads/doom1.wad -playdemo demo1
+./build/doom3d -iwad doom1.wad -playdemo demo1
+nix run nixpkgs#chocolate-doom -- -iwad doom1.wad -playdemo demo1
 ```

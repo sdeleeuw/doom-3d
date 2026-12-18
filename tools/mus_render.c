@@ -1,5 +1,5 @@
 // Renders a MUS lump through the OPL music player to a WAV file (task 06.1), to check music without
-// running the game:  build/mus_render wads/doom1.wad D_E1M1 out.wav [seconds]
+// running the game:  build/mus_render doom1.wad D_E1M1 out.wav [seconds]
 // Implements the few WAD functions the player needs on a plain file read.
 
 #include <stdint.h>

@@ -2,7 +2,6 @@
 /build/
 
 # Game data and everything derived from it must never be committed (see AGENTS.md).
-/wads/
 /cache/
 /overrides/
 *.wad

@@ -22,7 +22,7 @@ build tools and libraries come from `shell.nix`:
 
 ```sh
 nix-shell --run make
-./build/doom3d -iwad wads/doom1.wad            # you supply the WAD, see "Game data"
+./build/doom3d                  # you supply doom1.wad, see "Game data"
 ```
 
 Without Nix you need a C compiler, GNU make, pkg-config, SDL3, the OpenGL ES 3 headers and library
@@ -37,10 +37,10 @@ tested with the shareware `DOOM1.WAD` version 1.9 (episode 1), for example from 
 - size: 4,196,020 bytes
 - SHA-1: `5b2e249b9c5133ec987b3ea77596381dc0d6bc1d`
 
-Save it as `wads/doom1.wad`; `make test` looks for it there too. The WADs of the full games and
-[Freedoom](https://freedoom.github.io) should work as well, but have not been played through. Without
-`-iwad` the engine looks for the standard file names (in lower case) in `$DOOMWADDIR`, or in `wads/` if
-that variable is not set. Git ignores `wads/`: never commit game data.
+Save it as `doom1.wad` in the root of the repository, where `make test` looks for it too. The WADs of
+the full games and [Freedoom](https://freedoom.github.io) should work as well, but have not been played
+through. The game looks for the standard file names (in lower case) in the directory you start it from,
+or in `$DOOMWADDIR`; `-iwad <file>` picks any other one. Git ignores `*.wad`: never commit game data.
 
 ## Keys
 

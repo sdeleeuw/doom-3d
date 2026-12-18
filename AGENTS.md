@@ -59,23 +59,23 @@ Added by this project:
 - `tools/`: scripts and small test programs (comparing the renderers, music to WAV, glasses test).
 - `third_party/`: vendored libraries, pinned to a release tag or commit, each with its LICENSE and a line in
   `THIRD_PARTY.md`.
-- `wads/`: game data. **Gitignored.** See "Game data" below.
+- `*.wad` in the root: game data. **Gitignored.** See "Game data" below.
 
 ## Commands
 
-- Game data: the user supplies `wads/doom1.wad`, see "Game data" in `README.md`
+- Game data: the user supplies `doom1.wad` in the root, see "Game data" in `README.md`
 - Build: `nix-shell --run make` (objects and binary in `build/`; `make -k` lists all errors)
 - Build with AddressSanitizer and UBSan: `nix-shell --run 'make debug'` (into `build/debug/`); run
   it with `ASAN_OPTIONS=detect_leaks=0`, since vanilla frees nothing at exit
-- Run: `./build/doom3d -iwad wads/doom1.wad`. By default (`xr_mode "auto"`) that is the glasses
+- Run: `./build/doom3d -iwad doom1.wad`. By default (`xr_mode "auto"`) that is the glasses
   when they are connected and in 3D mode, otherwise a window on the laptop screen (`-flat` forces
   the window; `-fullscreen`, `-1`..`-6` scale)
 - Run without a window (tests, agents): add `-headless`
 - Check the picture without looking at the screen: `DOOM3D_SCREENSHOT=out.png
-  DOOM3D_SCREENSHOT_FRAME=400 ./build/doom3d -iwad wads/doom1.wad -headless`, then view the PNG
+  DOOM3D_SCREENSHOT_FRAME=400 ./build/doom3d -iwad doom1.wad -headless`, then view the PNG
   (`DOOM3D_SCREENSHOT_TIC=<n>` instead: at game tic n, the same game state at any frame rate)
 - Check the GPU renderer without a window, in stereo: `SDL_VIDEO_DRIVER=offscreen ./build/doom3d -iwad
-  wads/doom1.wad -config /tmp/x.cfg -gpu -sbs -display 0 -noimu -nosound`, with `DOOM3D_SCREENSHOT`
+  doom1.wad -config /tmp/x.cfg -gpu -sbs -display 0 -noimu -nosound`, with `DOOM3D_SCREENSHOT`
   (1024×768, both eyes side by side). This can't reach the glasses, so it is always safe. Head
   tracking is the one thing it doesn't show
 - Play a demo as fast as possible: `-timedemo demo1` (ends with "timed N gametics", via I_Error)
@@ -106,7 +106,7 @@ Added by this project:
   map plus diff images, see task 04.3)
 - Regression check (deterministic demo playback): `nix-shell --run 'make test'`
 - Music without the game (task 06.1): `nix-shell --run 'make mus-render'`, then
-  `build/mus_render wads/doom1.wad D_E1M1 /tmp/e1m1.wav 30` (WAV through the OPL player)
+  `build/mus_render doom1.wad D_E1M1 /tmp/e1m1.wav 30` (WAV through the OPL player)
 
 Keep these commands accurate when the build changes.
 
@@ -119,7 +119,7 @@ Keep these commands accurate when the build changes.
   package). The shareware license allows redistributing the **unmodified** file only.
 - **Never commit** WAD files, or anything derived from them: extracted sprites, textures, sounds,
   generated voxel or GLB models, screenshots of game content. Generated assets go to gitignored
-  directories (`wads/`, `build/`, `cache/`).
+  directories (`build/`, `cache/`).
 - Freedoom (`freedoom` in nixpkgs, BSD-licensed) is the license-clean alternative. Use it for
   anything that will be published, for example example images in docs.
 

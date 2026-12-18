@@ -11,7 +11,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 update=false
 if [ "${1:-}" = "--update" ]; then update=true; shift; fi
 bin=$(realpath "${1:-$root/build/doom3d}")
-iwad=$root/wads/doom1.wad
+iwad=$root/doom1.wad
 expected=$root/tests/expected
 
 if [ ! -f "$iwad" ]; then

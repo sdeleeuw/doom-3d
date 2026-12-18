@@ -11,7 +11,7 @@ The code is GPL, the game data is not. Do not commit, or attach to issues:
 - anything derived from them: extracted sprites, textures, sounds and music, generated depth images
   or models, and **screenshots and videos of the game**.
 
-Generated files belong in the ignored directories `wads/`, `cache/`, `build/` and `screenshots/`. For
+Git ignores `*.wad`, and the directories `cache/`, `build/` and `screenshots/` for generated files. For
 pictures meant to be published, play with [Freedoom](https://freedoom.github.io).
 
 ## Before you commit
