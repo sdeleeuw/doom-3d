@@ -549,6 +549,63 @@ void GL_CaptureView(player_t *player, fixed_t frac)
     GL_CaptureSprites(player, a);
 }
 
+// One ray from the camera through the map, sector by sector: the t where it meets something, or max.
+static float trace_ray(const float dir[3], float max)
+{
+    const sector_t *sec = R_PointInSubsector((fixed_t)(cam.x * FRACUNIT), (fixed_t)(cam.y * FRACUNIT))->sector;
+    float t = 0.0f;
+    for (int steps = 0; steps < 32; steps++) {
+        // Where the ray leaves this sector.
+        const line_t *exit = NULL;
+        float t_exit = max;
+        for (int i = 0; i < numlines; i++) {
+            const line_t *li = &lines[i];
+            if (li->frontsector != sec && li->backsector != sec)
+                continue;
+            float lx = to_f(li->dx), ly = to_f(li->dy), wx = to_f(li->v1->x) - cam.x, wy = to_f(li->v1->y) - cam.y;
+            float det = dir[0] * ly - dir[1] * lx;
+            if (fabsf(det) < 1e-6f)
+                continue;
+            float hit = (wx * ly - wy * lx) / det, along = (wx * dir[1] - wy * dir[0]) / det;
+            // Only lines that lead out of the sector: the front is on the right.
+            if (along < 0.0f || along > 1.0f || hit < t || hit >= t_exit ||
+                (det > 0.0f ? li->backsector : li->frontsector) != sec)
+                continue;
+            t_exit = hit;
+            exit = li;
+        }
+        const float *height = &sector_data[(sec - sectors) * 8];
+        float edge = dir[2] < 0.0f ? height[0] : height[1];
+        float t_edge = dir[2] != 0.0f ? (edge - cam.z) / dir[2] : max;
+        if (t_edge < t_exit)
+            return dir[2] > 0.0f && sec->ceilingpic == skyflatnum ? max : t_edge < t ? t : t_edge;
+        if (!exit)
+            return max;
+        sec = exit->frontsector == sec ? exit->backsector : exit->frontsector;
+        t = t_exit;
+        if (!sec)
+            return t;
+    }
+    return max;
+}
+
+float GL_NearestDepth(float yaw, float pitch, const float (*rays)[2], int num_rays, float max_m)
+{
+    if (!cam.valid || dirty) // the captured level is gone
+        return max_m;
+    float max = max_m * cam.units_per_m, eye[3] = {cam.x, cam.y, cam.z};
+    float a = cam.angle + yaw - cam.head_yaw;
+    for (int i = 0; i < num_rays; i++) {
+        // Scaled so that t is the depth along the head's direction, not the distance.
+        float right = rays[i][0], ahead = cosf(pitch) - rays[i][1] * sinf(pitch);
+        float dir[3] = {cosf(a) * ahead + sinf(a) * right, sinf(a) * ahead - cosf(a) * right,
+                        rays[i][1] * cosf(pitch) + sinf(pitch)};
+        max = trace_ray(dir, max);
+        max = GL_SpriteDepth(eye, dir, max);
+    }
+    return max / cam.units_per_m;
+}
+
 static void init(void)
 {
     program = gl_program(vertex_src, fragment_src);

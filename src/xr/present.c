@@ -123,7 +123,7 @@ static void begin(const XrFrame *f, const unsigned char *palette_rgba, bool pale
     glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
 }
 
-/* A quad of half_w x half_h at the screen distance straight ahead of a head turned to `yaw` and
+/* A quad of half_w x half_h (at the screen distance) straight ahead of a head turned to `yaw` and
  * tilted to `pitch`. */
 static mat4 place(const XrFrame *f, float half_w, float half_h, float yaw, float pitch)
 {
@@ -250,5 +250,6 @@ void xr_present_layers(const XrFrame *f, const XrLayers *l, const unsigned char 
     }
     float half_w, half_h;
     panel_size(f, l->panel_aspect, &half_w, &half_h);
-    draw_all_eyes(f, place(f, half_w, half_h, f->yaw, f->pitch));
+    mat4 nearer = mat4_scale(l->panel_dist / f->screen_dist); /* around the head: same apparent size */
+    draw_all_eyes(f, mat4_mul(nearer, place(f, half_w, half_h, f->yaw, f->pitch)));
 }

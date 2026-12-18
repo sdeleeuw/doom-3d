@@ -281,6 +281,37 @@ static void vanilla_projection(XrFrame *f)
     e->proj.m[9] = 0.0f;
 }
 
+// The weapon and status bar hang at the screen distance, drawn over the world. With a wall or
+// monster nearer than that behind them the eyes get contradictory depths: look at the wall and the
+// weapon doubles. So the panel comes forward to just in front of whatever is behind the weapon,
+// quickly but not in jumps.
+#define PANEL_IN_FRONT 0.9f // of the distance to it
+#define PANEL_MIN_M 0.35f
+#define PANEL_EASE_S 0.1f
+static float panel_distance(const XrFrame *f)
+{
+    static float nearness; // 1 / distance: what the eyes turn by
+    static Uint64 last;
+    float rays[15][2]; // over the part of the panel where weapons are drawn
+    float half_h = XR_PANEL_FILL * SDL_min(f->screen_half_h, f->screen_half_w / DISPLAY_ASPECT) / f->screen_dist;
+    float half_w = half_h * DISPLAY_ASPECT;
+    for (int i = 0; i < 15; i++) {
+        rays[i][0] = half_w * 0.18f * (float)(i % 5 - 2);
+        rays[i][1] = half_h * (-0.1f - 0.29f * (float)(i / 5));
+    }
+    float d = GL_NearestDepth(f->yaw, f->pitch, rays, 15, f->screen_dist / PANEL_IN_FRONT) * PANEL_IN_FRONT;
+    float target = 1.0f / SDL_max(d, SDL_min(PANEL_MIN_M, f->screen_dist));
+    Uint64 now = SDL_GetTicksNS();
+    float dt = (float)(now - last) / 1e9f;
+    // Straight there after a pause in the 3D view, and in -timedemo (tests: the same every time).
+    if (singletics || dt > 0.25f)
+        nearness = target;
+    else
+        nearness += (target - nearness) * (1.0f - expf(-dt / PANEL_EASE_S));
+    last = now;
+    return 1.0f / nearness;
+}
+
 // reuse: same frame as last time (I_Idle), only the head pose is new.
 static void present(boolean reuse)
 {
@@ -296,6 +327,7 @@ static void present(boolean reuse)
             .panel_w = SCREENWIDTH,
             .panel_h = SCREENHEIGHT,
             .panel_aspect = DISPLAY_ASPECT,
+            .panel_dist = f.mode == XR_FLAT ? f.screen_dist : panel_distance(&f),
             .reuse = reuse,
         };
         if (f.mode == XR_FLAT)

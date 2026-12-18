@@ -23,6 +23,7 @@
 
 #define SF_FULLBRIGHT 1 // FF_FULLBRIGHT: colormap 0
 #define SF_SHADOW 2     // MF_SHADOW: the fuzz effect (spectres, partial invisibility)
+#define SF_SOLID 4      // MF_SOLID: something you can stand against (GL_SpriteDepth)
 
 typedef struct {
     float x, y, z; // map units
@@ -149,7 +150,8 @@ static void add_thing(const mobj_t *thing, const player_t *viewer, float right_x
         return;
     short light = (short)(thing->subsector->sector->lightlevel >> LIGHTSEGSHIFT);
     short flags = (short)(((thing->frame & FF_FULLBRIGHT) ? SF_FULLBRIGHT : 0) |
-                          ((thing->flags & MF_SHADOW) ? SF_SHADOW : 0));
+                          ((thing->flags & MF_SHADOW) ? SF_SHADOW : 0) |
+                          ((thing->flags & MF_SOLID) ? SF_SOLID : 0));
     const spriteframe_t *sprframe = &sprdef->spriteframes[thing->frame & FF_FRAMEMASK];
     int lump;
     boolean flip;
@@ -234,6 +236,24 @@ void GL_CaptureSprites(const player_t *viewer, angle_t view_angle)
     num_opaque = num_verts;
     for (int i = 0; i < num_fuzz; i++)
         push(&verts, &num_verts, &verts_alloc, fuzz_verts[i]);
+}
+
+float GL_SpriteDepth(const float eye[3], const float dir[3], float max)
+{
+    for (int i = 0; i + 5 < num_verts; i += 6) { // as built by add_thing: bl, br, tr, ...
+        const sprite_vertex_t *bl = &verts[i], *br = bl + 1, *tr = bl + 2;
+        if (!(bl->flags & SF_SOLID))
+            continue;
+        float sx = br->x - bl->x, sy = br->y - bl->y, wx = bl->x - eye[0], wy = bl->y - eye[1];
+        float det = dir[0] * sy - dir[1] * sx;
+        if (fabsf(det) < 1e-6f)
+            continue;
+        float t = (wx * sy - wy * sx) / det, along = (wx * dir[1] - wy * dir[0]) / det;
+        float z = eye[2] + dir[2] * t;
+        if (t > 0.0f && t < max && along >= 0.0f && along <= 1.0f && z >= bl->z && z <= tr->z)
+            max = t;
+    }
+    return max;
 }
 
 static void init(void)

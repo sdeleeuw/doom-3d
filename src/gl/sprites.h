@@ -17,4 +17,8 @@ void GL_CaptureSprites(const player_t *viewer, angle_t view_angle);
 void GL_DrawSprites(const mat4 *mvp, float brightness, float eye_x, float eye_y, float dir_x, float dir_y,
                     int extralight, int fixedmap);
 
+// Where the ray eye + t * dir (map units) first meets a captured solid thing: t, or `max` if not
+// before that. The whole billboard counts, transparent corners included.
+float GL_SpriteDepth(const float eye[3], const float dir[3], float max);
+
 #endif

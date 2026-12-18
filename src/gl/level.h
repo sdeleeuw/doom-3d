@@ -48,4 +48,9 @@ void GL_CaptureView(player_t *player, fixed_t frac);
 // (program, VAO, depth test, blend, culling).
 void GL_DrawWorld(const XrEye *eye, float brightness);
 
+// For the 2D panel, which hangs in front of you: the depth in metres, along a head direction of
+// `yaw` and `pitch` (radians, tracking space), of the nearest wall, floor, ceiling or solid thing in
+// the captured view that the rays meet, at most max_m. Rays are tangents (right, up).
+float GL_NearestDepth(float yaw, float pitch, const float (*rays)[2], int num_rays, float max_m);
+
 #endif

@@ -96,11 +96,12 @@ typedef struct {
      * state; brightness is world_dim, fades included. */
     void (*world)(const XrEye *eye, float brightness);
     float world_dim; /* brightness of the world, 1 = normal (e.g. 0.5 behind a menu) */
-    const unsigned char *panel;      /* 8-bit indexed image over it: straight ahead of the head at the
-                                      * screen distance, letterboxed over the window in FLAT */
+    const unsigned char *panel;      /* 8-bit indexed image over it: straight ahead of the head,
+                                      * letterboxed over the window in FLAT */
     const unsigned char *panel_mask; /* per panel pixel, 0 = transparent */
     int panel_w, panel_h;
     float panel_aspect;
+    float panel_dist; /* metres; the panel looks the same size at any distance */
     bool reuse; /* the panel is the one of the previous call: skip uploading it */
 } XrLayers;
 
