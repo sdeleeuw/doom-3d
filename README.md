@@ -21,18 +21,26 @@ You need Linux with a Wayland or X11 desktop and OpenGL ES 3. With [Nix](https:/
 build tools and libraries come from `shell.nix`:
 
 ```sh
-nix-shell --run tools/fetch-wads.sh            # shareware DOOM1.WAD (episode 1), checked by SHA-1
 nix-shell --run make
-./build/doom3d -iwad wads/doom1.wad
+./build/doom3d -iwad wads/doom1.wad            # you supply the WAD, see "Game data"
 ```
 
 Without Nix you need a C compiler, GNU make, pkg-config, SDL3, the OpenGL ES 3 headers and library
-(`glesv2`), stb (with a `stb.pc` for pkg-config), and curl, ar and tar for the WAD script. That route
-has not been tested.
+(`glesv2`) and stb (with a `stb.pc` for pkg-config). That route has not been tested.
 
-Game data is not part of this repository. If you own the full game, put `doom.wad` or `doom2.wad` in
-`wads/` and pass it with `-iwad`; `tools/fetch-wads.sh --freedoom` fetches the free Freedoom data
-instead. Only the shareware episode has been played through this port so far.
+### Game data
+
+The game data (a WAD file) is not part of this repository; you supply it yourself. This port is
+tested with the shareware `DOOM1.WAD` version 1.9 (episode 1), for example from Debian's
+[`doom-wad-shareware`](https://packages.debian.org/sid/doom-wad-shareware) package:
+
+- size: 4,196,020 bytes
+- SHA-1: `5b2e249b9c5133ec987b3ea77596381dc0d6bc1d`
+
+Save it as `wads/doom1.wad`; `make test` looks for it there too. The WADs of the full games and
+[Freedoom](https://freedoom.github.io) should work as well, but have not been played through. Without
+`-iwad` the engine looks for the standard file names (in lower case) in `$DOOMWADDIR`, or in `wads/` if
+that variable is not set. Git ignores `wads/`: never commit game data.
 
 ## Keys
 

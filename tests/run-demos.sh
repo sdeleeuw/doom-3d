@@ -15,7 +15,7 @@ iwad=$root/wads/doom1.wad
 expected=$root/tests/expected
 
 if [ ! -f "$iwad" ]; then
-    echo "SKIP: $iwad missing, run tools/fetch-wads.sh" >&2
+    echo "SKIP: $iwad missing, see \"Game data\" in README.md" >&2
     exit 1
 fi
 

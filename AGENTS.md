@@ -56,14 +56,14 @@ Added by this project:
 - `src/gl/`: the GPU renderer.
 - `src/view3d.c`: one frame: the 3D view, and the 2D screen over it.
 - `src/music/`: the OPL music player.
-- `tools/`: scripts and small test programs (fetching the WAD, comparing the renderers, music to WAV, glasses test).
+- `tools/`: scripts and small test programs (comparing the renderers, music to WAV, glasses test).
 - `third_party/`: vendored libraries, pinned to a release tag or commit, each with its LICENSE and a line in
   `THIRD_PARTY.md`.
 - `wads/`: game data. **Gitignored.** See "Game data" below.
 
 ## Commands
 
-- Fetch game data (once): `nix-shell --run tools/fetch-wads.sh` (add `--freedoom` for the Freedoom IWADs)
+- Game data: the user supplies `wads/doom1.wad`, see "Game data" in `README.md`
 - Build: `nix-shell --run make` (objects and binary in `build/`; `make -k` lists all errors)
 - Build with AddressSanitizer and UBSan: `nix-shell --run 'make debug'` (into `build/debug/`); run
   it with `ASAN_OPTIONS=detect_leaks=0`, since vanilla frees nothing at exit
@@ -115,8 +115,8 @@ Keep these commands accurate when the build changes.
 - The code is **GPL 2** (`LICENSE.TXT`). The game data is **not**.
 - Development uses the shareware `DOOM1.WAD` v1.9 (4,196,020 bytes,
   MD5 `f0cefca49926d00903cf57551d901abe`, SHA-1 `5b2e249b9c5133ec987b3ea77596381dc0d6bc1d`). It is
-  fetched by a script from Debian's `doom-wad-shareware` package. The shareware license allows
-  redistributing the **unmodified** file only.
+  not in the repository; the user supplies it (for example from Debian's `doom-wad-shareware`
+  package). The shareware license allows redistributing the **unmodified** file only.
 - **Never commit** WAD files, or anything derived from them: extracted sprites, textures, sounds,
   generated voxel or GLB models, screenshots of game content. Generated assets go to gitignored
   directories (`wads/`, `build/`, `cache/`).

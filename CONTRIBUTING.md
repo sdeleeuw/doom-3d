@@ -12,8 +12,7 @@ The code is GPL, the game data is not. Do not commit, or attach to issues:
   or models, and **screenshots and videos of the game**.
 
 Generated files belong in the ignored directories `wads/`, `cache/`, `build/` and `screenshots/`. For
-pictures meant to be published, play with [Freedoom](https://freedoom.github.io)
-(`tools/fetch-wads.sh --freedoom`).
+pictures meant to be published, play with [Freedoom](https://freedoom.github.io).
 
 ## Before you commit
 

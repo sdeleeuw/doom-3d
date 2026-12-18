@@ -28,4 +28,5 @@
 
 ## Game data
 
-Not included, and covered by none of the licences above. See `wads/README.md`.
+Not included, and covered by none of the licences above. See "Game data" in
+`README.md`.
