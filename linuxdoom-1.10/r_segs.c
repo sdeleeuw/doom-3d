@@ -263,7 +263,9 @@ void R_RenderSegLoop (void)
 	{
 	    // calculate texture offset
 	    angle = (rw_centerangle + xtoviewangle[rw_x])>>ANGLETOFINESHIFT;
-	    texturecolumn = rw_offset-FixedMul(finetangent[angle],rw_distance);
+	    // DOOM 3D: finesine came after finetangent in memory, and this read on into it
+	    texturecolumn = rw_offset-FixedMul(angle < FINEANGLES/2 ? finetangent[angle]
+					       : finesine[angle-FINEANGLES/2],rw_distance);
 	    texturecolumn >>= FRACBITS;
 	    // calculate lighting
 	    index = rw_scale>>LIGHTSCALESHIFT;

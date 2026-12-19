@@ -134,7 +134,7 @@ int             gametic;
 int             levelstarttic;          // gametic at level start 
 int             totalkills, totalitems, totalsecret;    // for intermission 
  
-char            demoname[32]; 
+char*           demoname; 
 boolean         demorecording; 
 boolean         demoplayback; 
 boolean		netdemo; 
@@ -1130,7 +1130,7 @@ void G_DoCompleted (void)
     if ( gamemode == commercial )
 	wminfo.partime = 35*cpars[gamemap-1]; 
     else
-	wminfo.partime = 35*pars[gameepisode][gamemap]; 
+	wminfo.partime = gameepisode < 4 ? 35*pars[gameepisode][gamemap] : 0; 
     wminfo.pnum = consoleplayer; 
  
     for (i=0 ; i<MAXPLAYERS ; i++) 
@@ -1568,6 +1568,7 @@ void G_RecordDemo (char* name)
     int				maxsize;
 	
     usergame = false; 
+    demoname = malloc (strlen(name)+5);	// DOOM 3D: was 32 characters
     strcpy (demoname, name); 
     strcat (demoname, ".lmp"); 
     maxsize = 0x20000;

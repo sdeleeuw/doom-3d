@@ -1016,7 +1016,7 @@ void D_DoomMain (void)
     {
 	if (gamemode == commercial)
 	    startmap = atoi (myargv[p+1]);
-	else
+	else if (p < myargc-2)
 	{
 	    startepisode = myargv[p+1][0]-'0';
 	    startmap = myargv[p+2][0]-'0';
