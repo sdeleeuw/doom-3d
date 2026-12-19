@@ -19,7 +19,8 @@ boolean D3_FadeWipe(void);
 
 typedef struct {
     const byte *overlay;   // the 2D screen, SCREENWIDTH x SCREENHEIGHT
-    const byte *mask;      // per overlay pixel: 1 = drawn by 2D code, 0 = let the world through
+    const byte *mask;      // per overlay pixel: 1 = drawn by 2D code, 0 = let the world through,
+                           // more = darken the world by that many 255ths
 } d3_world_frame_t;
 
 // For I_FinishUpdate: if the GPU renderer draws the world of the frame just drawn, fill *f and

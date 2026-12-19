@@ -25,7 +25,35 @@ extern int viewwindowx, viewwindowy, scaledviewwidth;
 #define KEY 247
 
 static byte overlay[SCREENWIDTH * SCREENHEIGHT], mask[SCREENWIDTH * SCREENHEIGHT];
+static byte fuzz[SCREENWIDTH * SCREENHEIGHT]; // the weapon while invisible: mask values
 static boolean frame_has_world;
+
+// While the player is invisible the weapon is drawn with the fuzz effect, which darkens the pixels
+// behind it. Those are not in screens[0], so turn the weapon into mask values that darken the
+// world, with the same noise as a spectre (gl/sprites.c), and give the pixels back to the key.
+static void take_fuzzy_weapon(const player_t *player)
+{
+    static unsigned frame;
+    static boolean have_fuzz;
+    int left = player->powers[pw_invisibility];
+    boolean fuzzy = left > 4 * 32 || left & 8; // as in R_DrawPSprite
+    if (have_fuzz)
+        memset(fuzz, 0, sizeof fuzz);
+    have_fuzz = fuzzy;
+    if (!fuzzy)
+        return;
+    frame++;
+    for (int y = viewwindowy; y < viewwindowy + viewheight; y++)
+        for (int x = viewwindowx; x < viewwindowx + scaledviewwidth; x++) {
+            int i = y * SCREENWIDTH + x;
+            if (screens[0][i] == KEY)
+                continue;
+            unsigned h = (unsigned)x * 73856093u ^ (unsigned)y * 19349663u ^ frame * 83492791u;
+            h = (h ^ h >> 13) * 1274126177u;
+            fuzz[i] = (byte)(38 + (h >> 24) * 2 / 5); // 15 to 55 % darker
+            screens[0][i] = KEY;
+        }
+}
 
 void D3_RenderPlayerView(player_t *player)
 {
@@ -41,6 +69,7 @@ void D3_RenderPlayerView(player_t *player)
         // panel exactly as on a monitor, over the world.
         R_SetupFrame(player);
         R_DrawPlayerSprites();
+        take_fuzzy_weapon(player);
     } else {
         R_RenderPlayerView(player);
     }
@@ -99,7 +128,7 @@ boolean D3_WorldFrame(d3_world_frame_t *f)
         for (int x = 0; x < SCREENWIDTH; x++) {
             int i = y * SCREENWIDTH + x;
             if (in_rows && x >= viewwindowx && x < viewwindowx + scaledviewwidth)
-                mask[i] = screens[0][i] != KEY;
+                mask[i] = screens[0][i] != KEY ? 1 : fuzz[i];
             else if (y < border_rows)
                 mask[i] = screens[0][i] != screens[1][i];
             else

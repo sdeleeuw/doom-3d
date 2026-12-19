@@ -98,7 +98,7 @@ typedef struct {
     float world_dim; /* brightness of the world, 1 = normal (e.g. 0.5 behind a menu) */
     const unsigned char *panel;      /* 8-bit indexed image over it: straight ahead of the head,
                                       * letterboxed over the window in FLAT */
-    const unsigned char *panel_mask; /* per panel pixel, 0 = transparent */
+    const unsigned char *panel_mask; /* per panel pixel, 0 = transparent, 1 = opaque, n = darkens the world by n/255 */
     int panel_w, panel_h;
     float panel_aspect;
     float panel_dist; /* metres; the panel looks the same size at any distance */

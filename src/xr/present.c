@@ -42,9 +42,10 @@ static const char *fragment_src =
     "out vec4 color;\n"
     "vec4 texel(ivec2 p, ivec2 size) {\n"
     "    p = clamp(p, ivec2(0), size - 1);\n"
-    "    float a = use_mask ? float(texelFetch(mask, p, 0).r != 0u) : 1.0;\n"
+    "    uint m = use_mask ? texelFetch(mask, p, 0).r : 1u;\n"
+    "    if (m != 1u) return vec4(vec3(0.0), float(m) / 255.0);\n" /* only darkens, or nothing at all */
     "    uint index = texelFetch(screen, p, 0).r;\n"
-    "    return vec4(texelFetch(palette, ivec2(int(index), 0), 0).rgb * a, a);\n"
+    "    return vec4(texelFetch(palette, ivec2(int(index), 0), 0).rgb, 1.0);\n"
     "}\n"
     "void main() {\n"
     "    ivec2 size = textureSize(screen, 0);\n"
