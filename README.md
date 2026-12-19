@@ -64,7 +64,8 @@ On Debian, enable the `non-free` component, install the package, and copy the fi
 The WADs of the full games and [Freedoom](https://freedoom.github.io) should work as well, but have not
 been played through. The game looks for `doom1.wad`, `doom.wad`, `doomu.wad`, `doom2.wad`,
 `plutonia.wad` and `tnt.wad` (in lower case) in the directory you start it from, or in `$DOOMWADDIR`.
-For any other file, such as Freedoom, use `-iwad <file>`.
+For any other file, such as Freedoom, use `-iwad <file>`. Freedoom plays without music: its songs are
+MIDI files, and the player only knows DOOM's own format.
 
 Git ignores `*.wad`: never commit game data.
 
@@ -183,8 +184,8 @@ Other useful options:
   Home.
 - **Double vision or tired eyes**: lower the eye distance with PgDn.
 - **My savegames are gone**: they are written to the directory you start the game from.
-
 - **A savegame doesn't load**: it was made with another WAD. All WADs share the same six slots.
+
 ## What changed from id's source
 
 The aim was to add 3D and leave the game alone. How monsters, weapons, damage and levels work is
@@ -204,7 +205,7 @@ the same state.
 **Added.** The GPU renderer (`src/gl/`), head tracking (`src/xr/`), drawing between the game's 35 tics
 per second (`src/interp.c`), and the tests.
 
-**Changed in id's own files.** About 270 lines in `linuxdoom-1.10/`, spread over 19 files:
+**Changed in id's own files.** About 300 lines in `linuxdoom-1.10/`, spread over 22 files:
 
 - *To run on a 64-bit system:* pointer sizes, structures read from the WAD, savegames, and a few bugs
   that did no visible harm in 1997, such as reading or writing just outside a buffer.
