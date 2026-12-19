@@ -278,7 +278,7 @@ static void controller(int ch, int ctrl, int value)
 
 static void bend(int ch, int value)
 {
-    channels[ch].bend = (value - 128) / 128.0; // a semitone either way
+    channels[ch].bend = (value - 128) / 64.0; // two semitones either way
     for (int v = 0; v < NUM_VOICES; v++)
         if (voices[v].on && voices[v].channel == ch)
             set_frequency(v, true);
