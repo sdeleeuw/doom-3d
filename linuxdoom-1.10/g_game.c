@@ -43,6 +43,7 @@ rcsid[] = "$Id: g_game.c,v 1.8 1997/02/03 22:45:09 b1 Exp $";
 #include "p_tick.h"
 
 #include "d_main.h"
+void D_DoAdvanceDemo (void);
 
 #include "wi_stuff.h"
 #include "hu_stuff.h"
@@ -53,6 +54,7 @@ rcsid[] = "$Id: g_game.c,v 1.8 1997/02/03 22:45:09 b1 Exp $";
 #include "v_video.h"
 
 #include "w_wad.h"
+#include "iwad.h"	// DOOM 3D
 
 #include "p_local.h" 
 
@@ -78,7 +80,8 @@ rcsid[] = "$Id: g_game.c,v 1.8 1997/02/03 22:45:09 b1 Exp $";
 // (vanilla could write past the end of the screen buffers).
 #define SAVEGAMESIZE	0x100000
 // Saves hold raw 64-bit structs and are not compatible with 32-bit DOOM.
-#define SAVEVERSIONFMT	"version %i-64"
+#define SAVEVERSIONFMT	"v%i %08x"	// D3_MapId: saves from another WAD crashed
+#define OLDSAVEVERSIONFMT	"version %i-64"	// the same without it
 #define SAVESTRINGSIZE	24
 
 
@@ -1215,6 +1218,7 @@ void G_DoLoadGame (void)
     int		i; 
     int		a,b,c; 
     char	vcheck[VERSIONSIZE]; 
+    unsigned	mapid;
 	 
     gameaction = ga_nothing; 
 	 
@@ -1223,9 +1227,23 @@ void G_DoLoadGame (void)
     
     // skip the description field 
     memset (vcheck,0,sizeof(vcheck)); 
-    sprintf (vcheck,SAVEVERSIONFMT,VERSION); 
+    mapid = D3_MapId (save_p[VERSIONSIZE+1], save_p[VERSIONSIZE+2]);
+    sprintf (vcheck,OLDSAVEVERSIONFMT,VERSION); 
     if (strcmp (save_p, vcheck)) 
-	return;				// bad version 
+	sprintf (vcheck,SAVEVERSIONFMT,VERSION,mapid); 
+    if (!mapid || strcmp (save_p, vcheck)) 
+    {
+	// bad version, or from another WAD
+	Z_Free (savebuffer);
+	players[consoleplayer].message = "this game was saved with another wad";
+	if (gamestate == GS_LEVEL && !numsectors)
+	{
+	    // -loadgame: there is no level yet, so show the title right now
+	    D_StartTitle ();
+	    D_DoAdvanceDemo ();
+	}
+	return;
+    }
     save_p += VERSIONSIZE; 
 			 
     gameskill = *save_p++; 
@@ -1303,7 +1321,7 @@ void G_DoSaveGame (void)
     memcpy (save_p, description, SAVESTRINGSIZE); 
     save_p += SAVESTRINGSIZE; 
     memset (name2,0,sizeof(name2)); 
-    sprintf (name2,SAVEVERSIONFMT,VERSION); 
+    sprintf (name2,SAVEVERSIONFMT,VERSION,D3_MapId (gameepisode, gamemap)); 
     memcpy (save_p, name2, VERSIONSIZE); 
     save_p += VERSIONSIZE; 
 	 

@@ -184,6 +184,7 @@ Other useful options:
 - **Double vision or tired eyes**: lower the eye distance with PgDn.
 - **My savegames are gone**: they are written to the directory you start the game from.
 
+- **A savegame doesn't load**: it was made with another WAD. All WADs share the same six slots.
 ## What changed from id's source
 
 The aim was to add 3D and leave the game alone. How monsters, weapons, damage and levels work is
@@ -207,9 +208,9 @@ per second (`src/interp.c`), and the tests.
 
 - *To run on a 64-bit system:* pointer sizes, structures read from the WAD, savegames, and a few bugs
   that did no visible harm in 1997, such as reading or writing just outside a buffer.
-- *Bugs fixed:* the later episodes of The Ultimate DOOM had the sky of episode 1, the software renderer
-  could crash when you stood exactly on the corner of a wall, and so could some of the questions on the
-  screen, such as the one before you quit.
+- *Bugs fixed:* the later episodes of The Ultimate DOOM had the sky of episode 1. The game could crash
+  when it asked whether you wanted to quit, when you loaded a savegame from another WAD or one with a
+  revenant's missile in the air, and in the software renderer exactly on the corner of a wall.
 - *To connect the new parts:* drawing the 3D view, head turns as player input, remembering positions
   for interpolation, handing textures to the GPU renderer, and the `xr_*` settings.
 - *For convenience:* `-iwad <file>`, and playing the version 1.9 demos of the released WADs.

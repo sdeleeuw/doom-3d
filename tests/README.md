@@ -45,6 +45,12 @@ two state dumps must be identical and the player must have turned. That proves h
 enters the game through `ticcmd.angleturn`. This part runs in real time (about 4 s) and
 has no expected file, because what gets recorded depends on wall-clock timing.
 
+### Saving and loading (`savegame`)
+
+A small made-up demo walks a few steps in E1M1 and saves; the savegame must load in a new process with
+the same player, map and number of objects. The same file with a changed map number must be refused:
+savegames from another WAD used to crash the game.
+
 ## How the expected values were made
 
 Recorded on 2026-12-14 with the first 64-bit build that ran, GCC 16.2, `-O2`.

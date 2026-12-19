@@ -15,6 +15,7 @@
 #include "m_argv.h"
 #include "m_misc.h"
 #include "platform.h"
+#include "statdump.h"
 
 // After the DOOM headers: <stdbool.h> (via SDL) then redefines true/false as macros with the
 // same values as DOOM's boolean enum, instead of breaking the enum definition.
@@ -77,6 +78,7 @@ void I_Quit(void)
 {
     if (demorecording)
         G_CheckDemoStatus(); // writes the demo, then ends through I_Error
+    D3_StatDump();
     D_QuitNetGame();
     I_ShutdownSound();
     I_ShutdownMusic();

@@ -8,4 +8,8 @@
 // or not an IWAD.
 GameMode_t D3_IwadGameMode(const char *path);
 
+// A number for a map and the pictures that a savegame refers to, from the sizes of their lumps in the
+// loaded WADs; 0 if there is no such map. A savegame only fits the map it was made in.
+unsigned D3_MapId(int episode, int map);
+
 #endif

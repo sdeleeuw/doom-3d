@@ -3,7 +3,9 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "doomstat.h"
 #include "i_system.h"
+#include "w_wad.h"
 
 static int32_t read_le32(const unsigned char *p)
 {
@@ -45,4 +47,26 @@ GameMode_t D3_IwadGameMode(const char *path)
     if (e1m1) return shareware;
     I_Error("%s contains no maps", path);
     return indetermined;
+}
+
+unsigned D3_MapId(int episode, int map)
+{
+    char name[16];
+    if (gamemode == commercial)
+        snprintf(name, sizeof name, "MAP%02d", map);
+    else
+        snprintf(name, sizeof name, "E%dM%d", episode, map);
+    int first = W_CheckNumForName(name);
+    if (first < 0)
+        return 0;
+    unsigned id = 2166136261u; // FNV-1a
+    for (int i = first + 1; i <= first + ML_BLOCKMAP && i < numlumps; i++)
+        id = (id ^ (unsigned)W_LumpLength(i)) * 16777619u;
+    char *textures[] = {"TEXTURE1", "TEXTURE2"};
+    for (int i = 0; i < 2; i++) {
+        int lump = W_CheckNumForName(textures[i]);
+        id = (id ^ (lump < 0 ? 0u : (unsigned)W_LumpLength(lump))) * 16777619u;
+    }
+    id = (id ^ (unsigned)(W_CheckNumForName("F_END") - W_CheckNumForName("F_START"))) * 16777619u;
+    return id ? id : 1;
 }

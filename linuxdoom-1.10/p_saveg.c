@@ -302,6 +302,7 @@ void P_UnArchiveThinkers (void)
 	    save_p += sizeof(*mobj);
 	    mobj->state = &states[(intptr_t)mobj->state];
 	    mobj->target = NULL;
+	    mobj->tracer = NULL;	// DOOM 3D: a revenant's missile crashed
 	    if (mobj->player)
 	    {
 		mobj->player = &players[(intptr_t)mobj->player-1];

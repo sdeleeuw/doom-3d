@@ -104,4 +104,43 @@ else
     echo "FAIL headtrack: playback differs from the recording"
     failed=1
 fi
+
+# Saving and loading. A demo can save too, so a made-up one walks a little in E1M1, stands still and
+# saves in slot 5. Loading that has to bring back the same player, and a save that doesn't belong to
+# the map must be refused without a crash.
+(
+    cd "$tmp"
+    {
+        printf '\156\2\1\1\0\0\0\1\0\1\0\0\0' # version, skill, E1M1, no monsters, one player
+        for _ in $(seq 20); do printf '\31\0\0\0'; done   # forward
+        for _ in $(seq 10); do printf '\0\0\1\0'; done    # turning
+        for _ in $(seq 60); do printf '\0\0\0\0'; done
+        printf '\0\0\0\226'                              # save in slot 5
+        for _ in $(seq 5); do printf '\0\0\0\0'; done
+        printf '\200'
+    } > save.lmp
+    "$bin" -iwad "$iwad" -headless -config "$tmp/test.cfg" -timedemo save -statdump save.txt > save.log 2>&1 || true
+    DOOM3D_SCREENSHOT=load.png DOOM3D_SCREENSHOT_TIC=3 \
+        "$bin" -iwad "$iwad" -headless -nosound -config "$tmp/test.cfg" -nomonsters -loadgame 5 -statdump load.txt > load.log 2>&1 || true
+    printf 'x' | dd of=doomsav5.dsg bs=1 seek=29 conv=notrunc 2> /dev/null # in the map's number
+    if DOOM3D_SCREENSHOT=refused.png DOOM3D_SCREENSHOT_TIC=3 \
+        "$bin" -iwad "$iwad" -headless -nosound -config "$tmp/test.cfg" -loadgame 5 > refused.log 2>&1; then
+        touch refused.ok
+    fi
+)
+state() { grep -E '^(episode|map|skill|total|player|mobjs)' "$1"; }
+if [ ! -s "$tmp/save.txt" ] || [ ! -s "$tmp/load.txt" ]; then
+    echo "FAIL savegame: no state dump"
+    tail -n 3 "$tmp/save.log" "$tmp/load.log"
+    failed=1
+elif ! diff -u <(state "$tmp/save.txt") <(state "$tmp/load.txt"); then
+    echo "FAIL savegame: loading gives another state than was saved"
+    failed=1
+elif [ ! -e "$tmp/refused.ok" ] || [ ! -s "$tmp/refused.png" ]; then
+    echo "FAIL savegame: a save from another map crashed the game"
+    tail -n 3 "$tmp/refused.log"
+    failed=1
+else
+    echo "PASS savegame"
+fi
 exit $failed
