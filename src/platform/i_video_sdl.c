@@ -660,9 +660,9 @@ void I_StartTic(void)
         }
         case SDL_EVENT_MOUSE_BUTTON_DOWN:
         case SDL_EVENT_MOUSE_BUTTON_UP: {
-            // Same bit layout as the X11 version: left 1, middle 2, right 4.
-            int bit = e.button.button == SDL_BUTTON_LEFT ? 1 : e.button.button == SDL_BUTTON_MIDDLE ? 2
-                    : e.button.button == SDL_BUTTON_RIGHT ? 4 : 0;
+            // As on DOS: left 1, right 2, middle 4 (X11 had the last two the other way round).
+            int bit = e.button.button == SDL_BUTTON_LEFT ? 1 : e.button.button == SDL_BUTTON_RIGHT ? 2
+                    : e.button.button == SDL_BUTTON_MIDDLE ? 4 : 0;
             if (!bit)
                 break;
             if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN)

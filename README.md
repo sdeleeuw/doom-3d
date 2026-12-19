@@ -94,8 +94,8 @@ As in the DOS version:
 | F11 | brightness |
 | Pause | pause |
 
-The mouse works too: move to turn and walk, left button to fire, right button to walk forward, middle
-button to strafe. Double-click the right button to open doors.
+The mouse works too: move to turn and walk, left button to fire, right button to strafe, middle button
+to walk forward. Double-click the right or middle button to open doors.
 
 You can change the keys for walking, turning, strafing, running, firing and opening doors with the
 `key_*` lines in `~/.doomrc`. The values are key codes; for a letter, the ASCII code of the lower-case
