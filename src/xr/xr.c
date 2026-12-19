@@ -20,6 +20,8 @@ static struct {
     SDL_GLContext ctx;
     Imu *imu;
     bool tracking;
+    int imu_tries; /* left to open the sensor again (reopen_imu) */
+    Uint64 imu_next_try;
     float ipd, dist, hfov;
     bool stats;
     Uint64 stats_t0, prev_frame, worst;
@@ -145,11 +147,14 @@ bool xr_init(const XrConfig *cfg)
     }
 
     bool stereo = xr.mode != XR_FLAT;
-    int msaa = stereo ? cfg->msaa : 0;
-    xr.win = stereo ? create_window(disp, 1920, 540, true, msaa)
-                    : create_window(0, cfg->window_w, cfg->window_h, cfg->fullscreen, 0);
-    if (!xr.win && msaa)
-        xr.win = create_window(disp, 1920, 540, true, 0);
+    /* Can't be changed later, so also for a window when the glasses are there but still in 2D mode. */
+    int msaa = disp ? cfg->msaa : 0;
+    for (;; msaa = 0) {
+        xr.win = stereo ? create_window(disp, 1920, 540, true, msaa)
+                        : create_window(0, cfg->window_w, cfg->window_h, cfg->fullscreen, msaa);
+        if (xr.win || !msaa)
+            break;
+    }
     if (!xr.win) {
         fprintf(stderr, "xr: window creation failed: %s\n", SDL_GetError());
         return false;
@@ -203,6 +208,31 @@ void xr_recenter(void)
         imu_recenter(xr.imu);
 }
 
+#define IMU_TRIES 5
+#define IMU_RETRY_NS (2 * SDL_NS_PER_SECOND)
+
+/* When the sensor drops out, or isn't there yet when the display is, open it again once it is back. */
+static void reopen_imu(void)
+{
+    if (xr.imu && !imu_alive(xr.imu)) {
+        imu_close(xr.imu);
+        xr.imu = NULL;
+        xr.imu_tries = IMU_TRIES;
+        xr.imu_next_try = SDL_GetTicksNS() + IMU_RETRY_NS;
+    }
+    if (xr.imu || !xr.imu_tries || SDL_GetTicksNS() < xr.imu_next_try)
+        return;
+    if (imu_present()) {
+        xr.imu_tries--;
+        xr.imu = imu_open(xr.cfg.imu_axes);
+    }
+    xr.imu_next_try = SDL_GetTicksNS() + IMU_RETRY_NS;
+    if (xr.imu) {
+        xr.imu_tries = 0;
+        xr.tracking = true;
+    }
+}
+
 static void enter_stereo(SDL_DisplayID disp)
 {
     /* Moving the window first makes SDL pick that display for fullscreen (also on Wayland). */
@@ -214,6 +244,8 @@ static void enter_stereo(SDL_DisplayID disp)
     if (!xr.imu && xr.cfg.use_imu) {
         xr.imu = imu_open(xr.cfg.imu_axes);
         xr.tracking = xr.imu != NULL;
+        xr.imu_tries = xr.imu ? 0 : IMU_TRIES;
+        xr.imu_next_try = SDL_GetTicksNS() + IMU_RETRY_NS;
     }
 }
 
@@ -226,6 +258,7 @@ static void leave_stereo(void)
     /* Closed so that plugging the glasses back in opens the new device. */
     imu_close(xr.imu);
     xr.imu = NULL;
+    xr.imu_tries = 0;
     xr.tracking = false;
 }
 
@@ -303,6 +336,7 @@ static void head_angles(const mat4 *m, float *yaw, float *pitch, float *roll)
 
 void xr_begin_frame(XrFrame *f)
 {
+    reopen_imu();
     int pw, ph;
     SDL_GetWindowSizeInPixels(xr.win, &pw, &ph);
     *f = (XrFrame){.mode = xr.mode, .width = pw, .height = ph, .screen_dist = xr.dist};

@@ -48,6 +48,7 @@ struct Imu {
     float q[4];        /* fused orientation (head -> world) */
     float q_ref[4];    /* recenter reference (yaw + pitch) */
     bool ready;
+    bool gone;
     bool want_recenter;
     unsigned recenters; /* recenters applied so far */
 };
@@ -266,6 +267,7 @@ static void *reader_thread(void *arg) {
             fprintf(stderr, "IMU: device gone, head tracking stopped\n");
             pthread_mutex_lock(&m->lock);
             m->ready = false;
+            m->gone = true;
             pthread_mutex_unlock(&m->lock);
             break;
         }
@@ -455,6 +457,18 @@ void imu_close(Imu *m) {
     close(m->imu);
     close(m->mcu);
     free(m);
+}
+
+bool imu_alive(Imu *m) {
+    pthread_mutex_lock(&m->lock);
+    bool gone = m->gone;
+    pthread_mutex_unlock(&m->lock);
+    return !gone;
+}
+
+bool imu_present(void) {
+    char path[300];
+    return find_hidraw(MCU_IFACE, path, sizeof path) && find_hidraw(IMU_IFACE, path, sizeof path);
 }
 
 void imu_get_orientation(Imu *m, float out[4]) {

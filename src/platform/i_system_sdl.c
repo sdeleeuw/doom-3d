@@ -90,7 +90,10 @@ void I_Quit(void)
 
 void I_WaitVBL(int count)
 {
-    SDL_DelayNS((Uint64)count * SDL_NS_PER_SECOND / 70);
+    // The picture keeps following the head, also while the quit sound plays.
+    Uint64 end = SDL_GetTicksNS() + (Uint64)count * SDL_NS_PER_SECOND / 70;
+    while (SDL_GetTicksNS() < end)
+        I_Idle();
 }
 
 void I_BeginRead(void) {}

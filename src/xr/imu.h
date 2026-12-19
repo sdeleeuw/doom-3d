@@ -1,5 +1,5 @@
 /*
- * Ported unchanged from .claude/skills/xbx-a01-plus/reference/ (tested on the XBX A01+).
+ * Ported from .claude/skills/xbx-a01-plus/reference/ (tested on the XBX A01+).
  *
  * Head tracking for the XREAL XBX A01+ (3318:0442) via hidraw.
  *
@@ -19,6 +19,11 @@ typedef struct Imu Imu;
  * or the handshake fails (the reason is printed to stderr). */
 Imu *imu_open(const char *axes);
 void imu_close(Imu *imu);
+
+/* false once the glasses have gone; the Imu must still be closed. */
+bool imu_alive(Imu *imu);
+/* Whether the glasses are connected, without opening anything. */
+bool imu_present(void);
 
 /* Head orientation as quaternion {w, x, y, z} (head -> world),
  * relative to the last recenter. */
