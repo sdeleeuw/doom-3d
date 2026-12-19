@@ -15,8 +15,8 @@ The user tried the alternatives on the glasses and chose the following. Don't ch
   units per metre.
 - Looking is aiming: turning the head turns the player.
 - Flat sprites, the weapon on the 2D panel, no crosshair, no gamepad.
-- For comfort: 60 fps through interpolation, fades instead of the melt and softer flashes on the
-  glasses, a dimmed 3D view behind the menu, and smoothly resampled sound effects.
+- For comfort: 60 fps through interpolation, fades instead of the melt, softer flashes on the glasses, a
+  dimmed 3D view behind the menu, and smoothly resampled sound effects.
 
 ## Repository layout
 

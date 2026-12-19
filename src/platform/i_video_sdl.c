@@ -2,7 +2,7 @@
 // head tracking live in src/xr; the 8-bit frame is handed to xr_present_indexed, which turns it
 // into colour with a palette lookup in the shader, so palette flashes (I_SetPalette) cost nothing.
 //
-// Options (they override the xr_* settings in default.cfg, which hotkey changes are saved to):
+// Options (they override the xr_* settings in ~/.doomrc, which hotkey changes are saved to):
 //   -xr                 on the glasses in SBS if they are in 3D mode, otherwise a window (xr_mode
 //                       "auto", the default)
 //   -flat, -fullscreen, -1 .. -6 (window scale)   ordinary window ("flat")
@@ -60,7 +60,7 @@ static boolean headless;
 static SDL_Window *window;
 static XrMode xr_mode;
 
-// Settings in default.cfg (see defaults[] in m_misc.c).
+// Settings in ~/.doomrc (see defaults[] in m_misc.c).
 char *xr_cfg_mode;
 int xr_cfg_ipd_mm, xr_cfg_screen_dist_cm, xr_cfg_fov_tenths, xr_cfg_imu, xr_cfg_head_aim;
 char *xr_cfg_renderer; // "gpu" or "software"
@@ -182,6 +182,9 @@ void I_InitGraphics(void)
     if (!xr_init(&cfg))
         I_Error("Video initialisation failed: %s", SDL_GetError());
     window = xr_window();
+    XrFrame first;
+    xr_begin_frame(&first);
+    xr_mode = first.mode; // asked for before the first frame
     if (I_WorldGL())
         xr_set_stats_hook(GL_StatsText);
 }
@@ -550,7 +553,8 @@ float I_WorldScale(void)
 
 boolean I_FadeWipes(void)
 {
-    return !headless && xr_mode != XR_FLAT;
+    // The melt copies screens[0], which has no world in it with the GPU renderer.
+    return !headless && (xr_mode != XR_FLAT || I_WorldGL());
 }
 
 void I_SetBrightness(float b)

@@ -218,9 +218,9 @@ per second (`src/interp.c`), and the tests.
 
 - savegames from other versions of DOOM don't load, nor do these load elsewhere;
 - with the GPU renderer the view always has the full width, so the smaller screen sizes have no effect;
-- with the GPU renderer the 3D view is dimmed behind the menu;
-- on the glasses, screens fade through black instead of melting, and the red and yellow flashes are
-  softer;
+- with the GPU renderer, screens fade through black instead of melting, and the 3D view is dimmed behind
+  the menu;
+- on the glasses, the red and yellow flashes are softer;
 - sound effects are smoothed a little.
 
 To see every change in id's files: `git diff origin/master origin/doom-3d -- linuxdoom-1.10`.

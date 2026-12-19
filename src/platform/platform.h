@@ -28,8 +28,8 @@ boolean I_HeadView(float *yaw, fixed_t frac, unsigned *turn);
 // between tics without spinning. False without a window (tests).
 boolean I_DisplayPaced(void);
 
-// True when screen changes (wipes) should fade through black rather than melt: on the glasses,
-// where a melting 2D screen in front of the 3D view looks like a glitch.
+// True when screen changes (wipes) should fade through black rather than melt: with the GPU
+// renderer, as the melt only has the 2D screen, and on the glasses, where it would look like a glitch.
 boolean I_FadeWipes(void);
 
 // The 3D view comes from the GPU renderer (-gpu; needs a window).
